@@ -1,5 +1,8 @@
 # Changes by version
 
+## 0.32.0 (2026-12-17)
+- Backups with DOS doors move to other machines: game folders relative to the instance; old absolute paths are found again under `doors/`
+
 ## 0.31.0 (2026-12-17)
 - Warning about a missing unpacker (log and overview), `Entpacker installieren.bat` for Windows
 

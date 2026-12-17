@@ -76,6 +76,22 @@ def door_problem(d: Dict[str, Any]) -> str:
     return ""
 
 
+def game_dir(value: str, base) -> Path:
+    """Spielordner einer DOS-Door. Relative Angaben gelten ab dem Instanzordner. Ein voller Pfad, den es nicht gibt
+    (Sicherung von einem anderen Rechner), wird ab `doors/` im Instanzordner gesucht."""
+    value = os.path.expanduser(value)
+    path = Path(base) / value
+    if not path.is_dir():
+        parts = value.replace("\\", "/").split("/")
+        for i in range(len(parts) - 1, -1, -1):
+            if parts[i] == "doors" and ".." not in parts[i:]:
+                moved = Path(base).joinpath(*parts[i:])
+                if moved.is_dir():
+                    return moved.resolve()
+                break
+    return path.resolve()
+
+
 _DOSBOX_PLACES = ("/Applications/dosbox-x.app/Contents/MacOS/dosbox-x", r"C:\DOSBox-X\dosbox-x.exe")
 
 
@@ -89,7 +105,7 @@ def find_dosbox(configured: str = "") -> str:
 
 def dos_setup(s, door: Dict[str, Any], folder: Path, minutes: int, port: int):
     """Dropfiles in den Spielordner und die DOSBox-Konfiguration schreiben. Gibt (argv, Dropfile-Ordner) zurück."""
-    game = Path(os.path.expanduser(str(door["dos_dir"]))).resolve()
+    game = game_dir(str(door["dos_dir"]), s.server.base_dir)
     if not game.is_dir() or any(c in str(game) for c in '"\r\n'):
         raise ValueError("Spielordner nicht gefunden: %s" % game)
     drop = game / ("NODE%d" % s.node)

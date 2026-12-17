@@ -33,7 +33,7 @@
 | `name` | displayed name (required) |
 | `command` | argument list (required unless DOS) |
 | `type` | `dos` for DOS doors |
-| `dos_dir`, `dos_command` | game folder and start command (required for DOS) |
+| `dos_dir`, `dos_command` | game folder and start command (required for DOS). Preferably relative to the instance, e.g. `doors/lord` |
 | `dosbox` | path to DOSBox-X, empty = search |
 | `window` | show the DOSBox window |
 | `cwd` | working directory |

@@ -27,3 +27,5 @@ Lege im Menü-Editor einen Punkt mit der Aktion `telnet:host:port` an, zum Beisp
 - Nach 10 Minuten ohne Eingabe oder am Ende seiner Online-Zeit trennt die BBS.
 - Anrufer können selbst keine Adresse eingeben.
 - Telnet ist unverschlüsselt: Was der Anrufer drüben eintippt, auch ein Passwort, geht im Klartext durchs Netz.
+
+**Umzug auf einen anderen Rechner:** Die Sicherung enthält die Ordner unter `doors/`. Steht in `dos_dir` ein relativer Pfad (`doors/name`), läuft das Spiel nach dem Einspielen ohne Nacharbeit. DOSBox-X muss dort installiert sein. Spiele, die außerhalb der Instanz liegen, werden nicht mitgesichert.

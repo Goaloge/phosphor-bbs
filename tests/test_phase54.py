@@ -96,6 +96,7 @@ class CallerHelpTests(unittest.IsolatedAsyncioTestCase):
                     await c.expect(wanted)
             finally:
                 w.close()
+                await asyncio.sleep(0.5)        # die Sitzung zu Ende kommen lassen
                 await server.stop()
                 server.db.close()                   # sonst sperrt Windows die Datei beim Aufräumen
 

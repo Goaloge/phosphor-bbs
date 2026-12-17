@@ -1,5 +1,8 @@
 # Änderungen nach Version
 
+## 0.32.0 (2026-12-17)
+- Sicherungen mit DOS-Doors ziehen auf andere Rechner um: Spielordner relativ zur Instanz; alte volle Pfade werden unter `doors/` wiedergefunden
+
 ## 0.31.0 (2026-12-17)
 - Warnung bei fehlendem Entpacker (Protokoll und Übersicht), `Entpacker installieren.bat` für Windows
 

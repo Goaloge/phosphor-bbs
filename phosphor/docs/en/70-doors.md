@@ -27,3 +27,5 @@ In the menu editor add an item with the action `telnet:host:port`, for example `
 - The BBS disconnects after 10 minutes without input or when the caller's online time ends.
 - Callers cannot type an address themselves.
 - Telnet is unencrypted: whatever the caller types over there, passwords included, crosses the network in clear text.
+
+**Moving to another machine:** the backup contains the folders below `doors/`. With a relative `dos_dir` (`doors/name`) a game runs after restoring without changes. DOSBox-X has to be installed there. Games outside the instance are not backed up.

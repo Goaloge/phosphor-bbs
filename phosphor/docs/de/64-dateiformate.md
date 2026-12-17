@@ -33,7 +33,7 @@
 | `name` | angezeigter Name (Pflicht) |
 | `command` | Argumentliste (Pflicht, außer bei DOS) |
 | `type` | `dos` für DOS-Doors |
-| `dos_dir`, `dos_command` | Spielordner und Startbefehl (Pflicht bei DOS) |
+| `dos_dir`, `dos_command` | Spielordner und Startbefehl (Pflicht bei DOS). Am besten relativ zur Instanz, z. B. `doors/lord` |
 | `dosbox` | Pfad zu DOSBox-X, leer = automatisch suchen |
 | `window` | DOSBox-Fenster zeigen |
 | `cwd` | Arbeitsordner |

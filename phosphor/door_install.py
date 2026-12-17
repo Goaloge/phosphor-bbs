@@ -15,7 +15,7 @@ import zipfile
 from pathlib import Path
 from typing import Any, Dict, List
 
-from .doors import find_dosbox
+from .doors import find_dosbox, game_dir
 
 MAX_FILES = 5000
 MAX_BYTES = 500 * 1024 * 1024
@@ -112,7 +112,7 @@ def install(base: Path, source: str, name: str, key: str) -> Dict[str, Any]:
     fossil = next((n for n in names if n.lower() in ("bnu.com", "x00.exe")), "")
     if fossil and fossil != start:
         line = (fossil if fossil.lower() == "bnu.com" else fossil + " eliminate") + "\n" + line
-    doors.append({"key": key, "name": name, "type": "dos", "dos_dir": str(game), "dos_command": line,
+    doors.append({"key": key, "name": name, "type": "dos", "dos_dir": game.relative_to(Path(base).resolve()).as_posix(), "dos_command": line,
                   "encoding": "cp437", "level": 10, "single": True})
     cfg.parent.mkdir(parents=True, exist_ok=True)
     cfg.write_text(json.dumps(doors, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
@@ -126,7 +126,7 @@ def open_window(base: Path, key: str, program: str = "") -> None:
                  if d.get("type") == "dos" and str(d.get("key", "")).upper() == key.upper()), None)
     if door is None:
         raise ValueError("Diese DOS-Door ist nicht gespeichert.")
-    game = Path(os.path.expanduser(str(door.get("dos_dir", "")))).resolve()
+    game = game_dir(str(door.get("dos_dir", "")), base)
     if not game.is_dir() or any(c in str(game) for c in '"\r\n'):
         raise ValueError("Spielordner nicht gefunden.")
     if program and program not in programs(game):
