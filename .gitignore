@@ -5,6 +5,7 @@ dist/
 # Eigene Daten: Benutzer, Nachrichten, Passwort-Hashes
 instance/
 # Fremde Software und lokale Bauergebnisse
+doorgames/
 DRK200/
 Kiosk/
 lord2/

@@ -97,6 +97,7 @@ class CallerHelpTests(unittest.IsolatedAsyncioTestCase):
             finally:
                 w.close()
                 await server.stop()
+                server.db.close()                   # sonst sperrt Windows die Datei beim Aufräumen
 
 
 if __name__ == "__main__":
