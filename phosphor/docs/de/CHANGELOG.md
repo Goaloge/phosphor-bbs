@@ -1,5 +1,11 @@
 # Änderungen nach Version
 
+## 0.33.0 (2026-12-18)
+- Lightbar in allen Auswahlmenüs: Doors, Befehlszeilen (Nachrichten, Post, Dateien, Sysop), Theme-Wahl, Anmeldemenü
+
+## 0.32.1 (2026-12-17)
+- Handbuchseite „Die BBS online stellen“
+
 ## 0.32.0 (2026-12-17)
 - Sicherungen mit DOS-Doors ziehen auf andere Rechner um: Spielordner relativ zur Instanz; alte volle Pfade werden unter `doors/` wiedergefunden
 

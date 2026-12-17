@@ -270,6 +270,7 @@
   "doors.title": "|CL|11=== Doors / Spiele ===|07\n",
   "doors.none": "|14Es sind keine Doors installiert.",
   "doors.prompt": "\n|07Door wählen (Enter = zurück): ",
+  "doors.prompt.bar": "\n|07Pfeiltasten + Enter oder Taste des Spiels  (Q = zurück): ",
   "door.busy": "|14Dieses Spiel wird gerade benutzt. Bitte später noch einmal.",
   "door.fail": "|12Das Door konnte nicht gestartet werden.",
   "door.exit": "|14Das Door wurde mit Code {code} beendet.",

@@ -59,3 +59,7 @@ A number reads, `W` writes, `S` shows sent mail. Sent mail can be retracted whil
 - `G` screen size, `R` default transfer protocol, `D` change theme
 - `X` ignore a sender: you no longer see their messages and mail
 - `B` confirm your e-mail address
+
+## Lightbar in all menus
+
+Wherever items are shown in [square brackets] you can also pick them with the arrow keys: **left/right** in command lines, in lists such as the door menu also **up/down**. **Enter** chooses the highlighted item. The keys work as before. When reading messages, up/down go to the previous and next message. With a menu mode without lightbar in your profile you get no bars.

@@ -33,6 +33,7 @@ import time
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
+from . import choice
 from .menus import LogoutRequest, action
 from .telnet import Disconnected, IdleTimeout
 from .terminal import esc
@@ -439,7 +440,15 @@ def _door_groups_ok(s, door: dict) -> bool:
 DOOR_ART_ROWS, DOOR_ART_COLUMNS = 5, (4, 42)         # Plätze, die das Bild `doors_menu` für die Liste frei lässt
 
 
-async def _door_screen(s, doors: List[Dict[str, Any]]) -> bool:
+def _door_entry(n: int, door: Dict[str, Any], selected: bool) -> str:
+    """Ein Spiel an seinem Platz im Bild, mit Balken oder ohne."""
+    column, row = divmod(n, DOOR_ART_ROWS)
+    key, name = esc(str(door["key"]).upper()), esc(str(door["name"])[:30])
+    text = "|17|15[%s] %s|16|07" % (key, name) if selected else "|12[%s] |07%s" % (key, name)
+    return "\x1b[%d;%dH%s" % (5 + row, DOOR_ART_COLUMNS[column], text)
+
+
+async def _door_screen(s, doors: List[Dict[str, Any]], sel: int = -1) -> bool:
     """Die Spieleliste in das Bild `doors_menu` des Themes schreiben, falls es eins gibt und alles hineinpasst."""
     if not s.term.ansi or s.term.height < 24 or s.term.columns < 80 or len(doors) > DOOR_ART_ROWS * 2:
         return False
@@ -447,37 +456,54 @@ async def _door_screen(s, doors: List[Dict[str, Any]]) -> bool:
     if art is None:
         return False
     out = ["|CL", art.rstrip("\n")]
-    for n, d in enumerate(doors):
-        column, row = divmod(n, DOOR_ART_ROWS)
-        out.append("\x1b[%d;%dH|12[%s] |07%s" % (5 + row, DOOR_ART_COLUMNS[column], esc(str(d["key"]).upper()),
-                                             esc(str(d["name"])[:30])))
+    out += [_door_entry(n, d, n == sel) for n, d in enumerate(doors)]
     out.append("\x1b[24;4H")
     await s.term.send("".join(out))
     return True
 
 
+async def _art_key(s, doors: List[Dict[str, Any]], sel: int):
+    """Taste im Spielebild lesen; Pfeile bewegen den Balken, Enter wählt das markierte Spiel. Gibt (Taste, Platz)."""
+    while True:
+        key = await s.term.read_key()
+        step = {"UP": -1, "DOWN": 1, "LEFT": -DOOR_ART_ROWS, "RIGHT": DOOR_ART_ROWS}.get(key)
+        if step is None or not choice.enabled(s):
+            if key == "ENTER" and choice.enabled(s):
+                key = str(doors[sel]["key"])
+            return key, sel
+        new = (sel + step) % len(doors) if abs(step) == 1 else sel + step
+        if 0 <= new < len(doors):
+            await s.term.send(_door_entry(sel, doors[sel], False) + _door_entry(new, doors[new], True) + "\x1b[24;4H")
+            sel = new
+
+
 @action("doors")
 async def doors_menu(s, arg: str) -> None:
     doors = [d for d in load_doors(s.server.base_dir) if s.level >= int(d.get("level", 0)) and _door_groups_ok(s, d)]
+    sel = 0
     while True:
-        drawn = bool(doors) and await _door_screen(s, doors)
+        bar = choice.enabled(s)
+        drawn = bool(doors) and await _door_screen(s, doors, sel if bar else -1)
         if not drawn:
             await s.say("doors.title")
         if not doors:
             await s.say("doors.none")
             await s.pause()
             return
-        if not drawn:
-            for d in doors:
-                await s.term.send("  |14[%s]|07 %s\n" % (esc(str(d["key"]).upper()), esc(str(d["name"]))))
-        await s.say("doors.prompt", nl=False)
-        key = await s.term.read_key()
+        if drawn:
+            await s.say("doors.prompt", nl=False)
+            key, sel = await _art_key(s, doors, sel)
+        else:
+            block = "".join("  |14[%s]|07 %s\n" % (esc(str(d["key"]).upper()), esc(str(d["name"]))) for d in doors)
+            key = await choice.ask(s, block + s.t("doors.prompt.bar" if bar else "doors.prompt"),
+                                   default=str(doors[sel]["key"]), vertical=True)
         await s.term.send("|07\n")
         if key in ("ESC", "ENTER", "q", "Q"):
             return
         door = next((d for d in doors if str(d["key"]).upper() == key.upper()), None)
         if door is None:
             continue
+        sel = doors.index(door)
         await s.enforce_limits()
         code = await run_door(s, door)
         await s.term.send("|07\n")

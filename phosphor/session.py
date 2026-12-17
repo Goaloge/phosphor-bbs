@@ -1,6 +1,8 @@
 """Eine Verbindung = eine Session: Sprachwahl, Terminal, Login/Registrierung, Menüs."""
 from __future__ import annotations
 
+from . import choice
+
 import asyncio
 import calendar
 import hmac
@@ -297,10 +299,8 @@ class Session:
         if not self.server.config.ask_theme or self.local or len(names) < 2:
             return
         await self.say("theme.title")
-        for n, name in enumerate(names, 1):
-            await self.term.send("|14[%d]|07 %s\n" % (n, name.capitalize()))
-        await self.say("theme.prompt", nl=False, name=names[0].capitalize())
-        key = await self.term.read_key()
+        block = "".join("|14[%d]|07 %s\n" % (n, name.capitalize()) for n, name in enumerate(names, 1))
+        key = await choice.ask(self, block + self.t("theme.prompt", name=names[0].capitalize()), default="1", vertical=True)
         await self.term.send("|07\n")
         if len(key) == 1 and key in "123456789"[:len(names)]:
             self.theme_name = names[int(key) - 1]
@@ -350,8 +350,7 @@ class Session:
             return False
         if cfg.matrix_login:                            # Menü vor der Anmeldung
             while True:
-                await self.say("matrix.menu", nl=False)
-                key = await self.term.read_key()
+                key = await choice.prompt(self, "matrix.menu", default="L")
                 await self.term.send("|07\n")
                 k = key.upper() if len(key) == 1 else key
                 if k == "N":

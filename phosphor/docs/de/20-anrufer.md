@@ -59,3 +59,7 @@ Nummer liest eine Post, `W` schreibt, `S` zeigt gesendete Post. Gesendete Post l
 - `G` Bildschirmgröße, `R` Standard-Übertragungsprotokoll, `D` Design wechseln
 - `X` Absender ignorieren: deren Nachrichten und Post siehst du nicht mehr
 - `B` E-Mail-Adresse bestätigen
+
+## Lightbar in allen Menüs
+
+Wo Punkte in [eckigen Klammern] stehen, kannst du sie auch mit den Pfeiltasten ansteuern: **links/rechts** in Befehlszeilen, in Listen wie dem Door-Menü auch **oben/unten**. **Enter** wählt den markierten Punkt. Die Tasten wirken weiter wie gewohnt. Beim Nachrichtenlesen blättern die Pfeile oben/unten zur vorigen und nächsten Nachricht. Wer im Profil den Menümodus ohne Lightbar wählt, bekommt keine Balken.

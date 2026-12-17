@@ -96,6 +96,8 @@ docker build -t phosphor-bbs .
 2. `run` startet die BBS auf Port 2323.
 3. Verbinde dich mit `telnet localhost 2323` oder einem Terminalprogramm wie SyncTERM.
 
+Damit andere dich aus dem Internet erreichen: [Die BBS online stellen](phosphor/docs/de/98-online.md).
+
 Alles Weitere steht im Handbuch: in der BBS mit `H`, in der Steuer-Oberfläche unter Hilfe, oder mit `python3 -m phosphor wiki`.
 
 ## Zusatzprogramme

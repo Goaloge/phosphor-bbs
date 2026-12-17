@@ -1,5 +1,11 @@
 # Changes by version
 
+## 0.33.0 (2026-12-18)
+- Lightbar in all choice menus: doors, command lines (messages, mail, files, sysop), theme choice, login menu
+
+## 0.32.1 (2026-12-17)
+- Manual page "Putting the BBS online"
+
 ## 0.32.0 (2026-12-17)
 - Backups with DOS doors move to other machines: game folders relative to the instance; old absolute paths are found again under `doors/`
 

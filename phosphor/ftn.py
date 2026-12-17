@@ -7,6 +7,8 @@ Anfragen entgegen (Abos per Netmail). Konfiguration in `config/ftn.json`, siehe 
 """
 from __future__ import annotations
 
+from . import choice
+
 import asyncio
 import fnmatch
 import hashlib
@@ -1372,8 +1374,7 @@ def _install_admin() -> None:
                 await s.term.send("|14%s|07 %s  %s\n    |08%s  queued: %d  last: %s|07\n" % (
                     esc(st["name"][:20]), st["address"], esc(st["host"] or "(inbound only)"),
                     esc(",".join(st["areas"])[:40]), st["queued"], esc(st["last"][:40])))
-            await s.say("adm.ftn.cmds", nl=False)
-            key = await s.term.read_key()
+            key = await choice.prompt(s, "adm.ftn.cmds")
             await s.term.send("|07\n")
             k = key.upper() if len(key) == 1 else key
             if k in ("Q", "ESC", "ENTER"):

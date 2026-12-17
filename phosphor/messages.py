@@ -1,6 +1,8 @@
 """Nachrichtenbereiche, private Post, One-Liner und der Zeileneditor."""
 from __future__ import annotations
 
+from . import choice
+
 import asyncio
 import random
 
@@ -249,8 +251,7 @@ async def read_area(s, area: Dict[str, Any], scan: bool = False) -> None:
         await _show_message(s, "", area["name"], msg, pos + 1, len(ids))
         db.set_lastread(uid, area["id"], msg["id"])
         while True:
-            await s.say("msg.cmds", nl=False)
-            key = await s.term.read_key()
+            key = await choice.prompt(s, "msg.cmds")
             await s.term.send("|07\n")
             k = key.upper() if len(key) == 1 else key
             if key in ("ENTER", "DOWN", "RIGHT") or k == "N":
@@ -399,8 +400,7 @@ async def msg_pointers(s, arg: str) -> None:
     areas = db.areas(s.level, uid)
     if not areas:
         return await s.say("msg.areas.none")
-    await s.say("pointers.menu", nl=False)
-    key = (await s.term.read_key()).upper()
+    key = (await choice.prompt(s, "pointers.menu")).upper()
     await s.term.send("|07\n")
     if key not in ("A", "D"):
         return
@@ -568,8 +568,7 @@ async def _read_mails(s, box: List[Dict[str, Any]], pos: int) -> None:
         await _show_message(s, "", s.t("menu.mail.title"), m, pos + 1, len(box))
         db.mark_mail_read(m["id"])
         while True:
-            await s.say("mail.cmds", nl=False)
-            key = await s.term.read_key()
+            key = await choice.prompt(s, "mail.cmds")
             await s.term.send("|07\n")
             k = key.upper() if len(key) == 1 else key
             if key in ("ENTER", "DOWN") or k == "N":
@@ -685,8 +684,7 @@ async def sent_mail(s) -> None:
             await _delete_sent(s, m)
             continue
         await _show_sent(s, m, int(num.group(2)), len(box))
-        await s.say("sent.cmds", nl=False)
-        key = await s.term.read_key()
+        key = await choice.prompt(s, "sent.cmds")
         await s.term.send("|07\n")
         if key.upper() == "D":
             await _delete_sent(s, m)
@@ -707,8 +705,7 @@ async def _read_hits(s, hits: List[Dict[str, Any]], areas: Dict[int, Dict[str, A
         if mark:
             _mark_in_order(s, msg)
         while True:
-            await s.say("search.cmds", nl=False)
-            key = await s.term.read_key()
+            key = await choice.prompt(s, "search.cmds")
             await s.term.send("|07\n")
             k = key.upper() if len(key) == 1 else key
             if key in ("ENTER", "DOWN", "RIGHT") or k == "N":

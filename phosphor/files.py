@@ -1,6 +1,8 @@
 """Dateibereiche: Listen, Suchen, Up-/Download (Zmodem/Ymodem/Xmodem), Prüfung, Freigabe."""
 from __future__ import annotations
 
+from . import choice
+
 import asyncio
 import hashlib
 import logging
@@ -91,8 +93,7 @@ async def choose_protocol(s, direction: str) -> Optional[str]:
     default = getattr(s, "protocol", None)
     if default not in keys:
         default = opts[0][0]
-    await s.say("xfer.choose", opts="  ".join("|14[%s]|07 %s" % o for o in opts), default=default)
-    key = await s.term.read_key()
+    key = await choice.prompt(s, "xfer.choose", default=default, opts="  ".join("|14[%s]|07 %s" % o for o in opts))
     await s.term.send("\n")
     if key in ("ESC", "CTRL_C") or (len(key) == 1 and key.upper() == "Q"):
         return None
@@ -390,8 +391,7 @@ async def file_queue(s, arg: str) -> None:
         for n, f in enumerate(rows, 1):
             await s.term.send("|14%3d |15%-28s|11%8s |08[%s]|07\n" % (n, esc(f["name"][:28]), human(f["size"]), esc(f["area_name"][:20])))
         await s.say("files.queue.total", n=len(rows), size=human(sum(f["size"] for f in rows)))
-        await s.say("files.queue.cmds", nl=False)
-        key = await s.term.read_key()
+        key = await choice.prompt(s, "files.queue.cmds")
         await s.term.send("|07\n")
         k = key.upper() if len(key) == 1 else key
         if k in ("Q", "ESC", "ENTER"):
@@ -494,8 +494,7 @@ async def file_info(s, f: Dict[str, Any], show_area: bool) -> str:
     for l in f["description"].split("\n") if f["description"] else []:
         lines.append("|07%s" % esc(l[:s.term.width - 2]))
     await s.term.send("\n".join(lines) + "\n\n")
-    await s.say("files.info.cmds", nl=False)
-    key = await s.term.read_key()
+    key = await choice.prompt(s, "files.info.cmds")
     await s.term.send("|07\n")
     return key.upper() if len(key) == 1 and key.upper() in "DAZV" else ""
 
@@ -583,8 +582,7 @@ async def browse(s, title: str, rows: List[Dict[str, Any]], area: Optional[Dict[
                 pass
         if s.level >= 200:
             await s.say("files.sysop.cmds")
-        await s.say("files.cmds", nl=False)
-        key = await s.term.read_key()
+        key = await choice.prompt(s, "files.cmds")
         await s.term.send("|07\n")
         k = key.upper() if len(key) == 1 else key
         if k in ("Q", "ESC", "ENTER"):
@@ -815,8 +813,7 @@ async def file_master(s, arg: str) -> None:
     if not rows:
         await s.say("files.scan.none")
         return await s.pause()
-    await s.say("files.master.sort", nl=False)
-    key = (await s.term.read_key()).upper()
+    key = (await choice.prompt(s, "files.master.sort")).upper()
     await s.term.send("|07\n")
     order = {"N": lambda f: (f["name"].lower(), f["id"]), "S": lambda f: (-f["size"], f["id"]),
              "P": lambda f: (-f["downloads"], f["id"]), "A": lambda f: (f["area_name"].lower(), f["name"].lower())}
@@ -884,8 +881,7 @@ async def file_approve(s, arg: str) -> None:
         for line in (f["description"] or "").split("\n"):
             await s.term.send("    |08%s|07\n" % esc(line))
         while True:
-            await s.say("files.pending.cmds", nl=False)
-            key = await s.term.read_key()
+            key = await choice.prompt(s, "files.pending.cmds")
             await s.term.send("|07\n")
             k = key.upper() if len(key) == 1 else key
             if k == "A":

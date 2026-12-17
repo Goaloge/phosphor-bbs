@@ -1,6 +1,8 @@
 """Admin-Konsole (nur Stufe 200+): Benutzer, Bereiche, Einstellungen, Nodes, Statistik, Logs, Wartung."""
 from __future__ import annotations
 
+from . import choice
+
 import asyncio
 import re
 import time
@@ -111,8 +113,7 @@ async def _edit_user(s, uid: int) -> None:
         await s.say("adm.user.show3", exp=_ts(u["expires"]) if u["expires"] else "-", to=u["expire_to"])
         if u["no_idle"]:
             await s.say("adm.user.noidle")
-        await s.say("adm.user.cmds", nl=False)
-        key = await s.term.read_key()
+        key = await choice.prompt(s, "adm.user.cmds")
         await s.term.send("|07\n")
         k = key.upper() if len(key) == 1 else key
         if k in ("Q", "ESC", "ENTER"):
@@ -286,8 +287,7 @@ async def _edit_group(s, gid: int) -> None:
         await s.say("adm.group.show", name=esc(g["name"]), desc=esc(g["description"] or "-"), factor=factor,
                     free=s.t("adm.yes") if g["ratio_free"] else s.t("adm.no"), mins=g["extra_minutes"],
                     mb=g["extra_dl_mb"], members=len(members))
-        await s.say("adm.group.cmds", nl=False)
-        key = await s.term.read_key()
+        key = await choice.prompt(s, "adm.group.cmds")
         await s.term.send("|07\n")
         k = key.upper() if len(key) == 1 else key
         if k in ("Q", "ESC", "ENTER"):
@@ -445,8 +445,7 @@ async def _edit_folder(s, kind: str, folder_id: int) -> bool:
                     subs=f["subfolders"], areas=f["areas"])
         await s.say("adm.area.groups", groups=esc(groups))
         await s.say("adm.folder.acs", acs=esc(f["acs"] or "-"))
-        await s.say("adm.folder.cmds", nl=False)
-        key = await s.term.read_key()
+        key = await choice.prompt(s, "adm.folder.cmds")
         await s.term.send("|07\n")
         k = key.upper() if len(key) == 1 else key
         if k in ("Q", "ESC", "ENTER"):
@@ -517,8 +516,7 @@ async def _edit_area(s, kind: str, area_id: int) -> None:
             await s.say("adm.area.acsm", r=esc(a["acs"] or "-"), w=esc(a["post_acs"] or "-"))
         if kind == "m":
             await s.say("adm.area.keep", mm=a["max_messages"] or "-", md=a["max_age_days"] or "-")
-        await s.say("adm.area.cmds" + kind, nl=False)
-        key = await s.term.read_key()
+        key = await choice.prompt(s, "adm.area.cmds" + kind)
         await s.term.send("|07\n")
         k = key.upper() if len(key) == 1 else key
         if k in ("Q", "ESC", "ENTER"):
@@ -745,8 +743,7 @@ async def adm_nodes(s, arg: str) -> None:
             await s.term.send("|14%3d |15%s|07%-16s%s |08%s|07\n" % (
                 node, esc(who[:20].ljust(20)), sess.ip[:15], time.strftime("%H:%M", time.localtime(sess.since)),
                 esc("%s [%s]" % (sess.activity or "-", sess.via))))
-        await s.say("adm.nodes.cmds", nl=False)
-        key = await s.term.read_key()
+        key = await choice.prompt(s, "adm.nodes.cmds")
         await s.term.send("|07\n")
         k = key.upper() if len(key) == 1 else key
         if k in ("Q", "ESC", "ENTER"):
@@ -831,8 +828,7 @@ def _tail(path: Path, n: int = 40) -> List[str]:
 async def adm_log(s, arg: str) -> None:
     logs = s.server.base_dir / "data" / "logs"
     while True:
-        await s.say("adm.log.cmds", nl=False)
-        key = await s.term.read_key()
+        key = await choice.prompt(s, "adm.log.cmds")
         await s.term.send("|07\n")
         k = key.upper() if len(key) == 1 else key
         if k not in ("B", "A"):
@@ -856,8 +852,7 @@ async def adm_system(s, arg: str) -> None:
             await s.say("adm.sys.nobackups")
         for p in files[-8:]:
             await s.term.send("|07  %s |08%s|07\n" % (esc(p.name), human(p.stat().st_size)))
-        await s.say("adm.sys.cmds", nl=False)
-        key = await s.term.read_key()
+        key = await choice.prompt(s, "adm.sys.cmds")
         await s.term.send("|07\n")
         k = key.upper() if len(key) == 1 else key
         if k in ("Q", "ESC", "ENTER"):
@@ -883,8 +878,7 @@ async def adm_iplists(s, arg: str) -> None:
         for label, which in (("adm.ip.black", "black"), ("adm.ip.white", "white")):
             entries = lists.entries(which)
             await s.say(label, n=len(entries), items=esc(", ".join(entries[:6]) + (" ..." if len(entries) > 6 else "") or "-"))
-        await s.say("adm.ip.cmds", nl=False)
-        key = await s.term.read_key()
+        key = await choice.prompt(s, "adm.ip.cmds")
         await s.term.send("|07\n")
         k = key.upper() if len(key) == 1 else key
         if k in ("Q", "ESC", "ENTER"):
