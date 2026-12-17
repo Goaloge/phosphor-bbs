@@ -1,0 +1,20 @@
+.DS_Store
+__pycache__/
+*.pyc
+dist/
+# Eigene Daten: Benutzer, Nachrichten, Passwort-Hashes
+instance/
+# Fremde Software und lokale Bauergebnisse
+DRK200/
+Kiosk/
+lord2/
+tools/lrzsz/
+Phosphor.app/
+# Privates Theme der eigenen Mailbox samt Generator und Tests
+phosphor/themes/gehirn/
+tools/ansi_gehirn.py
+tests/test_phase30.py
+tests/test_phase31.py
+# Interne Listen
+TESTLISTE.md
+CHECKLISTE.md

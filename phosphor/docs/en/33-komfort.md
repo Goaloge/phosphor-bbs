@@ -1,0 +1,33 @@
+# Signature, search, polls, BBS list
+
+- **Auto signature** (profile `S`): up to `signature_lines` lines of 70 characters, appended to messages and mail written in the editor.
+- **Sent mail** (mail `S`): status read/unread/deleted; remove from your list or **retract** while unread. Latest 100.
+- **Time bank** (profile `T`): deposit unused minutes, withdraw another day, up to `timebank_max_minutes`.
+- **Message search** (messages `F`): only areas you may see, at most 100 hits of the latest 20000 messages; read markers stay untouched.
+- **Voting booth** (main `V`): 2 to 10 answers, one anonymous vote. Results after voting, for closed polls, or with `0`. Sysops manage polls under `V` in the sysop menu. At most 50 open polls.
+- **BBS list** (main `B`): page (`N`/`P`), search (`S text`), details by number, suggest (`A`) from `bbslist_level`. With `bbslist_approval` entries wait for the sysop (`K` in the sysop menu). The BBS **never** calls those addresses.
+- **Personal settings** (profile `M`, `G`, `R`): menu mode (lightbar + hotkeys, hotkeys only for screen readers and slow lines, or key + Enter), screen size (width 40–200, height 10–100, 0 = automatic) and default transfer protocol (Zmodem if `sz`/`rz` exist, Ymodem batch, Xmodem-1K, Xmodem-CRC, or ask).
+
+## Taglines
+
+A tagline is a short saying under a message, e.g. `... Disk full, coffee empty.`
+
+**Callers:** profile → `Z` turns it on or off. Every new message and mail from the editor then gets a random line after the signature.
+
+**Sysop:** the lines live in `config/taglines.txt`, one per line, at most 70 characters, `#` starts a comment. Edit them in the panel under Werkzeuge → Taglines. The list starts empty. Changes apply at once. Own `menus.json` files need the item `set_tagline`.
+
+## Top lists as a file
+
+```
+python3 -m phosphor toplists --dir instance
+```
+
+Writes the lists to `themes/<theme>/screens/toplists.ans` (or to `--out`), with `--lang de|en`. Show them with the menu action `show:toplists`. They hold only what a new user may see and change only when you run the command again; run it regularly, for example from cron.
+
+## Mouse
+
+With `mouse` on (default: off) menu entries can be clicked if the terminal reports the xterm mouse. Active in menus only; hold Shift to select text.
+
+## Spell check
+
+In the full screen editor `ESC` then `P`, or `Ctrl-P`: the cursor jumps to the next unknown word. The word list is `config/words.en.txt` or `words.de.txt` (one word per line, UTF-8). For English `/usr/share/dict/words` is used otherwise. No German list is included. There are no suggestions.

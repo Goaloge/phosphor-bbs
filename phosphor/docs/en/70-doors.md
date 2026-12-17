@@ -1,0 +1,29 @@
+# Setting up doors
+
+Main menu `G`. Doors live in `config/doors.json` (`init` creates an example):
+
+```json
+[{"key": "G", "name": "Guess the number", "level": 10, "max_minutes": 15,
+  "command": ["{python}", "-m", "phosphor.doors_examples.guess"]}]
+```
+
+- `command` is an argument list, not a shell. Placeholders: `{python}` `{node}` `{handle}` `{dir}` `{dropfile}` `{door32}`.
+- Each start gets its own folder with **DOOR.SYS**, **DOOR32.SYS**, **CHAIN.TXT** and **DOOR.JSON** (user, node, time left, language, terminal), removed afterwards.
+- **CHAIN.TXT** follows the WWIV layout with 32 lines for older games; commands can use `{chain}`. Not yet tried with a real game.
+- `"pty": true` (macOS/Linux) runs the program on a pseudo terminal, needed for curses programs. Without it pipes are used and the BBS echoes input (`"echo": false` turns that off).
+- `"encoding": "cp437"` for classic ANSI doors.
+- The program gets a minimal environment. It ends when the caller hangs up or time runs out.
+- **Doors run with the rights of the BBS process**: only add programs you trust.
+
+## Picture in the games menu
+
+If the theme has `screens/doors_menu.ans` (also `.de`/`.en`), the BBS writes the game list into it: five lines from row 5 in columns 4 and 42, input on row 24. Without ANSI, below 80 × 24 or with more than ten games you get the plain list.
+
+## On to other boards (outbound telnet)
+
+In the menu editor add an item with the action `telnet:host:port`, for example `telnet:bbs.example.org:23`. Append `,utf8` if the far side speaks UTF-8; CP437 is assumed otherwise.
+
+- The caller disconnects with Ctrl-] and is back on your board.
+- The BBS disconnects after 10 minutes without input or when the caller's online time ends.
+- Callers cannot type an address themselves.
+- Telnet is unencrypted: whatever the caller types over there, passwords included, crosses the network in clear text.

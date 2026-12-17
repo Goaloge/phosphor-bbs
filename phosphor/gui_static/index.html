@@ -1,0 +1,1981 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phosphor BBS – Steuerung</title>
+<script>try{var t=localStorage.getItem("phosphor-theme")||"retro";if(t!=="auto")document.documentElement.dataset.theme=t;}catch(e){document.documentElement.dataset.theme="retro";}</script>
+<style>
+:root{--bg:#0b0f0c;--panel:#121a14;--side:#0e1510;--line:#223427;--fg:#cfe8d5;--dim:#7e9a86;--acc:#4ade80;--acc2:#22c55e;--warn:#fbbf24;--bad:#f87171;--r:10px;color-scheme:dark}
+:root[data-theme=light]{--bg:#f3f7f4;--panel:#fff;--side:#e9f1ec;--line:#d3e0d7;--fg:#14281b;--dim:#5b7464;--acc:#15803d;--acc2:#166534;--warn:#b45309;--bad:#b91c1c;color-scheme:light}
+@media (prefers-color-scheme: light){:root:not([data-theme]){--bg:#f3f7f4;--panel:#fff;--side:#e9f1ec;--line:#d3e0d7;--fg:#14281b;--dim:#5b7464;--acc:#15803d;--acc2:#166534;--warn:#b45309;--bad:#b91c1c;color-scheme:light}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.skip{position:absolute;left:-999px;top:0;background:var(--acc2);color:#fff;padding:8px 14px;z-index:50;border-radius:0 0 8px 0}
+.skip:focus{left:0}
+#app{display:grid;grid-template-columns:240px minmax(0,1fr);min-height:100vh}
+#side{position:sticky;top:0;align-self:start;height:100vh;overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding:14px 12px 12px;background:var(--side);border-right:1px solid var(--line)}
+.brand{display:flex;flex-direction:column;gap:9px;padding:0 6px}
+.brand h1{font:600 17px ui-monospace,Menlo,Consolas,monospace;margin:0;color:var(--acc);letter-spacing:.5px}
+.brand .pill{align-self:flex-start}
+.sp{flex:1}
+#content{min-width:0}
+#bar{display:flex;align-items:center;gap:12px;padding:14px 28px 0;max-width:1068px;margin:0 auto}
+#bar h2{margin:0;font-size:22px;font-weight:650}
+.sidefoot{display:flex;flex-direction:column;gap:8px;padding:0 6px;font-size:12.5px;color:var(--dim)}
+.sidefoot button{text-align:left}
+kbd{font:600 11px ui-monospace,Menlo,Consolas,monospace;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:1px 6px;color:var(--dim);background:var(--bg)}
+.pill{display:inline-flex;align-items:center;gap:7px;padding:4px 12px;border-radius:99px;border:1px solid var(--line);font-size:13px;background:var(--panel)}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--dim)}
+.on .dot{background:var(--acc);box-shadow:0 0 8px var(--acc)}
+nav#tabs{display:flex;flex-direction:column;gap:8px}
+.ng{display:flex;flex-direction:column;gap:2px}
+.ng h3{margin:6px 8px 3px;font-size:11px;font-weight:700;letter-spacing:.9px;text-transform:uppercase;color:var(--dim)}
+nav#tabs button{background:none;border:0;border-radius:8px;color:var(--fg);padding:5px 10px;font:inherit;text-align:left;cursor:pointer;white-space:nowrap;border-left:3px solid transparent}
+nav#tabs button:hover{background:#4ade8014}
+nav#tabs button.act{background:#4ade8022;color:var(--acc);font-weight:600;border-left-color:var(--acc)}
+main{max-width:1068px;margin:0 auto;padding:18px 28px 28px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin-bottom:18px}
+.tile{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px}
+.tile b{display:block;font:600 26px ui-monospace,Menlo,Consolas,monospace;color:var(--acc)}
+.tile span{font-size:12.5px;color:var(--dim)}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(420px,1fr));gap:0 18px;align-items:start}
+.att{display:flex;gap:10px;align-items:flex-start;padding:9px 12px;border-radius:8px;border-left:3px solid var(--dim);background:#ffffff08;margin-bottom:8px;font-size:14px}
+.att.bad{border-color:var(--bad);background:#f8717112}.att.warn{border-color:var(--warn);background:#fbbf2412}.att.info{border-color:var(--acc2)}
+.att span{flex:1}
+button.sm{padding:4px 10px;font-size:12.5px;border-radius:6px}
+.pal{display:flex;flex-direction:column;gap:2px;margin-top:10px;max-height:52vh;overflow:auto}
+.pal button{display:flex;gap:10px;align-items:baseline;text-align:left;background:none;border:0;border-radius:7px;color:var(--fg);padding:8px 10px;font:inherit;cursor:pointer}
+.pal button b{font-weight:600}.pal button small{color:var(--dim);flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pal button em{font-style:normal;font-size:11.5px;color:var(--dim);border:1px solid var(--line);border-radius:99px;padding:0 8px}
+.pal button.sel,.pal button:hover{background:#4ade8022}
+.flash{animation:flash 2.2s ease-out}
+@keyframes flash{0%,60%{background:#fbbf2433;box-shadow:0 0 0 6px #fbbf2433;border-radius:8px}100%{background:transparent;box-shadow:none}}
+@media (max-width:860px){
+  #app{grid-template-columns:minmax(0,1fr)}
+  #side{position:sticky;top:0;z-index:6;height:auto;flex-direction:row;align-items:center;gap:10px;padding:8px 10px;overflow:visible;border-right:0;border-bottom:1px solid var(--line)}
+  .brand{flex-direction:row;align-items:center;padding:0}.brand h1{font-size:14px}
+  nav#tabs{flex-direction:row;gap:2px;overflow-x:auto;flex:1;min-width:0}
+  .ng{flex-direction:row;gap:2px}.ng h3{display:none}
+  nav#tabs button{border-left:0;border-bottom:2px solid transparent;border-radius:6px 6px 0 0;padding:8px 10px}
+  nav#tabs button.act{border-bottom-color:var(--acc)}
+  .sidefoot{display:none}
+  #bar{padding:12px 14px 0}#bar h2{font-size:19px}
+  main{padding:14px}
+  .cols{grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width:700px){table{display:block;overflow-x:auto;white-space:nowrap}.dlg{padding:16px 14px}.ov{padding:2vh 6px}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:18px 20px;margin-bottom:18px}
+.card h2{margin:0 0 4px;font-size:16px}
+.card p.sub{margin:0 0 14px;color:var(--dim);font-size:13.5px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+button.b{background:var(--acc2);color:#fff;border:0;border-radius:8px;padding:9px 18px;font:600 14px inherit;cursor:pointer}
+button.b:hover{filter:brightness(1.1)}
+button.b.sec{background:transparent;color:var(--fg);border:1px solid var(--line)}
+button.b.danger{background:#b91c1c}
+button.b:disabled{opacity:.45;cursor:not-allowed}
+.big{font-size:28px;font-weight:600;font-family:ui-monospace,Menlo,Consolas,monospace}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px 22px}
+.f{display:flex;flex-direction:column;gap:3px}
+.f label{font-size:13.5px;font-weight:600}
+.f .h{font-size:12.5px;color:var(--dim)}
+.f .e{font-size:12.5px;color:var(--bad)}
+input[type=text],input[type=number],input[type=password],select,textarea{width:100%;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:7px;padding:8px 10px;font:inherit}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--acc2);outline-offset:-1px}
+.bad{border-color:var(--bad)!important}
+.chk{display:flex;align-items:flex-start;gap:9px;padding-top:3px}
+.chk input{margin-top:4px;accent-color:var(--acc2);width:16px;height:16px}
+textarea.code{font:13px/1.45 ui-monospace,Menlo,Consolas,monospace;min-height:380px;white-space:pre;tab-size:2}
+pre.log{background:#050805;color:#9fe8b2;border:1px solid var(--line);border-radius:8px;padding:12px;margin:0;font:12.5px/1.45 ui-monospace,Menlo,Consolas,monospace;max-height:520px;overflow:auto;white-space:pre-wrap;word-break:break-all}
+.toast{position:fixed;right:20px;bottom:20px;max-width:420px;padding:12px 16px;border-radius:9px;background:var(--panel);border:1px solid var(--acc);box-shadow:0 8px 30px #0008;z-index:9}
+.toast.err{border-color:var(--bad)}
+.stick{position:sticky;bottom:0;background:linear-gradient(transparent,var(--bg) 35%);padding:18px 0 4px;display:flex;gap:10px;align-items:center}
+table{width:100%;border-collapse:collapse;font-size:14px}
+td,th{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left}
+th{color:var(--dim);font-weight:600;font-size:12.5px}
+.note{padding:10px 14px;border-left:3px solid var(--warn);background:#fbbf2414;border-radius:4px;font-size:13.5px;margin-bottom:14px}
+code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;background:#00000022;padding:1px 5px;border-radius:4px}
+.hide{display:none}
+
+.ov{position:fixed;inset:0;background:#000a;display:flex;align-items:flex-start;justify-content:center;padding:4vh 14px;overflow:auto;z-index:20}
+.dlg{background:var(--panel);border:1px solid var(--line);border-radius:12px;width:min(760px,100%);padding:20px 22px;box-shadow:0 20px 60px #000a}
+.dlg h2{margin:0 0 14px;font-size:17px}
+.dlg h3{margin:18px 0 8px;font-size:13px;color:var(--dim);text-transform:uppercase;letter-spacing:.6px}
+.merr{color:var(--bad);font-size:13.5px;min-height:20px;margin-top:10px}
+.box{max-height:170px;overflow:auto;border:1px solid var(--line);border-radius:7px;padding:6px 10px;background:var(--bg);display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:2px 12px}
+.box label{display:flex;gap:7px;align-items:center;font-size:13.5px;font-weight:400}
+tr.click{cursor:pointer}tr.click:hover td{background:#4ade8012}
+.tag{display:inline-block;padding:1px 8px;border-radius:99px;font-size:12px;border:1px solid var(--line);color:var(--dim)}
+.tag.bad{color:var(--bad);border-color:var(--bad)}.tag.ok{color:var(--acc);border-color:var(--acc2)}
+.tools{display:flex;gap:10px;align-items:center;margin-bottom:12px;flex-wrap:wrap}
+.tools input[type=text]{max-width:300px}
+.term{background:#000;border-radius:6px;padding:8px 10px;font:13px/1.3 ui-monospace,Menlo,Consolas,monospace;white-space:pre;overflow-x:auto;max-width:calc(80ch + 20px);color:#aaa}
+.term .tl{min-height:1.3em}
+.swrow{display:flex;flex-wrap:wrap;gap:4px}
+button.sw{border:1px solid var(--line);border-radius:5px;padding:3px 7px;font:600 12px ui-monospace,Menlo,Consolas,monospace;cursor:pointer;background:var(--bg);color:var(--fg)}
+button.sw:hover{outline:2px solid var(--acc)}
+.wn{color:var(--warn);font-size:13px;margin-top:4px}
+.pick{display:flex;gap:8px;align-items:center}.pick input{flex:1;min-width:0}.pick button{white-space:nowrap}
+.f .e,.dlg .e{color:var(--bad);font-size:13px}
+
+/* Retro: DOS-/BBS-Optik mit VGA-Farben, Doppelrahmen und Leuchtbalken (Standard) */
+:root[data-theme=retro]{--bg:#000;--panel:#00005c;--side:#000;--line:#00a8a8;--fg:#d8d8d8;--dim:#8cc8c8;--acc:#55ffff;--acc2:#00a8a8;--warn:#ffff55;--bad:#ff5555;--r:0px;color-scheme:dark}
+:root[data-theme=retro] body{font:14px/1.5 "Perfect DOS VGA 437","Px437 IBM VGA 8x16",Menlo,Consolas,"DejaVu Sans Mono",monospace;background:#000}
+:root[data-theme=retro] *{border-radius:0!important}
+:root[data-theme=retro] :focus-visible,:root[data-theme=retro] input:focus,:root[data-theme=retro] select:focus,:root[data-theme=retro] textarea:focus{outline:2px solid #ffff55}
+:root[data-theme=retro] #side{border-right:4px double var(--line)}
+:root[data-theme=retro] .brand h1{color:#ff5555;font-size:18px;text-shadow:0 0 6px #a80000}
+:root[data-theme=retro] .brand h1::after{content:"_";color:#d8d8d8;animation:blink 1.1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+:root[data-theme=retro] .ng h3{color:#ffff55}
+:root[data-theme=retro] .ng h3::before{content:"── "}
+:root[data-theme=retro] nav#tabs button{border-left:0;padding:3px 10px}
+:root[data-theme=retro] nav#tabs button::before{content:"\00a0\00a0"}
+:root[data-theme=retro] nav#tabs button:hover{background:#00005c;color:#fff}
+:root[data-theme=retro] nav#tabs button.act{background:#00a8a8;color:#000;font-weight:700}
+:root[data-theme=retro] nav#tabs button.act::before{content:"► "}
+:root[data-theme=retro] #bar h2{color:#000;background:#a8a8a8;padding:2px 14px;font-size:16px;width:100%}
+:root[data-theme=retro] #bar h2::before{content:"░▒▓ "}:root[data-theme=retro] #bar h2::after{content:" ▓▒░"}
+:root[data-theme=retro] .card,:root[data-theme=retro] .tile,:root[data-theme=retro] .dlg{border:4px double var(--line);box-shadow:8px 8px 0 #222}
+:root[data-theme=retro] .card h2,:root[data-theme=retro] .dlg h2,:root[data-theme=retro] .card h3,:root[data-theme=retro] .dlg h3{color:#ffff55;text-transform:uppercase;letter-spacing:1px}
+:root[data-theme=retro] .card p.sub,:root[data-theme=retro] .f .h{color:var(--dim)}
+:root[data-theme=retro] .f label{color:#fff}
+:root[data-theme=retro] .tile b,:root[data-theme=retro] .big{color:#55ff55}
+:root[data-theme=retro] input[type=text],:root[data-theme=retro] input[type=number],:root[data-theme=retro] input[type=password],:root[data-theme=retro] select,:root[data-theme=retro] textarea,:root[data-theme=retro] .box{background:#000;color:#55ff55;border:1px solid var(--line)}
+:root[data-theme=retro] button.b{background:#a8a8a8;color:#000;font-family:inherit;font-weight:700;font-size:13px;text-transform:uppercase;box-shadow:4px 4px 0 #000,4px 4px 0 1px #333}
+:root[data-theme=retro] button.b:hover{background:#ffff55;filter:none}
+:root[data-theme=retro] button.b:active{transform:translate(2px,2px);box-shadow:2px 2px 0 #000}
+:root[data-theme=retro] button.b.sec{background:#000;color:#55ffff;border:1px solid var(--line)}
+:root[data-theme=retro] button.b.sec:hover{background:#00a8a8;color:#000}
+:root[data-theme=retro] button.b.danger{background:#a80000;color:#fff}
+:root[data-theme=retro] button.b.danger:hover{background:#ff5555;color:#000}
+:root[data-theme=retro] .pill,:root[data-theme=retro] .tag,:root[data-theme=retro] kbd{border-color:var(--line)}
+:root[data-theme=retro] .pill{background:#000}
+:root[data-theme=retro] .on .dot{background:#55ff55;box-shadow:0 0 8px #55ff55}
+:root[data-theme=retro] th{color:#ffff55;text-transform:uppercase}
+:root[data-theme=retro] tr.click:hover td{background:#00a8a8;color:#000}
+:root[data-theme=retro] tr.click:hover td *{color:#000}
+:root[data-theme=retro] .pal button.sel,:root[data-theme=retro] .pal button:hover{background:#00a8a8;color:#000}
+:root[data-theme=retro] .pal button.sel *,:root[data-theme=retro] .pal button:hover *{color:#000}
+:root[data-theme=retro] .att,:root[data-theme=retro] .note{background:#000}
+:root[data-theme=retro] code{background:#000;color:#55ff55}
+:root[data-theme=retro] pre.log{background:#000;color:#55ff55}
+:root[data-theme=retro] .toast{background:#00005c;border:4px double #55ffff}
+:root[data-theme=retro] .toast.err{background:#5c0000;border-color:#ff5555}
+.manual{display:flex;gap:1rem;align-items:flex-start;flex-wrap:wrap}
+.manside{flex:0 0 16rem;display:flex;flex-direction:column;gap:.4rem}
+ .manlang{display:flex;gap:.4rem}
+.manlang button[aria-pressed="true"]{outline:2px solid currentColor}
+.manlist h3{margin:.7rem 0 .1rem;font-size:.85em;text-transform:uppercase;opacity:.75}
+.manside{max-height:78vh}
+.manside>*{flex:none}
+@media (max-width:800px){.manside{flex:1 1 100%;max-height:45vh}}
+.manside>.manlist{flex:0 1 auto;min-height:0;overflow:auto}
+.manlist{display:flex;flex-direction:column;gap:.15rem}
+.manlist button{text-align:left;background:none;border:0;color:inherit;font:inherit;padding:.35rem .5rem;cursor:pointer}
+.manlist button b{display:block;font-weight:normal}
+.manlist button small{display:block;opacity:.7}
+.manlist button[aria-current="page"]{outline:1px solid currentColor}
+.manbody{flex:1 1 24rem;min-width:0;max-height:78vh;overflow:auto;line-height:1.55;user-select:text}
+.manbody pre{overflow:auto;padding:.6rem;border:1px solid currentColor}
+.manbody table{border-collapse:collapse}
+.manbody td,.manbody th{border:1px solid currentColor;padding:.2rem .5rem;text-align:left;vertical-align:top}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Zum Inhalt springen</a>
+<div id="app">
+<aside id="side">
+  <div class="brand">
+    <h1>PHOSPHOR&nbsp;BBS</h1>
+    <span class="pill" id="pill" role="status"><span class="dot" aria-hidden="true"></span><span id="pilltxt">…</span></span>
+  </div>
+  <nav id="tabs" aria-label="Bereiche"></nav>
+  <div class="sp"></div>
+  <div class="sidefoot">
+    <button class="b sec sm" id="kbtn" type="button" title="Reiter, Einstellungen und Aktionen suchen">Suchen &nbsp;<kbd id="kkey">Strg K</kbd></button>
+    <button class="b sec sm" id="themebtn" type="button" title="Retro, Dunkel, Hell oder dem System folgen">Design</button>
+    <span id="ver"></span>
+  </div>
+</aside>
+<div id="content">
+  <div id="bar"><h2 id="pagetitle"></h2></div>
+  <main id="main" tabindex="-1"></main>
+</div>
+</div>
+<div id="toast" class="toast hide" role="status" aria-live="polite"></div>
+
+<script>
+"use strict";
+const TOKEN = new URLSearchParams(location.search).get("t") || "";
+let S = null;                 // Zustand vom Server
+let tab = "start";
+let dirty = false;            // ungespeicherte Änderungen in Einstellungen
+let logName = "bbs", logTimer = null;
+
+const NAV = [                         // [Gruppe, [[Reiter-Kennung, Beschriftung], …]]
+  [null, [["start","Übersicht"]]],
+  ["Benutzer & Bereiche", [["users","Benutzer"],["groups","Gruppen"],["areas","Bereiche"],["polls","Umfragen"],["bbs","BBS-Liste"]]],
+  ["Aussehen", [["menus","Menüs"],["ansi","ANSI-Editor"],["texts","Texte"]]],
+  ["FidoNet", [["ftnserver","Server"],["echomail","Echomail"],["ftnfiles","Dateien & FREQ"]]],
+  ["System", [["config","Einstellungen"],["doors","Doors"],["log","Protokoll"],["tools","Werkzeuge"]]],
+  ["Hilfe", [["manual","Handbuch"]]],
+];
+const TABS = NAV.flatMap(g => g[1]);
+
+async function api(path, body) {
+  const opt = {headers: {"X-Token": TOKEN}};
+  if (body !== undefined) { opt.method = "POST"; opt.headers["Content-Type"] = "application/json"; opt.body = JSON.stringify(body); }
+  const r = await fetch(path, opt);
+  let j = {}; try { j = await r.json(); } catch (e) {}
+  if (!r.ok) { const err = new Error(j.error || ("Fehler " + r.status)); err.fields = j.fields; throw err; }
+  return j;
+}
+function el(tag, attrs, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (k === "class") e.className = v; else if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
+    else if (v === true) e.setAttribute(k, ""); else if (v !== false && v != null) e.setAttribute(k, v);
+  }
+  if (tag === "tr" && /\bclick\b/.test(e.className)) e.setAttribute("tabindex", "0");        // anklickbare Zeilen: auch per Tastatur
+  for (const c of kids.flat()) if (c != null) e.append(c.nodeType ? c : document.createTextNode(c));
+  return e;
+}
+function toast(msg, bad) {
+  const t = document.getElementById("toast");
+  t.textContent = msg; t.className = "toast" + (bad ? " err" : "");
+  clearTimeout(toast.t); toast.t = setTimeout(() => t.className = "toast hide", bad ? 7000 : 3500);
+}
+async function act(btn, fn) {
+  btn.disabled = true;
+  try { const r = await fn(); if (r && r.message) toast(r.message); await refresh(); return r; }
+  catch (e) { toast(e.message, true); throw e; }
+  finally { btn.disabled = false; }
+}
+function fmtDur(sec) {
+  if (sec < 60) return sec + " s"; const m = Math.floor(sec / 60);
+  if (m < 60) return m + " min"; const h = Math.floor(m / 60);
+  return h < 48 ? h + " h " + (m % 60) + " min" : Math.floor(h / 24) + " Tage " + (h % 24) + " h";
+}
+
+async function refresh() {
+  try { S = await api("/api/state"); } catch (e) { document.getElementById("main").replaceChildren(el("div", {class:"card"}, el("h2", {}, "Keine Verbindung"), el("p", {}, e.message))); return; }
+  updatePill();
+  render();
+}
+function updatePill() {
+  document.getElementById("ver").textContent = "Version " + S.version;
+  const run = S.status.running, pill = document.getElementById("pill");
+  pill.className = "pill" + (run ? " on" : "");
+  document.getElementById("pilltxt").textContent = !S.initialised ? "nicht eingerichtet" : run ? "läuft" : "gestoppt";
+}
+
+function renderTabs() {
+  const nav = document.getElementById("tabs"); nav.replaceChildren();
+  if (!S.initialised) return;
+  for (const [title, items] of NAV) {
+    const grp = el("div", {class:"ng"});
+    if (title) grp.append(el("h3", {}, title));
+    for (const [id, label] of items) grp.append(el("button", {type:"button", class: id === tab ? "act" : "", "aria-current": id === tab ? "page" : null, onclick: () => go(id)}, label));
+    nav.append(grp);
+  }
+}
+async function go(id) {
+  if (dirty && !(await askConfirm("Ungespeicherte Änderungen verwerfen?", {ok:"Verwerfen"}))) return false;
+  dirty = false; tab = id; render(); window.scrollTo(0, 0);
+  return true;
+}
+function render() {
+  clearInterval(logTimer); logTimer = null;
+  renderTabs();
+  const cur = TABS.find(x => x[0] === tab);
+  document.getElementById("pagetitle").textContent = !S.initialised ? "Einrichtung" : (cur ? cur[1] : "");
+  document.title = "Phosphor BBS – " + (!S.initialised ? "Einrichtung" : (cur ? cur[1] : "Steuerung"));
+  const m = document.getElementById("main");
+  if (!S.initialised) return m.replaceChildren(viewSetup());
+  const v = {start: viewStart, users: viewUsers, groups: viewGroups, areas: viewAreas, menus: viewMenus, ansi: viewAnsi, texts: viewTexts, polls: viewPolls, bbs: viewBbs, config: viewConfig, ftnserver: () => viewFtn("server"), echomail: () => viewFtn("echo"), ftnfiles: () => viewFtn("files"), ftn: () => viewFile("ftn", "FidoNet (ftn.json)", "Verbindungen, Echos, Hub, TIC, FREQ und Nodelist. Beispiele und alle Felder stehen im README, Abschnitt FidoNet."),
+             doors: viewDoors, doorsraw: () => viewFile("doors", "Doors (doors.json)", "Nur zum Reparieren einer unlesbaren Datei."),
+             log: viewLog, tools: viewTools, manual: viewManual}[tab];
+  m.replaceChildren(...[].concat(v()));
+}
+
+// --- Handbuch -----------------------------------------------------------------------------------------------
+let manualPage = "10-ueberblick";
+let manualLang = localStorage.getItem("manualLang") || "de";
+function viewManual() {
+  const list = el("div", {class:"manlist"}), body = el("article", {class:"manbody", tabindex:"0"});
+  const t = () => manualLang === "en" ? {find:"Search the manual", none:"Nothing found."} : {find:"Im Handbuch suchen", none:"Nichts gefunden."};
+  const langs = el("div", {class:"manlang", role:"group", "aria-label":"Sprache / Language"}, ...[["de","Deutsch"],["en","English"]].map(([id, name]) =>
+    el("button", {type:"button", class:"b", "data-l":id, onclick: () => setLang(id)}, name)));
+  function setLang(id) {
+    manualLang = id; localStorage.setItem("manualLang", id);
+    for (const b of langs.children) b.setAttribute("aria-pressed", String(b.dataset.l === id));
+    find.placeholder = t().find; find.setAttribute("aria-label", t().find); body.lang = id;
+    fill(find.value.trim()); open(manualPage);
+  }
+  const find = el("input", {type:"search", oninput: () => fill(find.value.trim())});
+  async function open(id) {
+    manualPage = id;
+    for (const b of list.children) b.setAttribute("aria-current", b.dataset.id === id ? "page" : "false");
+    try { body.innerHTML = (await api("/api/manual?lang=" + manualLang + "&page=" + encodeURIComponent(id))).html; body.scrollTop = 0; }   // Server maskiert alles
+    catch (e) { toast(e.message, true); }
+  }
+  async function fill(q) {
+    try {
+      const lang = manualLang, r = await api("/api/manual?lang=" + lang + (q ? "&q=" + encodeURIComponent(q) : ""));
+      if (lang !== manualLang) return;
+      if (q !== find.value.trim()) return;                                          // inzwischen weitergetippt
+      let section = "";
+      list.replaceChildren(...r.pages.flatMap(p => {
+        const head = p.section !== section ? el("h3", {}, section = p.section) : null;
+        const entry = el("button", {type:"button", "data-id":p.id, "aria-current": p.id === manualPage ? "page" : "false",
+          onclick: () => open(p.id)}, el("b", {}, p.title), p.snippet ? el("small", {}, p.snippet) : null);
+        return head ? [head, entry] : [entry];
+      }));
+      if (!r.pages.length) list.append(el("p", {}, t().none));
+    } catch (e) { toast(e.message, true); }
+  }
+  setLang(manualLang);
+  return el("div", {class:"manual"}, el("div", {class:"manside"}, langs, find, list), body);
+}
+
+// --- Einrichtung ---------------------------------------------------------------------------------------------
+function viewSetup() {
+  const name = el("input", {type:"text", value:"Phosphor BBS"}), sysop = el("input", {type:"text", value:"Sysop"});
+  const pw = el("input", {type:"password", autocomplete:"new-password"}), pw2 = el("input", {type:"password", autocomplete:"new-password"});
+  for (const i of [name, sysop, pw, pw2]) i.addEventListener("input", () => { dirty = true; });      // Eingaben nie überschreiben
+  const btn = el("button", {class:"b", onclick: () => {
+    if (pw.value !== pw2.value) return toast("Die Passwörter stimmen nicht überein.", true);
+    act(btn, async () => { const r = await api("/api/init", {bbs_name: name.value, sysop_name: sysop.value, password: pw.value}); dirty = false; return r; });
+  }}, "Einrichten");
+  return el("div", {class:"card"}, el("h2", {}, "Willkommen – die BBS wird eingerichtet"),
+    el("p", {class:"sub"}, "Es wird der Ordner " + S.dir + " mit Konfiguration, Datenbank und Sysop-Konto angelegt."),
+    el("div", {class:"grid"},
+      field("Name der BBS", name), field("Name des Sysops", sysop),
+      field("Sysop-Passwort", pw, "Mindestens 6 Zeichen. Wird nur verschlüsselt (gehasht) gespeichert."), field("Passwort wiederholen", pw2)),
+    el("div", {style:"margin-top:16px"}, btn));
+}
+let fieldSeq = 0;
+// Eingabefeld mit „Auswählen“-Knopf. mode: dir, file oder zip; add = an eine Liste mit Komma anhängen.
+const PICK_KEYS = {files_dir:["dir"], file_roots:["dir", true], sz_path:["file"], rz_path:["file"], tls_cert:["file"], tls_key:["file"]};
+function pickable(input, mode, add) {
+  const btn = el("button", {type:"button", class:"b sec sm", onclick: () => openPicker(mode, add ? input.value.split(",").pop().trim() : input.value, path => {
+    const old = input.value.split(",").map(x => x.trim()).filter(Boolean);
+    input.value = add ? (old.includes(path) ? old : old.concat(path)).join(", ") : path;
+    input.dispatchEvent(new Event("input", {bubbles:true}));
+  })}, add ? "Hinzufügen …" : "Auswählen …");
+  return el("div", {class:"pick"}, input, btn);
+}
+function openPicker(mode, start, done) {
+  const here = el("div", {class:"h", style:"word-break:break-all;margin:8px 0"}), places = el("div", {class:"row"}), list = el("div", {class:"pal"}), note = el("div", {class:"wn"});
+  let current = "", dialog = null;
+  const take = path => { dialog.close(); done(path); };
+  const row = (icon, name, fn) => el("button", {type:"button", onclick: fn}, el("b", {}, icon + " " + name));
+  async function show(path) {
+    let r;
+    try { r = await op("browse", {path, mode}); } catch (e) { toast(e.message, true); return; }
+    current = r.path; here.textContent = r.path; note.textContent = r.note || "";
+    places.replaceChildren(...r.places.map(p => el("button", {type:"button", class:"b sec sm", onclick: () => show(p.path)}, p.name)));
+    list.replaceChildren(...(r.parent ? [row("↰", "..", () => show(r.parent))] : []),
+      ...r.dirs.map(d => row("▸", d.name, () => show(d.path))), ...r.files.map(f => row("·", f.name, () => take(f.path))));
+    list.scrollTop = 0;
+  }
+  const buttons = mode === "file" ? [] : [{node: el("button", {type:"button", class:"b", onclick: () => take(current)}, "Diesen Ordner wählen"), right:true}];
+  const title = mode === "file" ? "Datei auswählen" : mode === "zip" ? "ZIP-Datei oder Ordner auswählen" : "Ordner auswählen";
+  dialog = modal(title, el("div", {}, places, here, note, list), buttons, null, "Abbrechen");
+  show(start);
+}
+function field(label, input, help, err) {
+  const lab = el("label", {}, label);
+  const target = input && input.classList && input.classList.contains("pick") ? input.firstChild : input;
+  if (target && /^(INPUT|SELECT|TEXTAREA)$/.test(target.tagName)) { if (!target.id) target.id = "fld" + (++fieldSeq); lab.setAttribute("for", target.id); }
+  return el("div", {class:"f"}, lab, input, help ? el("div", {class:"h"}, help) : null, err ? el("div", {class:"e"}, err) : null);
+}
+
+// --- Übersicht -----------------------------------------------------------------------------------------------
+const ACT_NAME = {login:"Anmeldung", menu:"Menü", main:"Hauptmenü", messages:"Nachrichten", files:"Dateien", mail:"Post", profile:"Profil", sysop:"Sysop", chat:"Chat", oneliners:"One-Liner", qwk:"Offline-Post (QWK)",
+  "voting booth":"Umfragen", "polls admin":"Umfragen verwalten", "bbs list":"BBS-Liste", "bbs list admin":"BBS-Liste verwalten", who:"Wer ist online", news:"Neuigkeiten"};
+function actName(a) { return !a ? "–" : a.startsWith("door:") ? "Door " + a.slice(5) : (ACT_NAME[a] || a); }
+const VIA_NAME = {telnet:"Telnet", tls:"Telnet/TLS", ssh:"SSH", web:"Web", local:"Lokal"};
+function viewStart() {
+  const run = S.status.running;
+  const start = el("button", {class:"b", onclick: () => doStart(start)}, "▶ Starten");
+  const stop = el("button", {class:"b danger", onclick: () => doStop(stop)}, "■ Stoppen");
+  const restart = el("button", {class:"b sec", onclick: () => doRestart(restart)}, "↻ Neu starten");
+  const call = el("button", {class:"b", onclick: () => doLocalCall()}, "📞 Lokal anrufen");
+  if (!run) call.disabled = true;
+  const outside = el("div", {class:"note hide", role:"status"});
+  const tiles = el("div", {class:"tiles"}), attBox = el("div", {}, el("p", {class:"sub"}, "Lade …"));
+  const onBody = el("tbody"), onNote = el("p", {class:"sub"}), recBody = el("tbody");
+  const kick = n => el("button", {class:"b danger sm", type:"button", onclick: async () => {
+    if (!(await askConfirm("„" + (n.handle || "Node " + n.node) + "“ jetzt trennen?", {ok:"Trennen"}))) return;
+    try { const r = await op("kick", {node: n.node, handle: n.handle}); toast(r.message); setTimeout(load, 1800); } catch (e) { toast(e.message, true); }
+  }}, "Trennen");
+  function fill(o) {
+    const c = o.counts || {}, on = o.online || {running:false, nodes:[]}, now = Math.floor(Date.now() / 1000);
+    const ext = on.running && !S.status.running;                                  // läuft, aber nicht als Kind dieser Oberfläche
+    outside.classList.toggle("hide", !ext);
+    outside.textContent = ext ? "Die BBS läuft (Prozess " + on.pid + "), wurde aber nicht von dieser Oberfläche gestartet. Starten und Stoppen geht dort, wo sie gestartet wurde, zum Beispiel im Terminal oder in Docker." : "";
+    const tile = (n, label) => el("div", {class:"tile"}, el("b", {}, n == null ? "–" : String(n)), el("span", {}, label));
+    tiles.replaceChildren(tile(on.running ? on.nodes.length : null, "online"), tile(c.users, "Benutzer"), tile(c.messages, "Nachrichten"), tile(c.files, "Dateien"), tile(c.calls_today, "Anrufe heute"));
+    onBody.replaceChildren(...on.nodes.map(n => el("tr", {},
+      el("td", {}, String(n.node)),
+      el("td", {}, n.handle ? n.handle : el("i", {style:"color:var(--dim)"}, "nicht angemeldet"), n.invisible ? el("span", {class:"tag", style:"margin-left:6px"}, "unsichtbar") : null),
+      el("td", {}, VIA_NAME[n.via] || n.via), el("td", {}, n.ip || ""), el("td", {}, fmtDur(Math.max(0, now - n.since))),
+      el("td", {}, actName(n.activity)), el("td", {}, kick(n)))));
+    onNote.textContent = on.running ? (on.nodes.length ? "" : "Gerade ist niemand verbunden.")      // maßgeblich ist, was die BBS selbst meldet, auch wenn sie nicht von dieser Oberfläche gestartet wurde
+      : S.status.running ? "Die BBS meldet noch keine Anrufer (gerade gestartet, oder eine ältere Version ohne diese Anzeige)." : "Die BBS ist gestoppt."; 
+    attBox.replaceChildren(...(o.attention.length ? o.attention.map(a => el("div", {class:"att " + a.level}, el("span", {}, a.text),
+      a.tab ? el("button", {class:"b sec sm", type:"button", onclick: () => go(a.tab)}, "Öffnen") : null)) : [el("p", {class:"sub"}, "Alles in Ordnung.")]));
+    recBody.replaceChildren(...o.recent.map(r => el("tr", {}, el("td", {}, r.handle), el("td", {}, r.location || "–"), el("td", {}, fmtTime(r.at)))));
+    if (!o.recent.length) recBody.append(el("tr", {}, el("td", {colspan:3, style:"color:var(--dim)"}, "Noch keine Anrufe.")));
+  }
+  async function load() { try { fill(await api("/api/q/overview")); } catch (e) { /* die Oberfläche hat gerade keine Verbindung: beim nächsten Takt wieder */ } }
+  load(); logTimer = setInterval(load, 3000);
+  const status = el("div", {class:"card"},
+    el("div", {class:"row", style:"justify-content:space-between"},
+      el("div", {}, el("div", {class:"big", style:"color:" + (run ? "var(--acc)" : "var(--dim)")}, run ? "läuft" : "gestoppt"),
+        el("div", {style:"color:var(--dim);font-size:13.5px"}, run ? ("seit " + fmtDur(S.now - (S.status.since || S.now)) + " · Prozess " + S.status.pid) : "Die BBS ist nicht erreichbar.")),
+      el("div", {class:"row"}, run ? [restart, stop] : [start])));
+  const online = el("div", {class:"card"}, el("h2", {}, "Wer ist online"), onNote,
+    el("div", {style:"overflow-x:auto"}, el("table", {style:"white-space:nowrap"}, el("thead", {}, el("tr", {}, ["Node","Name","Zugang","Adresse","Seit","Bereich",""].map(h => el("th", {}, h)))), onBody)));
+  const attention = el("div", {class:"card"}, el("h2", {style:"margin-bottom:10px"}, "Aufmerksamkeit"), attBox);
+  const recent = el("div", {class:"card"}, el("h2", {}, "Letzte Anrufer"),
+    el("table", {}, el("thead", {}, el("tr", {}, ["Name","Ort","Zeit"].map(h => el("th", {}, h)))), recBody));
+  const ports = el("div", {class:"card"}, el("h2", {}, "Erreichbar unter"),
+    el("p", {class:"sub"}, "Aktive Zugänge laut Einstellungen. Zum Ausprobieren: " + (S.values.port ? "telnet localhost " + S.values.port : "Port setzen")),
+    el("table", {}, el("thead", {}, el("tr", {}, el("th", {}, "Zugang"), el("th", {}, "Port"))),
+      el("tbody", {}, S.ports.map(p => el("tr", {}, el("td", {}, p.name), el("td", {}, String(p.port)))))));
+  const local = el("div", {class:"card"}, el("h2", {}, "Lokaler Login"),
+    el("p", {class:"sub"}, "Als Sysop direkt in die BBS, ohne Passwort. Funktioniert nur auf diesem Rechner und mit einem einmaligen Ticket (60 Sekunden)."),
+    el("div", {class:"row"}, call, run ? null : el("span", {style:"color:var(--dim)"}, "Starte zuerst die BBS.")),
+    el("p", {class:"sub", style:"margin-top:12px"}, "Im Terminal (macOS/Linux): ", el("code", {}, "python3 -m phosphor local --dir " + S.dir)));
+  const inst = el("div", {class:"card"}, el("h2", {}, "Instanz"), el("p", {class:"sub", style:"margin:0"}, S.dir + " · Python " + S.python));
+  return [status, outside, tiles, online, el("div", {class:"cols"}, attention, recent), el("div", {class:"cols"}, ports, local), inst];
+}
+
+// --- Einstellungen --------------------------------------------------------------------------------------------
+function viewConfig() {
+  const inputs = {}, errBox = {}, out = [];
+  out.push(el("div", {class:"note hide", id:"cfgnote"}));
+  for (const g of S.groups) {
+    const grid = el("div", {class:"grid"});
+    for (const f of g.fields) {
+      const v = S.values[f.key]; let inp, wrap;
+      const mark = () => { dirty = true; };
+      if (f.kind === "bool") {
+        inp = el("input", {type:"checkbox", id:"c_" + f.key, onchange: mark}); inp.checked = !!v;
+        wrap = el("div", {class:"f", "data-key": f.key}, el("div", {class:"chk"}, inp, el("div", {}, el("label", {for:"c_" + f.key}, f.label), f.help ? el("div", {class:"h"}, f.help) : null)));
+      } else {
+        if (f.kind === "int" || f.kind === "port") inp = el("input", {type:"number", min:f.min, max:f.max, value:v, oninput: mark});
+        else if (f.kind === "secret") inp = el("input", {type:"password", value:v, autocomplete:"off", oninput: mark});
+        else if (f.kind === "lang") { inp = el("select", {onchange: mark}, S.languages.map(l => el("option", {value:l}, l))); inp.value = v; }
+        else if (f.kind === "langs") {
+          inp = el("div", {class:"row"}, S.languages.map(l => { const c = el("input", {type:"checkbox", value:l, onchange: mark}); c.checked = v.includes(l); return el("label", {class:"row", style:"gap:5px"}, c, l); }));
+        }
+        else if (f.kind === "list" || f.kind === "paths" || f.kind === "globs") inp = el("input", {type:"text", value:v.join(", "), oninput: mark});
+        else if (f.kind === "lines") { inp = el("textarea", {rows:6, spellcheck:"false", oninput: mark}); inp.value = v.join("\n"); }
+        else if (f.kind === "time") inp = el("input", {type:"text", value:v, placeholder:"HH:MM", oninput: mark});
+        else inp = el("input", {type:"text", value:v, oninput: mark});
+        if (inp.tagName !== "DIV") inp.id = "c_" + f.key;
+        const e = el("div", {class:"e"}); errBox[f.key] = e;
+        wrap = el("div", {class:"f", "data-key": f.key}, el("label", {for:"c_" + f.key}, f.label), PICK_KEYS[f.key] ? pickable(inp, ...PICK_KEYS[f.key]) : inp, f.help ? el("div", {class:"h"}, f.help) : null, e);
+      }
+      inputs[f.key] = [f, inp]; grid.append(wrap);
+    }
+    out.push(el("div", {class:"card"}, el("h2", {style:"margin-bottom:12px"}, g.title), grid));
+  }
+  function collect() {
+    const vals = {};
+    for (const [k, [f, inp]] of Object.entries(inputs)) {
+      if (f.kind === "bool") vals[k] = inp.checked;
+      else if (f.kind === "langs") vals[k] = [...inp.querySelectorAll("input:checked")].map(c => c.value);
+      else if (f.kind === "list" || f.kind === "paths" || f.kind === "globs" || f.kind === "lines") vals[k] = inp.value;
+      else vals[k] = inp.value;
+    }
+    return vals;
+  }
+  async function doSave() {
+    for (const e of Object.values(errBox)) e.textContent = "";
+    document.querySelectorAll(".bad").forEach(x => x.classList.remove("bad"));
+    try { await act(save, () => api("/api/config", {values: collect()})); dirty = false; return true; }
+    catch (e) {
+      for (const [k, msg] of Object.entries(e.fields || {})) { if (errBox[k]) errBox[k].textContent = msg; inputs[k][1].classList.add("bad"); }
+      const first = Object.keys(e.fields || {})[0]; if (first) inputs[first][1].scrollIntoView({block:"center", behavior:"smooth"});
+      return false;
+    }
+  }
+  const save = el("button", {class:"b", onclick: doSave}, "Speichern");
+  const saveRestart = el("button", {class:"b sec", onclick: async () => {
+    if (!(await doSave())) return;
+    await act(saveRestart, () => api("/api/restart", {})).catch(() => {});
+  }}, "Speichern & neu starten");
+  out.push(el("div", {class:"stick"}, save, S.status.running ? saveRestart : null,
+    el("span", {style:"color:var(--dim);font-size:13px"}, S.status.running ? "Änderungen gelten nach einem Neustart." : "")));
+  return out;
+}
+
+// --- JSON-Dateien ---------------------------------------------------------------------------------------------
+function viewFile(name, title, sub) {
+  const ta = el("textarea", {class:"code", spellcheck:"false", oninput: () => {dirty = true;}});
+  const info = el("div", {class:"h"}, "Lade …");
+  const save = el("button", {class:"b", onclick: async () => {
+    try { const r = await act(save, () => api("/api/file", {name, text: ta.value})); ta.value = r.text; dirty = false; info.textContent = ""; }
+    catch (e) { info.textContent = e.message; info.style.color = "var(--bad)"; }
+  }}, "Prüfen & speichern");
+  api("/api/file?name=" + name).then(r => { ta.value = r.text; info.style.color = ""; info.textContent = r.exists ? "" : "Die Datei existiert noch nicht. Sie wird beim Speichern angelegt."; });
+  return el("div", {class:"card"}, el("h2", {}, title), el("p", {class:"sub"}, sub), ta,
+    el("div", {class:"row", style:"margin-top:12px"}, save, info));
+}
+
+// --- FidoNet: Server und Echomail ------------------------------------------------------------------------------
+// Beide Formulare ändern dieselbe ftn.json; was sie nicht zeigen (AreaFix, TIC, FREQ …), bleibt unangetastet.
+function viewFtn(part) {
+  const root = el("div", {}, el("div", {class:"card"}, "Lade …"));
+  let cfg = null, echoes = [], ticRows = [];             // je Netz die Zeilen für Echos und TIC-Bereiche
+  const nets = () => [cfg].concat(cfg.networks || []);
+  const touch = () => { dirty = true; };
+
+  function inp(obj, key, o) {                            // Eingabefeld, das direkt in obj[key] schreibt
+    o = o || {};
+    const i = el("input", {type: o.type || "text", placeholder: o.ph || "", autocomplete: o.type === "password" ? "new-password" : "off", spellcheck: "false"});
+    i.value = obj[key] == null ? "" : obj[key];
+    i.addEventListener("input", () => {
+      if (i.value === "") delete obj[key]; else obj[key] = o.type === "number" ? Number(i.value) : o.upper ? i.value.toUpperCase() : i.value;
+      touch();
+    });
+    return i;
+  }
+  function list(obj, key, o) {                           // Liste als Text, getrennt durch Leerzeichen oder Komma
+    const i = el("input", {type:"text", placeholder: (o && o.ph) || "", spellcheck:"false"});
+    i.value = (obj[key] || []).join(" ");
+    i.addEventListener("input", () => { const v = i.value.split(/[\s,;]+/).filter(Boolean); if (v.length) obj[key] = v; else delete obj[key]; touch(); });
+    return i;
+  }
+  function sel(obj, key, options, fallback) {
+    const s = el("select", {}, options.map(([v, l]) => el("option", {value:v}, l)));
+    s.value = obj[key] || fallback;
+    s.addEventListener("change", () => { if (s.value === "") delete obj[key]; else obj[key] = s.value; touch(); });
+    return s;
+  }
+  const more = (title, ...kids) => el("details", {style:"margin-top:12px"}, el("summary", {style:"cursor:pointer"}, title), ...kids);
+  const pw = (obj, key) => inp(obj, key, {type:"password"});
+  const num = (obj, key, ph) => inp(obj, key, {type:"number", ph});
+  function chk(obj, key, label, help, dflt) {
+    const c = el("input", {type:"checkbox"}); c.checked = key in obj ? !!obj[key] : !!dflt;
+    c.addEventListener("change", () => { obj[key] = c.checked; touch(); });
+    return checkRow(c, label, help);
+  }
+  const btn = (label, fn, cls) => el("button", {type:"button", class:"b " + (cls || "sec sm"), onclick: fn}, label);
+  async function removeAsk(question, fn) { if (await askConfirm(question, {ok:"Löschen"})) { fn(); touch(); draw(); } }
+
+  function readEchoes(net) {
+    return Object.entries(net.areas || {}).map(([tag, spec]) => ({tag, old: tag, spec: Object.assign({}, spec),
+      links: new Set((net.links || []).filter(l => (l.areas || []).map(a => String(a).toUpperCase()).includes(tag.toUpperCase())))}));
+  }
+  function writeEchoes() {
+    nets().forEach((net, n) => {
+      const rows = echoes[n], known = new Set(Object.keys(net.areas || {}).map(a => a.toUpperCase()));
+      const areas = {};
+      for (const r of rows) {
+        const tag = r.tag.trim().toUpperCase();
+        if (!tag) throw new Error("Jedes Brett braucht einen Echonamen.");
+        if (tag in areas) throw new Error("Das Brett " + tag + " steht doppelt da.");
+        areas[tag] = r.spec;
+      }
+      for (const l of net.links || []) {                 // Einträge ohne Brett in „areas“ (Hub) bleiben stehen
+        const extra = (l.areas || []).filter(a => !known.has(String(a).toUpperCase()));
+        l.areas = [...new Set(extra.concat(rows.filter(r => r.links.has(l)).map(r => r.tag.trim().toUpperCase())))];
+      }
+      net.areas = areas;
+    });
+  }
+
+  function linkCard(net, link) {
+    return el("div", {class:"box", style:"display:block;max-height:none;margin-top:10px;padding:12px"},
+      chk(link, "active", "Aktiv", "Aus: nicht anrufen, nichts senden, nichts annehmen.", true),
+      el("div", {class:"grid"},
+        field("Name des Uplinks", inp(link, "name")), field("Adresse", inp(link, "address", {ph:"21:1/1"})),
+        field("Rechner (Host)", inp(link, "host"), "Leer = dieser Link ruft nur uns an."), field("Port", inp(link, "port", {type:"number", ph:"24554"})),
+        field("Sitzungs-Passwort", inp(link, "password", {type:"password"}), "BinkP"), field("Paket-Passwort", inp(link, "packet_password", {type:"password"})),
+        field("Abrufen alle … Minuten", inp(link, "poll_minutes", {type:"number", ph:"0"}), "0 = nur von Hand"),
+        field("AreaFix-Passwort beim Uplink", pw(link, "uplink_password"), "Damit bestellst du bei ihm Bretter.")),
+      chk(link, "tls", "Beim Anruf verschlüsseln (TLS)", "Als Port den TLS-Port der Gegenstelle eintragen."),
+      field("TLS-Fingerabdruck", inp(link, "tls_fingerprint"), "SHA-256 ihres Zertifikats. Leer = nur Zertifikate einer Zertifizierungsstelle."),
+      chk(link, "netmail", "Netmail über diesen Link"),
+      chk(link, "bundle", "Pakete als ZIP senden"),
+      more("Netmail-Weiterleitung",
+        el("div", {class:"grid"}, field("Netmail an diese Adressen", list(link, "route", {ph:"2:240/* 2:*"}), "* als Platzhalter")),
+        chk(link, "default_route", "Standardweg für alle übrige Netmail"),
+        chk(link, "use_nodelist", "Ohne Host: Adresse aus der Nodelist nehmen")),
+      more("Zugang für Gegenstellen, die bei dir bestellen (Hub)",
+        el("div", {class:"grid"},
+          field("AreaFix-Passwort", pw(link, "areafix_password"), "Leer = AreaFix aus"),
+          field("Bestellbare Echos", list(link, "areafix_allow", {ph:"FSX_*"})),
+          field("FileFix-Passwort", pw(link, "filefix_password"), "Leer = FileFix aus"),
+          field("Bestellbare Dateibereiche", list(link, "filefix_allow", {ph:"UTIL*"})))),
+      more("Dateien (TIC und FREQ)",
+        el("div", {class:"grid"},
+          field("TIC-Passwort", pw(link, "tic_password"), "Leer = keine TIC-Dateien"),
+          field("TIC-Bereiche dieser Gegenstelle", list(link, "tic_areas", {ph:"* oder UTIL NODELIST"})),
+          field("FREQ-Passwort", pw(link, "freq_password"), "Leer = ohne Passwort")),
+        chk(link, "freq", "Darf Dateien bei dir anfordern (FREQ)")),
+      el("div", {class:"row"}, btn("Uplink löschen", () => removeAsk("Uplink „" + (link.name || link.address || "?") + "“ löschen?", () => net.links.splice(net.links.indexOf(link), 1)), "danger sm")));
+  }
+  function serverCard(net, n) {
+    net.links = net.links || [];
+    const main = n === 0;
+    const rows = [field("Eigene Adresse", inp(net, "address", {ph:"2:240/9999"}), "Bekommst du vom Netz. Jedes Netz braucht eine eigene Zone."),
+                  field("Origin-Text", inp(net, "origin", {ph: main ? "" : "wie Hauptnetz"}), "Steht unter jedem Beitrag.")];
+    if (!main) rows.unshift(field("Kurzname des Netzes", inp(net, "name", {ph:"fsxnet"}), "a–z, 0–9, _ und -. Benennt auch den Datenordner."));
+    else rows.push(field("BinkP-Port", inp(net, "binkp_port", {type:"number", ph:"24554"}), "Ein Port für alle Netze. 0 = niemand kann uns anrufen."),
+              field("BinkP-TLS-Port", inp(net, "binkp_tls_port", {type:"number", ph:"0"}), "Zusätzlich verschlüsselt, braucht ein TLS-Zertifikat. 0 = aus."));
+    return el("div", {class:"card"}, el("h2", {}, main ? "Hauptnetz" : "Netz " + (net.name || "(neu)")),
+      main ? chk(net, "enabled", "FidoNet eingeschaltet") : null,
+      el("div", {class:"grid"}, rows), netOptions(net, main), net.links.map(l => linkCard(net, l)),
+      el("div", {class:"row", style:"margin-top:12px"},
+        btn("+ Uplink", () => { net.links.push({name:"", address:"", areas:[], netmail:true}); touch(); draw(); }),
+        main ? null : btn("Netz löschen", () => removeAsk("Netz „" + (net.name || "?") + "“ mit seinen Uplinks und Brettern aus der Konfiguration löschen? Nachrichten bleiben erhalten.",
+          () => { cfg.networks.splice(n - 1, 1); echoes.splice(n, 1); ticRows.splice(n, 1); }), "danger sm")));
+  }
+  function netOptions(net, main) {
+    return more("Weitere Einstellungen (Zeichensatz, Hub, Nodelist)",
+      el("div", {class:"grid"},
+        field("Zeichensatz", sel(net, "charset", (main ? [] : [["", "wie Hauptnetz"]]).concat([["cp437","CP437 (üblich)"],["utf-8","UTF-8"]]), main ? "cp437" : "")),
+        field("Höchstzahl Stationen für Netmail", num(net, "max_hops", "20")),
+        field("Nodelist-Dateimuster", inp(net, "nodelist", {ph:"nodelist.*"})),
+        main ? field("BinkP lauscht auf", inp(net, "binkp_host", {ph:"0.0.0.0"})) : null),
+      chk(net, "hub", "Hub-Betrieb", "Du leitest Echos und Netmail für Gegenstellen weiter.", !main && !!cfg.hub),
+      chk(net, "nodelist_strict", "Netmail nur an Knoten aus der Nodelist"),
+      chk(net, "nodelist_accept_inbound", "Neue Nodelisten automatisch übernehmen"));
+  }
+  function filesCard(net, n) {
+    const tic = net.tic = net.tic || {}, freq = net.freq = net.freq || {};
+    tic.areas = tic.areas || {};
+    const rows = ticRows[n];
+    return el("div", {class:"card"}, el("h2", {}, (n === 0 ? "Hauptnetz" : "Netz " + (net.name || "(neu)")) + (net.address ? " · " + net.address : "")),
+      el("h3", {}, "Dateiverteilung (TIC)"), chk(tic, "enabled", "TIC eingeschaltet"),
+      rows.map(r => el("div", {class:"box", style:"display:block;max-height:none;margin-top:10px;padding:12px"},
+        el("div", {class:"grid"}, field("TIC-Name im Netz", inp(r, "tag", {upper:true})), field("Dateibereich (Kürzel)", inp(r.spec, "area")), field("Name", inp(r.spec, "name"))),
+        chk(r.spec, "hatch", "Eigene neue Dateien verteilen (Auto-Hatch)", "Neue Dateien dieses Bereichs gehen an alle Uplinks, die ihn beziehen. Der Bestand bleibt hier."),
+        btn("Bereich löschen", () => removeAsk("TIC-Bereich „" + (r.tag || "?") + "“ aus der Konfiguration löschen? Die Dateien bleiben.", () => rows.splice(rows.indexOf(r), 1)), "danger sm"))),
+      el("div", {style:"margin-top:10px"}, btn("+ TIC-Bereich", () => { rows.push({tag:"", spec:{}}); touch(); draw(); })),
+      el("h3", {style:"margin-top:18px"}, "Dateianforderungen (FREQ)"), chk(freq, "enabled", "FREQ eingeschaltet"),
+      el("div", {class:"grid"},
+        field("Freigegebene Dateibereiche (Kürzel)", list(freq, "areas")),
+        field("Höchstens Dateien je Anfrage", num(freq, "max_files", "10")), field("Höchstens MB je Anfrage", num(freq, "max_mb", "32")),
+        field("Höchstens Dateien pro Tag", num(freq, "daily", "50")),
+        field("Antworten ablegen in Bereich", inp(freq, "import_area"), "Leer = Ordner data/ftn/freq_in")));
+  }
+  function writeTic() {
+    nets().forEach((net, n) => {
+      const areas = {};
+      for (const r of ticRows[n]) {
+        const tag = r.tag.trim().toUpperCase();
+        if (!tag) throw new Error("Jeder TIC-Bereich braucht einen Namen.");
+        if (tag in areas) throw new Error("Der TIC-Bereich " + tag + " steht doppelt da.");
+        areas[tag] = r.spec;
+      }
+      net.tic.areas = areas;
+    });
+  }
+  async function areafix(link, body) {
+    if (dirty) return toast("Erst speichern, dann bestellen.", true);
+    try { const r = await op("areafix", Object.assign({address: link.address}, body)); toast(r.message); }
+    catch (e) { toast(e.message, true); }
+  }
+  function echoCard(net, n) {
+    const rows = echoes[n];
+    const table = rows.map(r => el("div", {class:"box", style:"display:block;max-height:none;margin-top:10px;padding:12px"},
+      el("div", {class:"grid"},
+        field("Echoname im Netz", inp(r, "tag", {ph:"FSX_GEN", upper:true})),
+        field("Nachrichtenbereich (Kürzel)", inp(r.spec, "area", {ph:"fsx_gen"}), "Wird angelegt, wenn es ihn noch nicht gibt. Leer = Echoname in Kleinbuchstaben."),
+        field("Name des Bereichs", inp(r.spec, "name")),
+        field("Gruppe", inp(r.spec, "group", {ph:"TECHNIK"}), "Für AreaFix: beim Uplink @TECHNIK bei den bestellbaren Echos eintragen.")),
+      el("div", {class:"row"}, el("span", {class:"h"}, "Kommt von:"),
+        (net.links || []).map(l => { const c = el("input", {type:"checkbox"}); c.checked = r.links.has(l);
+          c.addEventListener("change", () => { c.checked ? r.links.add(l) : r.links.delete(l); touch(); });
+          return el("label", {}, c, " " + (l.name || l.address || "?")); }),
+        (net.links || []).length ? null : el("span", {class:"h"}, "Erst unter „Server“ einen Uplink anlegen."),
+        btn("Brett löschen", async () => {
+          if (!(await askConfirm("Brett „" + (r.tag || "?") + "“ aus deiner BBS entfernen? Der Nachrichtenbereich bleibt erhalten.", {ok:"Löschen"}))) return;
+          for (const l of r.links) if (r.old && l.uplink_password && await askConfirm("Auch bei „" + (l.name || l.address) + "“ per AreaFix abbestellen?", {ok:"Abbestellen"}))
+            await areafix(l, {remove:[r.old]});
+          rows.splice(rows.indexOf(r), 1); touch(); draw();
+        }, "danger sm"))));
+    return el("div", {class:"card"}, el("h2", {}, (n === 0 ? "Hauptnetz" : "Netz " + (net.name || "(neu)")) + (net.address ? " · " + net.address : "")),
+      rows.length ? table : el("div", {class:"h"}, "Noch keine Bretter."),
+      el("div", {class:"row", style:"margin-top:12px"}, btn("+ Brett", () => { rows.push({tag:"", spec:{}, links:new Set(net.links || [])}); touch(); draw(); })),
+      (net.links || []).map(l => el("div", {class:"row", style:"margin-top:8px"}, el("span", {class:"h"}, "AreaFix bei " + (l.name || l.address || "?") + ":"),
+        btn("Bretter bestellen", () => areafix(l, {add: rows.filter(r => r.links.has(l)).map(r => r.tag)})),
+        btn("Liste anfordern", () => areafix(l, {query:"list"})))));
+  }
+
+  function draw(note) {
+    const info = el("div", {class:"h"}, note || "");
+    const save = el("button", {class:"b", onclick: async () => {
+      try {
+        if (part === "echo") writeEchoes();
+        if (part === "files") writeTic();
+        for (const net of nets()) for (const l of net.links || []) if (!l.address) throw new Error("Jeder Uplink braucht eine Adresse.");
+        await act(save, () => api("/api/file", {name:"ftn", text: JSON.stringify(cfg)})); dirty = false;
+      } catch (e) { info.textContent = e.message; info.style.color = "var(--bad)"; }
+    }}, "Prüfen & speichern");
+    const intro = part === "files" ? "Dateiverteilung (TIC) und Dateianforderungen (FREQ). Passwörter je Gegenstelle stehen unter „Server“."
+      : part === "server"
+      ? "Eigene Adressen und Uplinks. Passwörter gibt dir der Betreiber des Netzes."
+      : "Welche Bretter du aus welchem Netz beziehst. Bestellt wird beim Uplink wie gewohnt per AreaFix.";
+    root.replaceChildren(el("div", {class:"card"}, el("p", {class:"sub"}, intro)),
+      ...nets().map(part === "server" ? serverCard : part === "files" ? filesCard : echoCard),
+      el("div", {class:"card"}, el("div", {class:"row"}, save,
+        part === "server" ? btn("+ Weiteres Netz", () => { (cfg.networks = cfg.networks || []).push({name:"", address:"", links:[], areas:{}}); echoes.push([]); ticRows.push([]); touch(); draw(); }, "sec") : null, info)));
+  }
+
+  api("/api/file?name=ftn").then(r => {
+    cfg = JSON.parse(r.text); echoes = nets().map(readEchoes);
+    ticRows = nets().map(n => Object.entries((n.tic || {}).areas || {}).map(([tag, spec]) => ({tag, spec: Object.assign({}, spec)})));
+    draw(r.exists ? "" : "Noch nicht eingerichtet. Die Datei wird beim Speichern angelegt.");
+  }).catch(e => root.replaceChildren(el("div", {class:"card"}, el("p", {}, "ftn.json ist nicht lesbar: " + e.message), el("button", {class:"b sec", onclick: () => go("ftn")}, "Datei als Text öffnen"))));
+  return root;
+}
+
+// --- Doors -----------------------------------------------------------------------------------------------------
+const prompts = {};                                        // Taste -> gefundenes Einrichtungsprogramm
+function viewDoors() {
+  const root = el("div", {}, el("div", {class:"card"}, "Lade …"));
+  let doors = [], note = "";
+  const touch = () => { dirty = true; };
+  function inp(d, key, o) {
+    o = o || {};
+    const i = el("input", {type: o.type || "text", placeholder: o.ph || "", spellcheck:"false"});
+    i.value = d[key] == null ? "" : d[key];
+    i.addEventListener("input", () => { if (i.value === "") delete d[key]; else d[key] = o.type === "number" ? Number(i.value) : i.value; touch(); });
+    return i;
+  }
+  function card(d, n) {
+    const command = d.command || [];
+    const prog = el("input", {type:"text", value: command[0] || "", placeholder:"/usr/games/fortune oder {python}", spellcheck:"false"});
+    const args = el("textarea", {rows:3, spellcheck:"false", style:"font-family:monospace"}); args.value = command.slice(1).join("\n");
+    const cmd = () => { d.command = [prog.value].concat(args.value.split("\n").filter(x => x !== "")); touch(); };
+    prog.addEventListener("input", cmd); args.addEventListener("input", cmd);
+    const enc = el("select", {}, el("option", {value:"utf8"}, "UTF-8"), el("option", {value:"cp437"}, "CP437 (alte DOS-Spiele)"));
+    const dos = d.type === "dos";
+    enc.value = String(d.encoding || (dos ? "cp437" : "utf8")).toLowerCase() === "cp437" ? "cp437" : "utf8";
+    const kind = el("select", {}, el("option", {value:""}, "Programm auf diesem Rechner"), el("option", {value:"dos"}, "DOS-Door (DOSBox-X)"));
+    kind.value = dos ? "dos" : "";
+    kind.addEventListener("change", () => {
+      if (kind.value) { d.type = "dos"; d.encoding = "cp437"; if (!("single" in d)) d.single = true; if (!(d.command || [])[0]) delete d.command; }
+      else delete d.type;
+      touch(); draw();
+    });
+    const many = el("textarea", {rows:3, spellcheck:"false", placeholder:"START.BAT {node}", style:"font-family:monospace"}); many.value = d.dos_command || "";
+    many.addEventListener("input", () => { d.dos_command = many.value; touch(); });
+    const box = key => { const c = el("input", {type:"checkbox"}); c.checked = !!d[key]; c.addEventListener("change", () => { d[key] = c.checked; touch(); }); return c; };
+    enc.addEventListener("change", () => { d.encoding = enc.value; touch(); });
+    const groups = el("input", {type:"text"}); groups.value = (d.groups || []).join(", ");
+    groups.addEventListener("input", () => { const v = groups.value.split(",").map(x => x.trim()).filter(Boolean); if (v.length) d.groups = v; else delete d.groups; touch(); });
+    const pty = el("input", {type:"checkbox"}); pty.checked = !!d.pty;
+    const echo = el("input", {type:"checkbox"}); echo.checked = d.echo !== false;
+    pty.addEventListener("change", () => { d.pty = pty.checked; touch(); });
+    echo.addEventListener("change", () => { d.echo = echo.checked; touch(); });
+    return el("div", {class:"card"}, el("h2", {}, d.name || "Neue Door"),
+      el("div", {class:"grid"},
+        field("Art", kind),
+        field("Taste im Menü", inp(d, "key"), "Ein Buchstabe oder eine Ziffer"), field("Name", inp(d, "name")),
+        dos ? [field("Spielordner", pickable(inp(d, "dos_dir", {ph:"/Pfad/zum/Spiel"}), "dir"), "Wird in DOS zu Laufwerk C:"),
+               field("Startbefehl (DOS)", many, "Eine Zeile je Befehl. {node} = Leitung, {drop} = Ordner der Dropfiles (C:\\NODE1)"),
+               field("Pfad zu DOSBox-X", pickable(inp(d, "dosbox", {ph:"automatisch"}), "file"), "Leer = selbst suchen")]
+        : [field("Programm", pickable(prog, "file"), "Voller Pfad zum Programm. {python} = das Python der BBS."),
+        field("Parameter (einer je Zeile)", args, "Platzhalter: {node} {handle} {dir} {dropfile} {door32}"),
+        field("Arbeitsordner", pickable(inp(d, "cwd"), "dir"), "Leer = eigener Ordner je Anruf")],
+        field("Ab Stufe", inp(d, "level", {type:"number", ph:"0"})),
+        field("Höchstdauer in Minuten", inp(d, "max_minutes", {type:"number"}), "Leer = Restzeit des Anrufers"),
+        field("Zeichensatz des Programms", enc),
+        field("Zugriffs-Ausdruck", inp(d, "acs"), "Leer = keine zusätzliche Bedingung"),
+        field("Nur für diese Gruppen", groups, "Namen mit Komma getrennt. Leer = alle")),
+      checkRow(box("single"), "Nur ein Anrufer zur Zeit", "Für Spiele, die nicht mehrfach laufen können."),
+      dos ? checkRow(box("window"), "DOSBox-Fenster zeigen", "Zum Einrichten und zur Fehlersuche.")
+          : [checkRow(pty, "Pseudo-Terminal", "Für Programme mit Vollbild (curses). Nur Mac und Linux."), checkRow(echo, "Eingaben anzeigen", "Nur ohne Pseudo-Terminal.")],
+      el("div", {class:"row"}, dos ? el("button", {type:"button", class:"b sec sm", onclick: async () => {
+        if (dirty) return toast("Erst speichern.", true);
+        const program = (prompts[d.key] || "");
+        try { toast((await op("door_window", {key: d.key, program})).message); } catch (e) { toast(e.message, true); }
+      }}, "DOSBox zum Einrichten öffnen") : null, el("button", {type:"button", class:"b danger sm", onclick: async () => {
+        if (await askConfirm("Door „" + (d.name || d.key || "?") + "“ aus der Liste entfernen? Das Programm selbst bleibt auf der Festplatte.", {ok:"Entfernen"})) { doors.splice(n, 1); touch(); draw(); }
+      }}, "Door entfernen")));
+  }
+  function installCard() {
+    const src = el("input", {type:"text", placeholder:"/Pfad/zum/spiel.zip", spellcheck:"false"}), name = el("input", {type:"text", maxlength:40}), key = el("input", {type:"text", maxlength:1});
+    const go_ = el("button", {type:"button", class:"b", onclick: async () => {
+      if (dirty) return toast("Erst speichern oder verwerfen.", true);
+      try {
+        const r = await act(go_, () => op("door_install", {source: src.value, name: name.value, key: key.value}));
+        if (r.setup) prompts[key.value.toUpperCase()] = r.setup;
+      } catch (e) {}
+    }}, "Automatisch installieren");
+    return el("div", {class:"card"}, el("h2", {}, "DOS-Spiel installieren"),
+      el("p", {class:"sub"}, "ZIP-Datei oder Ordner auf diesem Rechner angeben. Die BBS entpackt, sucht das Startprogramm und legt die Door an."),
+      el("div", {class:"grid"}, field("ZIP oder Ordner", pickable(src, "zip")), field("Name", name), field("Taste im Menü", key)), el("div", {style:"margin-top:12px"}, go_));
+  }
+  function draw() {
+    const info = el("div", {class:"h"}, note);
+    const save = el("button", {class:"b", onclick: async () => {
+      try {
+        const keys = doors.map(d => String(d.key || "").toUpperCase());
+        const twice = keys.find((k, i) => k && keys.indexOf(k) !== i);
+        if (twice) throw new Error("Die Taste " + twice + " ist doppelt vergeben.");
+        if (doors.some(d => d.type !== "dos" && !(d.command || [])[0])) throw new Error("Jede Door braucht ein Programm.");
+        await act(save, () => api("/api/file", {name:"doors", text: JSON.stringify(doors)})); dirty = false;
+      } catch (e) { info.textContent = e.message; info.style.color = "var(--bad)"; }
+    }}, "Prüfen & speichern");
+    root.replaceChildren(el("div", {class:"card"}, el("p", {class:"sub"}, "Externe Programme, die Anrufer starten können. Doors laufen mit den Rechten der BBS, also nur Programme eintragen, denen du vertraust.")),
+      installCard(), ...doors.map(card),
+      el("div", {class:"card"}, el("div", {class:"row"}, save,
+        el("button", {type:"button", class:"b sec", onclick: () => { doors.push({key:"", name:"", level:10}); touch(); draw(); }}, "+ Neue Door"), info)));
+  }
+  api("/api/file?name=doors").then(r => { doors = JSON.parse(r.text); if (!Array.isArray(doors)) throw new Error("keine Liste"); draw(); })
+    .catch(e => root.replaceChildren(el("div", {class:"card"}, el("p", {}, "doors.json ist nicht lesbar: " + e.message),
+      el("button", {class:"b sec", onclick: () => go("doorsraw")}, "Datei als Text öffnen"))));
+  return root;
+}
+
+// --- Protokoll ------------------------------------------------------------------------------------------------
+function viewLog() {
+  const pre = el("pre", {class:"log"}, "Lade …");
+  const sel = el("select", {style:"width:auto", onchange: () => { logName = sel.value; load(); }},
+    [["bbs","Betrieb (bbs.log)"],["audit","Verwaltung (audit.log)"],["run","Start-Ausgabe (run.out)"]].map(([v, l]) => el("option", {value:v}, l)));
+  sel.value = logName;
+  async function load() { try { const r = await api("/api/log?name=" + logName); const atEnd = pre.scrollTop + pre.clientHeight >= pre.scrollHeight - 30; pre.textContent = r.text || "(leer)"; if (atEnd || pre.dataset.f !== logName) pre.scrollTop = pre.scrollHeight; pre.dataset.f = logName; } catch (e) { pre.textContent = e.message; } }
+  load(); logTimer = setInterval(load, 3000);
+  return el("div", {class:"card"}, el("div", {class:"row", style:"margin-bottom:10px"}, el("h2", {style:"margin:0"}, "Protokoll"), sel,
+    el("span", {style:"color:var(--dim);font-size:13px"}, "aktualisiert sich alle 3 Sekunden")), pre);
+}
+
+// --- Werkzeuge ------------------------------------------------------------------------------------------------
+function viewTools() {
+  const out = [];
+  const bk = el("button", {class:"b", onclick: () => act(bk, () => api("/api/backup", {}))}, "Jetzt sichern");
+  out.push(el("div", {class:"card"}, el("h2", {}, "Sicherung"),
+    el("p", {class:"sub"}, "Datenbank, Konfiguration, Themes und (je nach Einstellung) Dateien als .tar.gz in data/backups. Die tägliche Sicherung läuft automatisch. Wiederherstellen: python3 -m phosphor restore DATEI (BBS vorher stoppen)."),
+    bk, el("table", {style:"margin-top:12px"}, el("tr", {}, el("th", {}, "Datei"), el("th", {}, "Größe"), el("th", {}, "Zeit")),
+      S.backups.map(b => el("tr", {}, el("td", {}, b.name), el("td", {}, b.mb + " MB"), el("td", {}, new Date(b.time * 1000).toLocaleString("de-DE")))))));
+  const pg = el("button", {class:"b sec", onclick: async () => { if (await askConfirm("Jetzt bereinigen?\n\nLöscht Nachrichten nach den Aufbewahrungsregeln, entfernt Konten ohne Anruf (nach Einstellung) und stuft abgelaufene Konten herab. Das lässt sich nicht rückgängig machen. Eine Sicherung vorher ist empfehlenswert.", {ok:"Bereinigen"})) act(pg, () => api("/api/purge", {})); }}, "Jetzt bereinigen");
+  out.push(el("div", {class:"card"}, el("h2", {}, "Bereinigung"),
+    el("p", {class:"sub"}, "Läuft täglich zur eingestellten Uhrzeit (Einstellungen → Sicherung & Wartung). Dort legst du fest, wie viele Nachrichten bleiben, wann inaktive Konten verschwinden und wie lange Probekonten gelten. Hier kannst du sie sofort ausführen."), pg));
+  out.push(viewFile("ipblack", "IP-Blacklist", "Diese Adressen und Netze werden bei allen Zugängen sofort abgewiesen. Eine pro Zeile (z. B. 203.0.113.7 oder 198.51.100.0/24), # beginnt einen Kommentar. Wird von der BBS selbst neu gelesen."));
+  out.push(viewFile("banname", "Gesperrte Benutzernamen", "Muster mit * und ?, eines pro Zeile (z. B. sysop* oder *admin*). Wer sich so registrieren will, wird abgewiesen. Gilt nicht für vom Sysop angelegte Konten."));
+  out.push(viewFile("banmail", "Gesperrte E-Mail-Adressen", "Muster mit * und ?, eines pro Zeile (z. B. *@mailinator.com). Gilt bei Registrierung und Profiländerung."));
+  out.push(viewFile("events", "Ereignisse", 'Programme zu festen Zeiten, als JSON-Liste, z. B. [{"name": "Nachtlauf", "at": "04:15", "command": ["{python}", "{dir}/skript.py"]}]. Statt "at" geht "every" (Minuten). Die Programme laufen mit den Rechten der BBS. Näheres im Handbuch.'));
+  out.push(viewFile("taglines", "Taglines", "Ein Spruch pro Zeile, höchstens 70 Zeichen. Wer im Profil die Tagline einschaltet, bekommt einen davon zufällig unter seine Nachrichten."));
+  out.push(viewFile("ipwhite", "IP-Whitelist", "Diese Adressen und Netze werden nie gesperrt und unterliegen nicht der Grenze pro IP. Die Whitelist gewinnt gegen die Blacklist. Trage hier deine eigenen Adressen ein, damit du dich nicht aussperrst."));
+  const host = el("input", {type:"text", value:"localhost"}), force = el("input", {type:"checkbox"});
+  const cert = el("button", {class:"b", onclick: () => act(cert, () => api("/api/cert", {host: host.value, force: force.checked}))}, "Zertifikat erzeugen");
+  out.push(el("div", {class:"card"}, el("h2", {}, "TLS-Zertifikat"),
+    el("p", {class:"sub"}, S.has_openssl ? "Erzeugt ein selbstsigniertes Zertifikat für Telnet über TLS und HTTPS. Danach unter Einstellungen → Zugänge einen TLS-Port setzen." : "Das Programm openssl wurde nicht gefunden. Zertifikat und Schlüssel müssen von Hand angelegt werden."),
+    el("div", {class:"grid"}, field("Hostname im Zertifikat", host)),
+    el("div", {class:"row", style:"margin-top:12px"}, cert, el("label", {class:"row", style:"gap:6px"}, force, "vorhandenes ersetzen"))));
+  const handle = el("input", {type:"text", value: S.values.sysop_name}), pw = el("input", {type:"password", autocomplete:"new-password"});
+  const pwb = el("button", {class:"b sec", disabled: S.status.running, onclick: () => act(pwb, () => api("/api/passwd", {handle: handle.value, password: pw.value})).then(() => {pw.value = "";}).catch(() => {})}, "Passwort setzen");
+  out.push(el("div", {class:"card"}, el("h2", {}, "Passwort zurücksetzen"),
+    el("p", {class:"sub"}, "Zum Beispiel, wenn der Sysop ausgesperrt ist. Hebt auch eine Sperre des Kontos auf. " + (S.status.running ? "Dafür muss die BBS gestoppt sein." : "")),
+    el("div", {class:"grid"}, field("Benutzer", handle), field("Neues Passwort", pw)), el("div", {style:"margin-top:12px"}, pwb)));
+  return out;
+}
+
+
+// --- Hilfen für Dialoge ----------------------------------------------------------------------------------------
+function dateStr(ts) { const d = new Date(ts * 1000), p = n => String(n).padStart(2, "0"); return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()); }
+function fmtTime(ts) { return ts ? new Date(ts * 1000).toLocaleString("de-DE", {dateStyle:"short", timeStyle:"short"}) : "nie"; }
+// --- Dialoge, Bestätigung, Suche, Design ----------------------------------------------------------------------
+const modalStack = [];
+function modal(title, body, buttons, onclose, closeLabel) {
+  const err = el("div", {class:"merr", role:"alert"});
+  const prev = document.activeElement;
+  const hid = "mt" + (modalStack.length + 1) + "_" + Math.floor(Math.random() * 1e6);
+  const dlg = el("div", {class:"dlg", role:"dialog", "aria-modal":"true", "aria-labelledby":hid},
+    el("h2", {id:hid}, title), body, err,
+    el("div", {class:"row", style:"margin-top:14px;justify-content:space-between"},
+      el("div", {class:"row"}, buttons.filter(b => !b.right).map(b => b.node)),
+      el("div", {class:"row"}, buttons.filter(b => b.right).map(b => b.node), el("button", {class:"b sec", type:"button", onclick: () => close()}, closeLabel || "Schließen"))));
+  const ov = el("div", {class:"ov", onmousedown: e => { if (e.target === ov && !ov.dirty) close(); }}, dlg);
+  const focusable = () => [...dlg.querySelectorAll('a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])')].filter(x => x.offsetParent !== null);
+  const key = e => {
+    if (modalStack[modalStack.length - 1] !== ov) return;           // nur der oberste Dialog reagiert
+    if (e.key === "Escape") { e.preventDefault(); close(); }
+    else if (e.key === "Tab") {                                       // Fokus bleibt im Dialog
+      const f = focusable(); if (!f.length) return;
+      if (e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f[f.length - 1].focus(); }
+      else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus(); }
+    }
+  };
+  function close() {
+    if (!ov.isConnected) return;
+    ov.remove(); document.removeEventListener("keydown", key);
+    const i = modalStack.indexOf(ov); if (i >= 0) modalStack.splice(i, 1);
+    if (prev && prev.isConnected && prev.focus) prev.focus();
+    if (onclose) onclose();
+  }
+  document.addEventListener("keydown", key);
+  modalStack.push(ov);
+  document.body.append(ov);
+  const first = dlg.querySelector("[autofocus]") || dlg.querySelector("input:not([type=checkbox]):not([type=hidden]),textarea,select") || dlg.querySelector("button");
+  if (first) first.focus();
+  return {close, fail: msg => { err.textContent = msg || ""; }, ov};
+}
+function askConfirm(message, opts) {                                 // eigener Bestätigungsdialog: läuft in jedem Fenster, auch in der App
+  opts = opts || {};
+  return new Promise(resolve => {
+    let decided = false;
+    const finish = v => { if (decided) return; decided = true; m.close(); resolve(v); };
+    const ok = el("button", {class:"b" + (opts.safe ? "" : " danger"), type:"button", onclick: () => finish(true)}, opts.ok || "OK");
+    const body = el("div", {style:"white-space:pre-wrap;line-height:1.55"}, String(message));
+    const m = modal(opts.title || "Bitte bestätigen", body, [{node: ok}], () => finish(false), "Abbrechen");
+    m.ov.firstChild.style.width = "min(520px,100%)";
+    (m.ov.querySelector(".b.sec") || ok).focus();                      // Vorgabe ist „Abbrechen“
+  });
+}
+
+function getTheme() { try { return localStorage.getItem("phosphor-theme") || "retro"; } catch (e) { return "retro"; } }
+function setTheme(t) {
+  try { localStorage.setItem("phosphor-theme", t); } catch (e) { /* ohne Speicher gilt es nur bis zum Neuladen */ }
+  applyTheme();
+}
+function applyTheme() {
+  const t = getTheme();
+  if (t !== "auto") document.documentElement.dataset.theme = t; else delete document.documentElement.dataset.theme;
+  const b = document.getElementById("themebtn");
+  if (b) b.textContent = "Design: " + ({retro:"Retro", auto:"Automatisch", light:"Hell", dark:"Dunkel"}[t]);
+}
+function cycleTheme() { setTheme({retro:"dark", dark:"light", light:"auto", auto:"retro"}[getTheme()]); }
+
+async function doStart(btn) { return act(btn || {}, () => api("/api/start", {})); }
+async function doStop(btn) { if (await askConfirm("Die BBS stoppen? Angemeldete Anrufer werden getrennt.", {ok:"Stoppen"})) return act(btn || {}, () => api("/api/stop", {})); }
+async function doRestart(btn) { if (await askConfirm("Die BBS neu starten? Angemeldete Anrufer werden getrennt.", {ok:"Neu starten"})) return act(btn || {}, () => api("/api/restart", {})); }
+async function doBackup(btn) { return act(btn || {}, () => api("/api/backup", {})); }
+async function doLocalCall() {
+  const w = window.open("about:blank", "_blank");                    // sofort öffnen, sonst blockt der Browser das Fenster nach der Anfrage
+  try {
+    let r = await api("/api/local_login", {});
+    if (r.needs_web) {
+      if (!(await askConfirm("Das Web-Terminal ist aus. Für den Anruf wird es eingeschaltet (nur auf diesem Rechner erreichbar, Port ab 8080) und die BBS neu gestartet. Angemeldete Anrufer werden getrennt. Fortfahren?", {ok:"Einschalten und anrufen"}))) { if (w) w.close(); return; }
+      r = await api("/api/local_login", {enable_web: true});
+      await refresh();
+    }
+    if (w) w.location.href = r.url; else toast("Das Fenster wurde blockiert. Erlaube Pop-ups für diese Seite.", true);
+    toast(r.message);
+  } catch (e) { if (w) w.close(); toast(e.message, true); }
+}
+
+async function jumpToSetting(key) {
+  if (tab !== "config" && !(await go("config"))) return;
+  setTimeout(() => {
+    const w = document.querySelector('[data-key="' + key + '"]'); if (!w) return;
+    w.scrollIntoView({block:"center", behavior:"smooth"}); w.classList.add("flash");
+    const i = w.querySelector("input,select"); if (i) i.focus({preventScroll:true});
+    setTimeout(() => w.classList.remove("flash"), 2300);
+  }, 80);
+}
+function paletteItems() {
+  const items = [], run = S.status.running;
+  for (const [title, list] of NAV) for (const [id, label] of list) items.push({label, kind:"Reiter", hint: title || "", hay: label + " " + (title || ""), run: () => go(id)});
+  const action = (label, hint, fn) => items.push({label, kind:"Aktion", hint, hay: label + " " + hint, run: fn});
+  if (run) { action("BBS neu starten", "Angemeldete Anrufer werden getrennt", () => doRestart()); action("BBS stoppen", "Angemeldete Anrufer werden getrennt", () => doStop()); action("Lokal anrufen", "Als Sysop ins Web-Terminal", () => doLocalCall()); }
+  else action("BBS starten", "", () => doStart());
+  action("Sicherung jetzt erstellen", "Datenbank und Konfiguration", () => doBackup());
+  for (const [id, name] of [["retro", "Retro"], ["auto", "Automatisch"], ["light", "Hell"], ["dark", "Dunkel"]]) action("Design: " + name, "Aussehen dieser Oberfläche", () => setTheme(id));
+  for (const g of S.groups) for (const f of g.fields) items.push({label: f.label, kind:"Einstellung", hint: g.title, hay: [f.label, g.title, f.help || "", f.key].join(" "), run: () => jumpToSetting(f.key)});
+  return items;
+}
+function openPalette() {
+  if (!S || !S.initialised || document.querySelector(".palwrap")) return;
+  const items = paletteItems();
+  const input = el("input", {type:"text", placeholder:"Reiter, Einstellung oder Aktion suchen …", "aria-label":"Suchen", autocomplete:"off", spellcheck:"false"});
+  const list = el("div", {class:"pal palwrap", role:"listbox"});
+  let shown = [], sel = 0;
+  const mark = () => [...list.children].forEach((b, i) => { b.classList.toggle("sel", i === sel); b.setAttribute("aria-selected", i === sel ? "true" : "false"); });
+  const choose = i => { const it = shown[i]; if (!it) return; m.close(); setTimeout(() => it.run(), 0); };
+  const draw = () => {
+    const words = input.value.toLowerCase().split(/\s+/).filter(Boolean), scored = [];
+    for (const it of items) {
+      const hay = it.hay.toLowerCase(), lab = it.label.toLowerCase();
+      if (!words.every(w => hay.includes(w))) continue;
+      scored.push([words.length ? words.reduce((s, w) => s + (lab.startsWith(w) ? 0 : lab.includes(w) ? 1 : 2), 0) : ({Reiter:0, Aktion:1}[it.kind] ?? 2), it]);
+    }
+    scored.sort((a, b) => a[0] - b[0]);
+    shown = scored.slice(0, 14).map(x => x[1]);
+    sel = Math.min(sel, Math.max(0, shown.length - 1));
+    list.replaceChildren(...(shown.length ? shown.map((it, i) => el("button", {type:"button", role:"option", onclick: () => choose(i), onmousemove: () => { if (sel !== i) { sel = i; mark(); } }},
+      el("b", {}, it.label), el("small", {}, it.hint), el("em", {}, it.kind))) : [el("p", {class:"sub"}, "Nichts gefunden.")]));
+    mark();
+  };
+  input.addEventListener("input", () => { sel = 0; draw(); });
+  input.addEventListener("keydown", e => {
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault(); if (!shown.length) return;
+      sel = (sel + (e.key === "ArrowDown" ? 1 : shown.length - 1)) % shown.length; mark();
+      list.children[sel].scrollIntoView({block:"nearest"});
+    } else if (e.key === "Enter") { e.preventDefault(); choose(sel); }
+  });
+  const m = modal("Suchen und springen", el("div", {}, input, list), []);
+  m.ov.firstChild.style.width = "min(640px,100%)";
+  draw();
+}
+document.addEventListener("keydown", e => {
+  if ((e.metaKey || e.ctrlKey) && !e.altKey && e.key.toLowerCase() === "k") { e.preventDefault(); openPalette(); }
+  else if (e.key === "/" && !e.metaKey && !e.ctrlKey && !typing() && !document.querySelector(".ov")) { e.preventDefault(); openPalette(); }
+  else if ((e.key === "Enter" || e.key === " ") && e.target.matches && e.target.matches("tr.click")) { e.preventDefault(); e.target.click(); }
+});
+
+async function guard(m, btn, fn) {
+  m.fail(""); btn.disabled = true;
+  try { const r = await fn(); if (r && r.message) toast(r.message); return r; }
+  catch (e) { m.fail(e.message); toast(e.message, true); return null; }
+  finally { btn.disabled = false; }
+}
+const op = (name, body) => api("/api/op/" + name, body);
+function numOrNull(inp) { return inp.value.trim() === "" ? null : inp.value.trim(); }
+function numInput(v, min, max, ph) { return el("input", {type:"number", min, max, value: v == null ? "" : v, placeholder: ph || ""}); }
+function checkRow(inp, label, help) {
+  return el("div", {class:"f"}, el("div", {class:"chk"}, inp, el("div", {}, el("label", {}, label), help ? el("div", {class:"h"}, help) : null)));
+}
+function multiBox(options, selected) {   // options: [[id, label]]
+  const box = el("div", {class:"box"});
+  for (const [id, label] of options) { const c = el("input", {type:"checkbox", value:id}); c.checked = selected.includes(id); box.append(el("label", {}, c, label)); }
+  box.values = () => [...box.querySelectorAll("input:checked")].map(c => Number(c.value));
+  return box;
+}
+
+// --- Benutzer ---------------------------------------------------------------------------------------------------
+function viewUsers() {
+  const q = el("input", {type:"text", placeholder:"Suchen (Name, E-Mail, Ort) …"});
+  const tbody = el("tbody"), info = el("span", {class:"h"});
+  async function load() {
+    try {
+      const r = await api("/api/q/users?q=" + encodeURIComponent(q.value));
+      tbody.replaceChildren(...r.users.map(u => el("tr", {class:"click", onclick: () => openUser(u.id, load)},
+        el("td", {}, u.handle), el("td", {}, String(u.level)), el("td", {}, fmtTime(u.last_login)), el("td", {}, String(u.call_count)),
+        el("td", {}, u.location || ""), el("td", {}, u.locked ? el("span", {class:"tag bad"}, "gesperrt") : u.level >= 200 ? el("span", {class:"tag ok"}, "Sysop") : ""))));
+      info.textContent = r.total + " von " + r.all + " Benutzern" + (r.users.length < r.total ? " (die ersten " + r.users.length + ")" : "");
+    } catch (e) { toast(e.message, true); }
+  }
+  let timer; q.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(load, 250); });
+  load();
+  const add = el("button", {class:"b", onclick: () => openNewUser(load)}, "+ Neuer Benutzer");
+  return el("div", {class:"card"}, el("h2", {}, "Benutzer"),
+    el("p", {class:"sub"}, "Klicke einen Benutzer an, um Stufe, Limits, Gruppen und Passwort zu ändern. Bereits angemeldete Anrufer bemerken Änderungen teils erst beim nächsten Anruf; Sperren und Löschen trennen sie nicht sofort (das geht im Sysop-Menü der BBS oder im Web-Dashboard)."),
+    el("div", {class:"tools"}, q, add, info),
+    el("table", {}, el("thead", {}, el("tr", {}, ["Name","Stufe","Letzter Anruf","Anrufe","Ort",""].map(h => el("th", {}, h)))), tbody));
+}
+
+function openNewUser(done) {
+  const h = el("input", {type:"text", maxlength:20}), pw = el("input", {type:"password", autocomplete:"new-password"}),
+        lvl = numInput(S.values.new_user_level, 0, 255), rn = el("input", {type:"text"}), em = el("input", {type:"text"});
+  const save = el("button", {class:"b", onclick: async () => {
+    const r = await guard(m, save, () => op("user_create", {handle: h.value, password: pw.value, level: lvl.value, real_name: rn.value, email: em.value}));
+    if (r) { m.close(); done(); }
+  }}, "Anlegen");
+  const m = modal("Neuer Benutzer", el("div", {class:"grid"}, field("Name", h, "3–20 Zeichen: Buchstaben, Ziffern, Leerzeichen, _ und -"),
+    field("Passwort", pw, "Mindestens " + S.values.min_password + " Zeichen"), field("Stufe", lvl, "0–255, Sysop ab 200"), field("Echter Name", rn), field("E-Mail", em)),
+    [{node: save}]);
+}
+
+async function openUser(id, done) {
+  let u, gs;
+  try { [u, gs] = await Promise.all([api("/api/q/user?id=" + id), api("/api/q/groups")]); } catch (e) { return toast(e.message, true); }
+  const lvl = numInput(u.level, 0, 255), lang = el("select", {}, S.languages.map(l => el("option", {value:l}, l))), rn = el("input", {type:"text", value:u.real_name}),
+        em = el("input", {type:"text", value:u.email}), loc = el("input", {type:"text", value:u.location}),
+        locked = el("input", {type:"checkbox"}), tl = numInput(u.time_limit, 0, 1440, "Standard (" + S.values.daily_minutes + ")"),
+        dl = numInput(u.dl_limit_mb, 0, 10000000, "Standard (" + S.values.daily_download_mb + ")"), rf = numInput(u.ratio_factor, 0, 100, "Standard"),
+        rfree = el("input", {type:"checkbox"}), grp = multiBox(gs.groups.map(g => [g.id, g.name]), u.groups),
+        exp = el("input", {type:"date", value: u.expires ? dateStr(u.expires) : ""}), expTo = numInput(u.expire_to, 0, 199), bank = numInput(u.bank_minutes, 0, 10000),
+        addr = el("input", {type:"text", value:u.address}), phone = el("input", {type:"text", value:u.phone}), bday = el("input", {type:"text", value:u.birthdate, placeholder:"JJJJ-MM-TT"}),
+        gender = el("input", {type:"text", value:u.gender, placeholder:"m, f oder x"}), note = el("input", {type:"text", value:u.note}), startMenu = el("input", {type:"text", value:u.start_menu, placeholder:"Standard"}), invis = el("input", {type:"checkbox"}), verified = el("input", {type:"checkbox"}),
+        sw = numInput(u.screen_width || null, 40, 200, "automatisch"), sh = numInput(u.screen_height || null, 10, 100, "automatisch"),
+        proto = el("select", {}, [["", "jedes Mal fragen"], ["Z", "Zmodem"], ["Y", "Ymodem-Batch"], ["1", "Xmodem-1K"], ["X", "Xmodem-CRC"]].map(([v, l]) => el("option", {value:v}, l))),
+        mmode = el("select", {}, [["", "Lightbar + Hotkeys"], ["hotkeys", "nur Hotkeys (ohne Balken)"], ["line", "Taste + Enter"]].map(([v, l]) => el("option", {value:v}, l)));
+  proto.value = u.protocol; mmode.value = u.menu_mode; verified.checked = u.email_verified;
+  invis.checked = u.invisible;
+  lang.value = u.lang; locked.checked = u.locked; rfree.checked = u.ratio_free;
+  const body = el("div", {},
+    el("div", {class:"row", style:"gap:18px;color:var(--dim);font-size:13px;margin-bottom:12px"},
+      el("span", {}, "angelegt " + fmtTime(u.created)), el("span", {}, "letzter Anruf " + fmtTime(u.last_login)), el("span", {}, u.call_count + " Anrufe"),
+      el("span", {}, "Up " + u.up_mb + " MB (" + u.up_files + ")"), el("span", {}, "Down " + u.dl_mb + " MB (" + u.dl_files + ")"), el("span", {}, "Guthaben " + u.balance_mb + " MB")),
+    el("h3", {}, "Konto"), el("div", {class:"grid"}, field("Stufe", lvl, "0–255, Sysop ab 200"), field("Sprache", lang), field("Echter Name", rn), field("E-Mail", em), field("Ort", loc),
+      checkRow(locked, "Gesperrt", "Kann sich nicht mehr anmelden."),
+      field("Adresse", addr), field("Telefon", phone), field("Geburtsdatum", bday, "JJJJ-MM-TT"), field("Geschlecht", gender, "m, f oder x"),
+      field("Notiz (nur für Sysops)", note), field("Start-Menü", startMenu, "Menü nach der Anmeldung, leer = Standard"), checkRow(invis, "Unsichtbar", "In der Online-Liste für normale Benutzer nicht sichtbar."),
+      checkRow(verified, "E-Mail bestätigt", "Setzt die Bestätigung von Hand. Die Stufe ändert sich dadurch nicht."),
+      field("Konto läuft ab am", exp, "Leer = nie. Am Tag des Ablaufs sinkt die Stufe."), field("Stufe nach Ablauf", expTo, "0–199")),
+    el("h3", {}, "Persönliche Einstellungen"), el("div", {class:"grid"}, field("Menü-Bedienung", mmode, "Der Benutzer kann das auch selbst im Profil ändern (M)."),
+      field("Standard-Protokoll", proto, "Ohne Zmodem-Programm auf dem Server fragt die BBS trotzdem."), field("Bildschirmbreite", sw, "40–200, leer = automatisch"), field("Bildschirmhöhe", sh, "10–100, leer = automatisch")),
+    el("h3", {}, "Limits (leer = Standard)"), el("div", {class:"grid"}, field("Minuten pro Tag", tl, "0 = unbegrenzt"), field("Download-MB pro Tag", dl, "0 = unbegrenzt"),
+      field("Ratio-Faktor", rf, "Überschreibt Gruppen und Standard"), checkRow(rfree, "Von Ratios befreit"),
+      field("Time-Bank-Guthaben (Minuten)", bank, "Höchstens so viel wie in den Einstellungen erlaubt")),
+    el("h3", {}, "Gruppen"), gs.groups.length ? grp : el("div", {class:"h"}, "Es gibt noch keine Gruppen. Lege sie im Reiter „Gruppen“ an."),
+    el("h3", {}, "Passwort setzen"), el("div", {class:"row"}, ...(() => { const p = el("input", {type:"password", autocomplete:"new-password", placeholder:"Neues Passwort", style:"max-width:240px"});
+      const b = el("button", {class:"b sec", onclick: () => guard(m, b, async () => { const r = await op("user_password", {id, password: p.value}); p.value = ""; return r; })}, "Setzen"); return [p, b]; })()),
+    el("h3", {}, "Guthaben ändern (MB, auch negativ)"), el("div", {class:"row"}, ...(() => { const c = el("input", {type:"number", placeholder:"z. B. 50 oder -20", style:"max-width:200px"});
+      const b = el("button", {class:"b sec", onclick: async () => { const r = await guard(m, b, () => op("user_credits", {id, delta_mb: c.value})); if (r) { c.value = ""; m.close(); openUser(id, done); } }}, "Ändern"); return [c, b]; })()));
+  const save = el("button", {class:"b", onclick: async () => {
+    const r = await guard(m, save, async () => {
+      await op("user_update", {id, level: lvl.value, lang: lang.value, real_name: rn.value, email: em.value, location: loc.value, locked: locked.checked,
+        time_limit: numOrNull(tl), dl_limit_mb: numOrNull(dl), ratio_factor: numOrNull(rf), ratio_free: rfree.checked, expires: exp.value || null, expire_to: expTo.value, bank_minutes: bank.value,
+        address: addr.value, phone: phone.value, birthdate: bday.value, gender: gender.value, note: note.value, start_menu: startMenu.value, invisible: invis.checked,
+        screen_width: sw.value, screen_height: sh.value, protocol: proto.value, menu_mode: mmode.value, email_verified: verified.checked});
+      if (gs.groups.length) await op("user_groups", {id, group_ids: grp.values()});
+      return {message: "Gespeichert."};
+    });
+    if (r) { m.close(); done(); }
+  }}, "Speichern");
+  const del = el("button", {class:"b danger", onclick: async () => {
+    if (!(await askConfirm("Konto „" + u.handle + "“ löschen?\n\nName, E-Mail und Ort werden entfernt, das Konto wird gesperrt. Beiträge bleiben anonym erhalten. Das lässt sich nicht rückgängig machen."))) return;
+    const r = await guard(m, del, () => op("user_delete", {id})); if (r) { m.close(); done(); }
+  }}, "Löschen");
+  const m = modal(u.handle, body, [{node: save}, {node: del, right: true}]);
+}
+
+// --- Gruppen ----------------------------------------------------------------------------------------------------
+function viewGroups() {
+  const tbody = el("tbody");
+  let data;
+  async function load() {
+    try {
+      data = await api("/api/q/groups");
+      tbody.replaceChildren(...data.groups.map(g => el("tr", {class:"click", onclick: () => openGroup(g, data.users, load)},
+        el("td", {}, g.name), el("td", {}, g.description), el("td", {}, String(g.members)),
+        el("td", {}, g.ratio_free ? "befreit" : g.ratio_factor == null ? "–" : "×" + g.ratio_factor),
+        el("td", {}, [g.extra_minutes ? "+" + g.extra_minutes + " min" : "", g.extra_dl_mb ? "+" + g.extra_dl_mb + " MB" : ""].filter(Boolean).join(", ") || "–"))));
+      if (!data.groups.length) tbody.append(el("tr", {}, el("td", {colspan:5, style:"color:var(--dim)"}, "Noch keine Gruppen.")));
+    } catch (e) { toast(e.message, true); }
+  }
+  load();
+  return el("div", {class:"card"}, el("h2", {}, "Gruppen"),
+    el("p", {class:"sub"}, "Gruppen bündeln Benutzer: eigene Limits und Ratios, und sie steuern, wer einen Bereich sieht. In Zugriffs-Ausdrücken heißt die Gruppe „vips“ dann g:vips."),
+    el("div", {class:"tools"}, el("button", {class:"b", onclick: () => openGroup(null, data ? data.users : [], load)}, "+ Neue Gruppe")),
+    el("table", {}, el("thead", {}, el("tr", {}, ["Name","Beschreibung","Mitglieder","Ratio","Extra pro Tag"].map(h => el("th", {}, h)))), tbody));
+}
+function openGroup(g, users, done) {
+  const isNew = !g; g = g || {name:"", description:"", ratio_factor:null, ratio_free:false, extra_minutes:0, extra_dl_mb:0, member_ids:[]};
+  const name = el("input", {type:"text", value:g.name, maxlength:24}), desc = el("input", {type:"text", value:g.description}), rf = numInput(g.ratio_factor, 0, 100, "Standard"),
+        rfree = el("input", {type:"checkbox"}), em = numInput(g.extra_minutes, 0, 1440), ed = numInput(g.extra_dl_mb, 0, 10000000),
+        mem = multiBox(users.map(u => [u.id, u.handle]), g.member_ids);
+  rfree.checked = g.ratio_free;
+  const body = el("div", {}, el("div", {class:"grid"}, field("Name", name, "2–24 Zeichen: Buchstaben, Ziffern, _"), field("Beschreibung", desc),
+      field("Ratio-Faktor", rf, "Leer = Standard. Der höchste Wert aller Gruppen eines Benutzers gilt."), checkRow(rfree, "Von Ratios befreit"),
+      field("Zusatzminuten pro Tag", em), field("Zusatz-Download-MB pro Tag", ed)),
+    el("h3", {}, "Mitglieder"), users.length ? mem : el("div", {class:"h"}, "Noch keine Benutzer."));
+  const save = el("button", {class:"b", onclick: async () => {
+    const r = await guard(m, save, async () => {
+      const s = await op("group_save", {id: isNew ? null : g.id, name: name.value, description: desc.value, ratio_factor: numOrNull(rf), ratio_free: rfree.checked, extra_minutes: em.value, extra_dl_mb: ed.value});
+      if (users.length) await op("group_members", {id: s.id, user_ids: mem.values()});
+      return s;
+    });
+    if (r) { m.close(); done(); }
+  }}, "Speichern");
+  const del = isNew ? null : el("button", {class:"b danger", onclick: async () => {
+    if (!(await askConfirm("Gruppe „" + g.name + "“ löschen? Mitglieder und Bereichs-Zuordnungen werden entfernt."))) return;
+    const r = await guard(m, del, () => op("group_delete", {id: g.id})); if (r) { m.close(); done(); }
+  }}, "Löschen");
+  const m = modal(isNew ? "Neue Gruppe" : g.name, body, [{node: save}].concat(del ? [{node: del, right: true}] : []));
+}
+
+// --- Bereiche (Ordnerbaum) ---------------------------------------------------------------------------------------
+function viewAreas() {
+  const cards = el("div");
+  async function load() {
+    try {
+      const [m, f] = await Promise.all([api("/api/q/areas?kind=m"), api("/api/q/areas?kind=f")]);
+      cards.replaceChildren(
+        el("div", {class:"note", style:"border-color:var(--acc2);background:#4ade8012"}, "Nachrichten- und Dateibereiche lassen sich in Ordnern und Unterordnern ordnen. Ein Ordner mit Stufe, Gruppen oder Ausdruck verbirgt alles darin. Mit ▲ ▼ sortierst du innerhalb einer Ebene (erst die Unterordner, dann die Bereiche)."),
+        baseCard("m", "Nachrichtenbereiche", m, load), baseCard("f", "Dateibereiche", f, load));
+    } catch (e) { toast(e.message, true); }
+  }
+  load();
+  return cards;
+}
+function folderPaths(folders) {
+  const by = new Map(folders.map(f => [f.id, f])); const out = new Map();
+  for (const f of folders) { const parts = []; let c = f, n = 0; while (c && n++ < 40) { parts.unshift(c.name); c = by.get(c.parent_id); } out.set(f.id, parts.join(" / ")); }
+  return out;
+}
+function restriction(item, groups) {
+  const gname = id => (groups.find(g => g.id === id) || {}).name;
+  const names = (item.group_ids || []).map(gname).filter(Boolean);
+  const ex = item.acs || item.post_acs || item.download_acs || item.upload_acs;
+  const parts = []; if (item.read_level > 0 && item.kind) parts.push("ab Stufe " + item.read_level);
+  if (names.length) parts.push(names.join(", ")); if (ex) parts.push("Ausdruck");
+  return parts.join(" + ");
+}
+function baseCard(kind, title, data, done) {
+  const folders = data.folders, areas = data.areas, groups = data.groups, ids = new Set(folders.map(f => f.id));
+  const subsOf = pid => folders.filter(f => (ids.has(f.parent_id) ? f.parent_id : null) === pid);
+  const areasOf = fid => areas.filter(a => (ids.has(a.folder_id) ? a.folder_id : null) === fid);
+  const rows = [];
+  const mv = (what, id, d) => async ev => { ev.stopPropagation(); try { await op("reorder", {kind, what, id, delta: d}); done(); } catch (e) { toast(e.message, true); } };
+  const arrows = (what, item, list) => {
+    const i = list.indexOf(item);
+    return el("td", {style:"white-space:nowrap;text-align:right;width:70px"},
+      el("button", {class:"b sec", style:"padding:2px 8px", disabled: i === 0, title:"nach oben", onclick: mv(what, item.id, -1)}, "▲"), " ",
+      el("button", {class:"b sec", style:"padding:2px 8px", disabled: i === list.length - 1, title:"nach unten", onclick: mv(what, item.id, 1)}, "▼"));
+  };
+  (function walk(pid, depth) {
+    const subs = subsOf(pid), here = areasOf(pid);
+    for (const f of subs) {
+      const r = restriction(Object.assign({kind:1}, f), groups);
+      rows.push(el("tr", {class:"click", onclick: () => openFolder(kind, f, folders, groups, done)},
+        el("td", {style:"padding-left:" + (8 + depth * 22) + "px;font-weight:600"}, "▾ " + f.name), el("td", {style:"color:var(--dim)"}, f.subfolders + " Ordner, " + f.areas + " Bereiche"),
+        el("td", {}, r ? el("span", {class:"tag"}, r) : ""), arrows("folder", f, subs)));
+      walk(f.id, depth + 1);
+    }
+    for (const a of here) {
+      const r = restriction(Object.assign({kind:1}, a), groups);
+      const lv = kind === "m" ? "Lesen " + a.read_level + " · Schreiben " + a.write_level : "Sehen " + a.read_level + " · Down " + a.download_level + " · Up " + a.upload_level;
+      rows.push(el("tr", {class:"click", onclick: () => openArea(kind, a, groups, folders, done)},
+        el("td", {style:"padding-left:" + (8 + depth * 22 + 14) + "px"}, a.name, el("span", {style:"color:var(--dim);font-size:12px"}, "  " + a.tag)), el("td", {style:"color:var(--dim)"}, lv + " · " + a.items + (kind === "m" ? " Beiträge" : " Dateien")),
+        el("td", {}, r ? el("span", {class:"tag"}, r) : ""), arrows("area", a, here)));
+    }
+  })(null, 0);
+  if (!rows.length) rows.push(el("tr", {}, el("td", {colspan:4, style:"color:var(--dim)"}, "Noch nichts angelegt.")));
+  return el("div", {class:"card"}, el("h2", {}, title),
+    el("p", {class:"sub"}, kind === "m" ? "Stufen: ab welcher Stufe ein Bereich sichtbar ist und beschrieben werden darf." : "Dateien liegen unter data/files; hier verwaltest du Ordner und Bereiche. Dateien freigeben und löschen geht im Sysop-Menü der BBS."),
+    el("div", {class:"tools"}, el("button", {class:"b", onclick: () => openFolder(kind, null, folders, groups, done)}, "+ Neuer Ordner"),
+      el("button", {class:"b", onclick: () => openArea(kind, null, groups, folders, done)}, "+ Neuer Bereich"),
+      kind === "f" ? el("button", {class:"b sec", onclick: () => openMassUpload(done)}, "Neue Dateien einlesen") : ""),
+    el("table", {}, el("thead", {}, el("tr", {}, ["Name","Inhalt","Beschränkt auf",""].map(h => el("th", {}, h)))), el("tbody", {}, rows)));
+}
+const MASS_WHY = {empty:"leer", toobig:"zu groß", zip:"defektes ZIP", scan:"Virenscan", read:"nicht lesbar", dup:"gibt es schon", noarea:"kein Bereich", update:"Beschreibung neu"};
+async function openMassUpload(done) {
+  let r; try { r = await op("mass_upload", {dry_run: true}); } catch (e) { return toast(e.message, true); }
+  if (!r.report.length) return toast("In den Bereichsordnern liegt nichts Neues.");
+  const rows = r.report.map(x => el("tr", {}, el("td", {}, x.file), el("td", {}, x.area), el("td", {}, x.status === "ok" ? "neu" : MASS_WHY[x.status] || x.status),
+    el("td", {style:"color:var(--dim)"}, (x.description || "").split("\n")[0])));
+  const body = el("div", {}, el("p", {class:"h"}, r.ok + " Datei(en) würden eingetragen, " + r.updated + " Beschreibung(en) geändert. Die Dateien bleiben in ihrem Ordner."),
+    el("table", {}, el("thead", {}, el("tr", {}, ["Datei","Bereich","Ergebnis","Beschreibung"].map(h => el("th", {}, h)))), el("tbody", {}, rows)));
+  const go = el("button", {class:"b", onclick: async () => {
+    const x = await guard(m, go, () => op("mass_upload", {dry_run: false})); if (x) { m.close(); done(); }
+  }}, "Übernehmen");
+  go.disabled = !(r.ok + r.updated);
+  const m = modal("Neue Dateien einlesen", body, [{node: go}]);
+}
+function folderSelect(folders, current, exclude) {
+  const paths = folderPaths(folders), sel = el("select", {}, el("option", {value:""}, "(oberste Ebene)"));
+  for (const f of folders) if (!exclude.has(f.id)) sel.append(el("option", {value:f.id}, paths.get(f.id)));
+  sel.value = current == null ? "" : String(current);
+  return sel;
+}
+function descendants(folders, id) {
+  const out = new Set([id]); let grew = true;
+  while (grew) { grew = false; for (const f of folders) if (!out.has(f.id) && out.has(f.parent_id)) { out.add(f.id); grew = true; } }
+  return out;
+}
+const ACSH = "Leer = kein Ausdruck. Beispiele: s20 (Stufe), g:vips, g:vips | s100, !g:banned s10, h8-18 (Uhrzeit). Der Ausdruck gilt zusätzlich zu Stufe und Gruppen.";
+function openFolder(kind, f, folders, groups, done) {
+  const isNew = !f; f = f || {name:"", description:"", read_level:0, acs:"", parent_id:null, group_ids:[]};
+  const name = el("input", {type:"text", value:f.name, maxlength:30}), desc = el("input", {type:"text", value:f.description, maxlength:60}),
+        lvl = numInput(f.read_level, 0, 255), ex = el("input", {type:"text", value:f.acs}), grp = multiBox(groups.map(g => [g.id, g.name]), f.group_ids),
+        parent = folderSelect(folders, f.parent_id, isNew ? new Set() : descendants(folders, f.id));
+  const body = el("div", {}, el("div", {class:"grid"}, field("Name", name), field("Beschreibung", desc), field("Liegt in", parent, "Verschiebt den Ordner samt Inhalt."),
+      field("Sichtstufe", lvl, "Wer darunter liegt, sieht den Ordner und alles darin nicht."), field("Ausdruck", ex, ACSH)),
+    el("h3", {}, "Beschränkt auf Gruppen (keine Auswahl = für alle)"), groups.length ? grp : el("div", {class:"h"}, "Es gibt noch keine Gruppen."),
+    el("p", {class:"h", style:"margin-top:12px"}, "Die Beschränkung gilt für den Ordner und alles darin, also auch für Unterordner und deren Bereiche."));
+  const save = el("button", {class:"b", onclick: async () => {
+    const r = await guard(m, save, () => op("folder_save", {kind, id: isNew ? null : f.id, name: name.value, description: desc.value, read_level: lvl.value, acs: ex.value, group_ids: grp.values(), parent_id: parent.value === "" ? null : Number(parent.value)}));
+    if (r) { m.close(); done(); }
+  }}, "Speichern");
+  const del = isNew ? null : el("button", {class:"b danger", onclick: async () => {
+    if (!(await askConfirm("Ordner „" + f.name + "“ löschen? Das geht nur, wenn er leer ist."))) return;
+    const r = await guard(m, del, () => op("folder_delete", {kind, id: f.id})); if (r) { m.close(); done(); }
+  }}, "Löschen");
+  const m = modal(isNew ? "Neuer Ordner" : f.name, body, [{node: save}].concat(del ? [{node: del, right: true}] : []));
+}
+function openArea(kind, a, groups, folders, done) {
+  const isNew = !a; a = a || {tag:"", name:"", description:"", read_level:0, write_level:10, download_level:10, upload_level:10, free_dl:false, acs:"", post_acs:"", download_acs:"", upload_acs:"", group_ids:[], folder_id:null};
+  const tag = el("input", {type:"text", value:a.tag, maxlength:16, disabled: !isNew}), name = el("input", {type:"text", value:a.name, maxlength:30}), desc = el("input", {type:"text", value:a.description, maxlength:60}),
+        rl = numInput(a.read_level, 0, 255), wl = numInput(a.write_level, 0, 255), dlv = numInput(a.download_level, 0, 255), ul = numInput(a.upload_level, 0, 255),
+        free = el("input", {type:"checkbox"}), acsA = el("input", {type:"text", value:a.acs}), acsP = el("input", {type:"text", value:a.post_acs}),
+        acsD = el("input", {type:"text", value:a.download_acs}), acsU = el("input", {type:"text", value:a.upload_acs}), grp = multiBox(groups.map(g => [g.id, g.name]), a.group_ids),
+        where = folderSelect(folders, folders.some(f => f.id === a.folder_id) ? a.folder_id : null, new Set()),
+        keepN = numInput(a.max_messages || 0, 0, 1000000), keepD = numInput(a.max_age_days || 0, 0, 36500),
+        dir = el("input", {type:"text", value:a.path || "", maxlength:400, placeholder:"Standard: data/files/areas/<Kürzel>"});
+  free.checked = a.free_dl;
+  const common = [field("Kürzel", tag, isNew ? "2–16 Zeichen: a–z, 0–9, _. Später nicht änderbar." : "nicht änderbar"), field("Name", name), field("Beschreibung", desc), field("Liegt in", where)];
+  const fields = kind === "m"
+    ? common.concat([field("Lesestufe", rl, "Ab dieser Stufe sichtbar und lesbar"), field("Schreibstufe", wl, "Ab dieser Stufe darf man schreiben"),
+       field("Ausdruck: sehen & lesen", acsA, ACSH), field("Ausdruck: schreiben", acsP),
+       field("Höchstzahl Nachrichten", keepN, "0 = Standard aus den Einstellungen (dort 0 = unbegrenzt)"), field("Höchstalter in Tagen", keepD, "0 = Standard aus den Einstellungen")])
+    : common.concat([field("Ordner auf der Festplatte", pickable(dir, "dir"), a.dir ? "Jetzt: " + a.dir + ". Neue Dateien landen hier mit Originalnamen; schon abgelegte bleiben, wo sie sind (files-relocate --all)." : "Leer = Standardordner. Sonst absolut oder relativ zur Instanz."), field("Sichtstufe", rl), field("Download-Stufe", dlv), field("Upload-Stufe", ul), checkRow(free, "Gratis-Downloads", "Kosten kein Ratio-Guthaben."),
+       field("Ausdruck: sehen", acsA, ACSH), field("Ausdruck: Download", acsD), field("Ausdruck: Upload", acsU)]);
+  const body = el("div", {}, el("div", {class:"grid"}, fields),
+    el("h3", {}, "Beschränkt auf Gruppen (keine Auswahl = für alle)"), groups.length ? grp : el("div", {class:"h"}, "Es gibt noch keine Gruppen."),
+    el("p", {class:"h", style:"margin-top:12px"}, "Zusätzlich gelten die Regeln der Ordner, in denen der Bereich liegt."));
+  const save = el("button", {class:"b", onclick: async () => {
+    const b = {kind, id: isNew ? null : a.id, tag: tag.value, name: name.value, description: desc.value, read_level: rl.value, acs: acsA.value, group_ids: grp.values(), folder_id: where.value === "" ? null : Number(where.value)};
+    if (kind === "m") Object.assign(b, {write_level: wl.value, post_acs: acsP.value, max_messages: keepN.value, max_age_days: keepD.value});
+    else Object.assign(b, {download_level: dlv.value, upload_level: ul.value, free_dl: free.checked, download_acs: acsD.value, upload_acs: acsU.value, path: dir.value});
+    const r = await guard(m, save, () => op("area_save", b)); if (r) { m.close(); done(); }
+  }}, "Speichern");
+  const del = isNew ? null : el("button", {class:"b danger", onclick: async () => {
+    if (!(await askConfirm("Bereich „" + a.name + "“ löschen? Das geht nur, wenn er leer ist."))) return;
+    const r = await guard(m, del, () => op("area_delete", {kind, id: a.id})); if (r) { m.close(); done(); }
+  }}, "Löschen");
+  const m = modal(isNew ? "Neuer Bereich" : a.name, body, [{node: save}].concat(del ? [{node: del, right: true}] : []));
+}
+
+window.addEventListener("beforeunload", e => { if (dirty) { e.preventDefault(); e.returnValue = ""; } });
+// --- Menüs und ANSI-Dateien -----------------------------------------------------------------------------------------
+const SRC = {builtin: "eingebaut", changed: "geändert", custom: "eigenes"};
+function viewMenus() {
+  const tbody = el("tbody"), stbody = el("tbody");
+  let data;
+  async function load() {
+    try {
+      data = await api("/api/q/menus");
+      const l0 = data.languages[0];
+      tbody.replaceChildren(...data.menus.map(m => el("tr", {class:"click", onclick: () => openMenu(m.id, load)},
+        el("td", {}, m.id), el("td", {}, m.title[l0] || ""), el("td", {}, String(m.items)), el("td", {}, m.screen || "–"), el("td", {}, SRC[m.source] || m.source))));
+      const sc = await api("/api/q/screens");
+      stbody.replaceChildren(...sc.screens.map(s => el("tr", {class:"click", onclick: () => openScreen(s.name, load)}, el("td", {}, s.name), el("td", {}, s.size + " Bytes"),
+        el("td", {}, el("button", {class:"b sec", onclick: e => { e.stopPropagation(); artOpen = s.name; go("ansi"); }}, "Im ANSI-Editor")))));
+      if (!sc.screens.length) stbody.append(el("tr", {}, el("td", {colspan:2, style:"color:var(--dim)"}, "Noch keine eigenen Dateien.")));
+    } catch (e) { toast(e.message, true); }
+  }
+  load();
+  const upload = el("input", {type:"file", accept:".ans,.asc,.txt,.nfo", style:"display:none", onchange: async () => {
+    const f = upload.files[0]; upload.value = ""; if (!f) return;
+    const buf = new Uint8Array(await f.arrayBuffer()); let bin = "";
+    for (let i = 0; i < buf.length; i += 8192) bin += String.fromCharCode.apply(null, buf.subarray(i, i + 8192));
+    let name = f.name.replace(/\.[^.]*$/, "").replace(/[^A-Za-z0-9_-]+/g, "_").slice(0, 40) + ".ans";
+    openScreenName(name, btoa(bin), load);
+  }});
+  return [el("div", {class:"card"}, el("h2", {}, "Menüs"),
+    el("p", {class:"sub"}, "Eigene Menüs anlegen oder eingebaute ändern. Jedes Menü kann eine eigene ANSI-Datei als ganzen Bildschirm haben; die Punkte lassen sich darin per Koordinaten als Lightbar markieren. Änderungen gelten für den nächsten Menüaufruf, die BBS muss nicht neu starten. „eingebaut“ lässt sich ändern und später zurücksetzen."),
+    el("div", {class:"tools"}, el("button", {class:"b", onclick: () => openMenu(null, load)}, "+ Neues Menü")),
+    el("table", {}, el("thead", {}, el("tr", {}, ["Kennung","Titel","Punkte","ANSI-Datei","Quelle"].map(h => el("th", {}, h)))), tbody)),
+    el("div", {class:"card"}, el("h2", {}, "ANSI-Dateien"),
+    el("p", {class:"sub"}, "Eigene Anzeigedateien liegen im Instanz-Ordner unter themes/<Theme>/screens und ersetzen gleichnamige eingebaute. Für ein Menü „main“ heißt die Datei zum Beispiel menu_main.ans (nur Kopfzeile ersetzen) oder du trägst im Menü den Dateinamen unter „ANSI-Datei“ ein (ganzer Bildschirm). Zusätze im Namen: .de/.en (Sprache), .w132 (ab 132 Spalten), .v2 (Zufallsvariante). Erlaubt sind UTF-8 und klassische CP437-Dateien, höchstens 64 KB."),
+    el("div", {class:"tools"}, el("button", {class:"b", onclick: () => upload.click()}, "+ Datei hochladen"), el("button", {class:"b sec", onclick: () => openScreenName("", null, load)}, "+ Neue Textdatei"), upload),
+    el("table", {}, el("thead", {}, el("tr", {}, ["Datei","Größe",""].map(h => el("th", {}, h)))), stbody))];
+}
+function openScreenName(name, b64, done) {
+  const n = el("input", {type:"text", value:name, maxlength:60, placeholder:"menu_main.ans"});
+  const text = b64 === null ? el("textarea", {rows:12, style:"font-family:monospace", placeholder:"Text mit Farbcodes wie |15 und |CL"}) : null;
+  const body = el("div", {}, field("Dateiname", n, "Buchstaben, Ziffern, _ und -, dann optional .de/.en, .w132, .v2 und .ans"), text ? field("Inhalt", text) : el("div", {class:"h"}, "Die hochgeladene Datei wird unverändert gespeichert."));
+  const save = el("button", {class:"b", onclick: async () => {
+    const r = await guard(m, save, () => op("screen_save", text ? {name: n.value, text: text.value} : {name: n.value, data: b64}));
+    if (r) { m.close(); toast(r.message); done(); }
+  }}, "Speichern");
+  const m = modal(b64 === null ? "Neue Textdatei" : "Datei hochladen", body, [{node: save}]);
+}
+async function openScreen(name, done) {
+  let r; try { r = await api("/api/q/screen_get?name=" + encodeURIComponent(name)); } catch (e) { return toast(e.message, true); }
+  const ta = el("textarea", {rows:14, style:"font-family:monospace"}); ta.value = r.text;
+  const save = el("button", {class:"b", onclick: async () => {
+    const x = await guard(m, save, () => op("screen_save", {name, text: ta.value})); if (x) { m.close(); toast(x.message); done(); }
+  }}, "Speichern");
+  const del = el("button", {class:"b danger", onclick: async () => {
+    if (!(await askConfirm("Datei „" + name + "“ löschen?"))) return;
+    const x = await guard(m, del, () => op("screen_delete", {name})); if (x) { m.close(); toast(x.message); done(); }
+  }}, "Löschen");
+  const m = modal(name, el("div", {}, el("div", {class:"h"}, "Beim Speichern wird die Datei als UTF-8 abgelegt (eine CP437-Grafik wird dabei umgewandelt; zum Behalten stattdessen neu hochladen)."), ta), [{node: save}, {node: del, right: true}]);
+}
+async function openMenu(id, done) {
+  let info, m0;
+  try {
+    info = await api("/api/q/menus");
+    m0 = id ? await api("/api/q/menu?mid=" + encodeURIComponent(id)) : {id:"", languages: info.languages, title_key:"", title:{}, items:[], on_enter:"", screen:"", prompt_y:null, art_labels:false, source:"custom"};
+  } catch (e) { return toast(e.message, true); }
+  const isNew = !id, langs = m0.languages;
+  const idIn = el("input", {type:"text", value:m0.id, maxlength:24, disabled: !isNew, placeholder:"zum Beispiel spiele"});
+  const titles = {}; for (const l of langs) titles[l] = el("input", {type:"text", value:m0.title[l] || "", maxlength:80});
+  const screenIn = el("input", {type:"text", value:m0.screen, maxlength:41, placeholder:"leer = normale Liste"}),
+        enterIn = el("input", {type:"text", value:m0.on_enter, placeholder:"z. B. show:regeln,nopause"}), pyIn = numInput(m0.prompt_y, 1, 255, "unterste Zeile");
+  const keysIn = el("input", {type:"checkbox", checked: !!m0.art_labels});
+  const list = el("div"), acts = el("datalist", {id:"actlist"}, info.actions.map(a => el("option", {value:a})));
+  const items = m0.items.map(i => ({...i, text: {...i.text}}));
+  function draw() {
+    list.replaceChildren(...items.map((it, n) => {
+      const key = el("input", {type:"text", value:it.key, maxlength:1, style:"width:42px", oninput: e => { it.key = e.target.value; }});
+      const mv = (d) => () => { const j = n + d; if (j < 0 || j >= items.length) return; [items[n], items[j]] = [items[j], items[n]]; draw(); };
+      const txt = langs.map(l => el("input", {type:"text", value:it.text[l] || "", maxlength:80, placeholder:"Text " + l, oninput: e => { it.text[l] = e.target.value; }}));
+      const f = (k, ph, w) => el("input", {type:"text", value: it[k] == null ? "" : it[k], placeholder:ph, style:"width:" + w + "px", oninput: e => { it[k] = e.target.value; }});
+      const act = el("input", {type:"text", list:"actlist", value:it.actions, placeholder:"Aktion, z. B. goto:spiele oder msg_areas", style:"flex:1;min-width:220px", oninput: e => { it.actions = e.target.value; }});
+      return el("div", {class:"card", style:"margin:8px 0;padding:10px"},
+        el("div", {class:"row", style:"gap:8px;flex-wrap:wrap"}, el("b", {}, "Taste"), key, ...txt, act),
+        el("div", {class:"row", style:"gap:8px;flex-wrap:wrap;margin-top:6px"},
+          el("span", {class:"h"}, "Stufe"), f("level", "0", 56), el("span", {class:"h"}, "Ausdruck"), f("acs", "z. B. g:vips", 130),
+          el("span", {class:"h"}, "x"), f("x", "", 50), el("span", {class:"h"}, "y"), f("y", "", 50), el("span", {class:"h"}, "Breite"), f("width", "", 56),
+          el("span", {class:"h"}, "Farbe"), f("fg", "|07", 70), el("span", {class:"h"}, "Balken"), f("hl", "|17|15", 80),
+          el("button", {class:"b sec", onclick: mv(-1)}, "▲"), el("button", {class:"b sec", onclick: mv(1)}, "▼"),
+          el("button", {class:"b danger", onclick: () => { items.splice(n, 1); draw(); }}, "✕")));
+    }));
+    if (!items.length) list.append(el("div", {class:"h"}, "Noch kein Punkt."));
+  }
+  draw();
+  const add = el("button", {class:"b sec", onclick: () => { items.push({key:"", text: Object.fromEntries(langs.map(l => [l, ""])), text_key:"", actions:"", level:0, acs:"", x:null, y:null, width:null, fg:"", hl:""}); draw(); }}, "+ Punkt");
+  const body = el("div", {style:"max-height:68vh;overflow:auto;padding-right:6px"}, acts,
+    el("div", {class:"grid"}, [field("Kennung", idIn, isNew ? "a–z, 0–9, _; später nicht änderbar. Mit goto:<Kennung> öffnest du das Menü aus einem anderen." : "nicht änderbar")].concat(langs.map(l => field("Titel (" + l + ")", titles[l]))).concat([
+      field("ANSI-Datei (ganzer Bildschirm)", screenIn, "Name ohne .ans aus „ANSI-Dateien“. Punkte mit x und y werden darin per Pfeiltasten markiert, dann nimmt die BBS nur diese Datei und keine Liste."),
+      field("Beim Betreten ausführen", enterIn, "Aktionen mit ; getrennt. Mit „;back“ am Ende verlässt das Menü sofort wieder."), field("Eingabezeile (y)", pyIn, "Wo der Cursor steht (nur mit ANSI-Datei)"),
+      field("Texte von der BBS zeichnen", keysIn, "Die BBS schreibt alle Punkte mit x und y selbst in die ANSI-Datei, mit [Taste] davor. Das Bild lässt diese Stellen leer; Themes und ausgeblendete Punkte funktionieren dann von selbst.")])),
+    el("h3", {}, "Menüpunkte"), el("p", {class:"h"}, "Mehrere Aktionen mit ; trennen. Beispiele: goto:main, back, logout, show:regeln, msg_areas, file_areas. x und y (Spalte, Zeile ab 1) nur bei einer ANSI-Datei: dort steht der Text des Punktes; Breite, Farbe und Balken sind optional."),
+    list, add);
+  const save = el("button", {class:"b", onclick: async () => {
+    const payload = {id: isNew ? idIn.value : id, is_new: isNew, title_key: m0.title_key, title: Object.fromEntries(langs.map(l => [l, titles[l].value])),
+      on_enter: enterIn.value, screen: screenIn.value, prompt_y: pyIn.value === "" ? null : pyIn.value, art_labels: keysIn.checked,
+      items: items.map(i => ({key: i.key, text_key: i.text_key || "", text: i.text, actions: i.actions, level: i.level || 0, acs: i.acs || "",
+        x: i.x === "" ? null : i.x, y: i.y === "" ? null : i.y, width: i.width === "" ? null : i.width, fg: i.fg || "", hl: i.hl || "", keyfg: i.keyfg || ""}))};
+    const r = await guard(m, save, () => op("menu_save", payload)); if (r) { m.close(); toast(r.message); done(); }
+  }}, "Speichern");
+  const btns = [{node: save}];
+  if (!isNew && m0.source !== "builtin") {
+    const reset = el("button", {class:"b danger", onclick: async () => {
+      if (!(await askConfirm(m0.source === "custom" ? "Menü „" + id + "“ löschen?" : "Die Änderung an „" + id + "“ verwerfen und das eingebaute Menü wiederherstellen?"))) return;
+      const r = await guard(m, reset, () => op("menu_delete", {id})); if (r) { m.close(); toast(r.message); done(); }
+    }}, m0.source === "custom" ? "Löschen" : "Zurücksetzen");
+    btns.push({node: reset, right: true});
+  }
+  const m = modal(isNew ? "Neues Menü" : "Menü „" + id + "“", body, btns);
+  m.ov.querySelector(".dlg").style.width = "min(1000px,100%)";
+}
+
+// --- Umfragen -------------------------------------------------------------------------------------------------------
+// --- Texte (Texteditor mit Farben und Vorschau) -------------------------------------------------------------------
+const VGA = ["#000000","#aa0000","#00aa00","#aa5500","#0000aa","#aa00aa","#00aaaa","#aaaaaa","#555555","#ff5555","#55ff55","#ffff55","#5555ff","#ff55ff","#55ffff","#ffffff"];
+const PIPE2ANSI = [0, 4, 2, 6, 1, 5, 3, 7];
+const pipeFg = n => PIPE2ANSI[n & 7] + (n > 7 ? 8 : 0);
+const pad2 = n => String(n).padStart(2, "0");
+function termView(lines) {
+  const box = el("div", {class:"term"});
+  for (const row of (lines && lines.length ? lines : [[]])) {
+    const d = el("div", {class:"tl"});
+    for (const [t, fg, bg] of row) { const s = el("span", {}, t); s.style.color = VGA[fg]; if (bg) s.style.background = VGA[bg]; d.append(s); }
+    if (!row.length) d.append(" ");
+    box.append(d);
+  }
+  return box;
+}
+function insertAt(ta, s) {
+  const a = ta.selectionStart == null ? ta.value.length : ta.selectionStart;      // vor die Markierung setzen, markierter Text bleibt erhalten
+  ta.setRangeText(s, a, a, "end"); ta.focus(); ta.dispatchEvent(new Event("input"));
+}
+function viewTexts() {
+  const tbody = el("tbody"), info = el("div", {class:"h"});
+  let data = null;
+  const q = el("input", {type:"text", placeholder:"Suchen: Schlüssel oder Text …", style:"max-width:320px"});
+  const grp = el("select", {style:"max-width:220px"}), only = el("input", {type:"checkbox"});
+  function draw() {
+    if (!data) return;
+    const needle = q.value.trim().toLowerCase(), g = grp.value;
+    const rows = data.items.filter(i => (!g || i.group === g) && (!only.checked || i.changed.length) &&
+      (!needle || i.key.toLowerCase().includes(needle) || Object.values(i.values).some(v => v.toLowerCase().includes(needle))));
+    const l0 = data.languages[0];
+    tbody.replaceChildren(...rows.slice(0, 300).map(i => el("tr", {class:"click", onclick: () => openText(i, data, load)},
+      el("td", {style:"font-family:ui-monospace,Menlo,monospace;font-size:12.5px;white-space:nowrap"}, i.key),
+      el("td", {}, (i.values[l0] || "").replace(/\n/g, " ↵ ").slice(0, 110)),
+      el("td", {style:"white-space:nowrap;color:var(--dim)"}, [i.changed.length ? "geändert" : "", i.custom ? "eigen" : "", i.missing.length ? "fehlt: " + i.missing.join(", ") : ""].filter(Boolean).join(" · ")))));
+    if (!rows.length) tbody.append(el("tr", {}, el("td", {colspan:3, style:"color:var(--dim)"}, "Nichts gefunden.")));
+    info.textContent = rows.length + " von " + data.items.length + " Texten" + (rows.length > 300 ? " (die ersten 300; Suche eingrenzen)" : "") + " · " + data.changed + " geändert";
+  }
+  async function load() {
+    try {
+      data = await api("/api/q/texts");
+      const keep = grp.value;
+      grp.replaceChildren(el("option", {value:""}, "Alle Bereiche"), ...data.groups.map(x => el("option", {value:x.id}, x.label + " (" + x.count + ")")));
+      grp.value = data.groups.some(x => x.id === keep) ? keep : "";
+      draw();
+    } catch (e) { toast(e.message, true); }
+  }
+  q.addEventListener("input", draw); grp.addEventListener("change", draw); only.addEventListener("change", draw);
+  load();
+  return [el("div", {class:"card"}, el("h2", {}, "Texte"),
+    el("p", {class:"sub"}, "Alle Texte der BBS in jeder Sprache. Ein Klick öffnet den Editor mit Farbwähler und Vorschau. Änderungen liegen im Instanz-Ordner (themes/<Theme>/lang) und überschreiben die eingebauten Texte; die laufende BBS übernimmt sie innerhalb weniger Sekunden, auch für Angemeldete."),
+    el("div", {class:"tools"}, q, grp, el("label", {style:"display:flex;gap:6px;align-items:center;font-size:13.5px"}, only, "nur geänderte"), info),
+    el("table", {}, el("thead", {}, el("tr", {}, ["Schlüssel","Text","Stand"].map(h => el("th", {}, h)))), tbody))];
+}
+function openText(item, data, done) {
+  const langs = data.languages, areas = {}, shows = {}, timers = {}, seq = {}, initial = {};
+  let cur = null;
+  const body = el("div", {});
+  const mk = (cls, ...k) => el("div", {class:cls}, ...k);
+  const keep = e => e.preventDefault();                          // Knöpfe nehmen dem Textfeld den Fokus nicht (Einfügestelle bleibt)
+  const insertBtn = (label, ins, title, style) => {
+    const b = el("button", {class:"sw", title, onmousedown: keep, onclick: () => insertAt(cur || areas[langs[0]], ins)}, label);
+    if (style) Object.assign(b.style, style);
+    return b;
+  };
+  const fgBox = el("div", {class:"swrow"}), bgBox = el("div", {class:"swrow"}), extra = el("div", {class:"swrow"});
+  for (let n = 0; n < 16; n++) {
+    const c = VGA[pipeFg(n)], lum = parseInt(c.slice(1, 3), 16) * 0.3 + parseInt(c.slice(3, 5), 16) * 0.59 + parseInt(c.slice(5, 7), 16) * 0.11;
+    fgBox.append(insertBtn(pad2(n), "|" + pad2(n), "Vordergrund |" + pad2(n), {background:c, color: lum > 120 ? "#000" : "#fff"}));
+  }
+  for (let n = 16; n < 24; n++) {
+    const c = VGA[PIPE2ANSI[n - 16]], lum = parseInt(c.slice(1, 3), 16) * 0.3 + parseInt(c.slice(3, 5), 16) * 0.59 + parseInt(c.slice(5, 7), 16) * 0.11;
+    bgBox.append(insertBtn(pad2(n), "|" + pad2(n), "Hintergrund |" + pad2(n), {background:c, color: lum > 120 ? "#000" : "#fff"}));
+  }
+  extra.append(insertBtn("|RS", "|RS", "Farben zurücksetzen"));
+  for (const m of data.control.filter(c => c.code !== "RS")) extra.append(insertBtn("|" + m.code, "|" + m.code, m.text));
+  for (const m of data.mci) extra.append(insertBtn("|" + m.code, "|" + m.code, m.text + " (wird beim Anzeigen ersetzt)"));
+  for (const f of item.fields) extra.append(insertBtn("{" + f + "}", "{" + f + "}", "Platzhalter dieses Textes", {fontFamily:"ui-monospace,Menlo,monospace"}));
+  body.append(mk("h", "Schlüssel: " + item.key),
+    el("h3", {}, "Vordergrund"), fgBox, el("h3", {}, "Hintergrund"), bgBox, el("h3", {}, "Codes und Platzhalter"), extra,
+    el("div", {class:"h", style:"margin-top:6px"}, "Ein Klick fügt den Code an der Textstelle ein. |00–|15 sind Vordergrundfarben, |16–|23 Hintergründe. Platzhalter in {geschweiften Klammern} ersetzt die BBS beim Anzeigen; nur die hier angebotenen sind erlaubt."));
+  function update(lang) {
+    clearTimeout(timers[lang]);
+    timers[lang] = setTimeout(async () => {
+      const my = (seq[lang] = (seq[lang] || 0) + 1);
+      let r;
+      try { r = await op("text_preview", {text: areas[lang].value, lang}); } catch (e) { r = {error: e.message}; }
+      if (my !== seq[lang] || !shows[lang].isConnected) return;
+      const out = [];
+      if (r.error) out.push(el("div", {class:"e"}, r.error));
+      else {
+        if (r.problem) out.push(el("div", {class:"e"}, r.problem));
+        else out.push(termView(r.lines));
+        for (const w of r.warnings) out.push(el("div", {class:"wn"}, "Hinweis: " + w));
+      }
+      shows[lang].replaceChildren(...out);
+    }, 220);
+  }
+  for (const lang of langs) {
+    const ta = el("textarea", {rows: Math.min(10, Math.max(3, (item.values[lang] || "").split("\n").length + 1)), spellcheck:"false", style:"font-family:ui-monospace,Menlo,monospace;font-size:13px"});
+    ta.value = item.values[lang] || ""; initial[lang] = ta.value; areas[lang] = ta;
+    ta.addEventListener("focus", () => { cur = ta; });
+    ta.addEventListener("input", () => { m.ov.dirty = true; update(lang); });
+    shows[lang] = el("div", {});
+    const std = item.defaults[lang] != null ? el("button", {class:"b sec", style:"padding:3px 10px;font-size:12.5px", onclick: () => { ta.value = item.defaults[lang]; ta.dispatchEvent(new Event("input")); }}, "Standardtext einsetzen") : null;
+    body.append(...[el("h3", {}, lang === "de" ? "Deutsch" : lang === "en" ? "Englisch" : lang), ta,
+      std ? el("div", {style:"margin:6px 0"}, std) : null,
+      el("div", {class:"h", style:"margin:6px 0 4px"}, "Vorschau (80 Spalten, Beispielwerte):"), shows[lang]].filter(Boolean));
+  }
+  const save = el("button", {class:"b", onclick: async () => {
+    const values = {};
+    for (const l of langs) if (areas[l].value !== initial[l]) values[l] = areas[l].value;
+    if (!Object.keys(values).length) { m.close(); return; }
+    const r = await guard(m, save, () => op("text_save", {key: item.key, values}));
+    if (r) { m.close(); done(); }
+  }}, "Speichern");
+  const buttons = [{node: save}];
+  if (item.changed.length) {
+    const reset = el("button", {class:"b danger", onclick: async () => {
+      if (!(await askConfirm("Alle Änderungen an „" + item.key + "“ verwerfen und den eingebauten Text wiederherstellen?"))) return;
+      const r = await guard(m, reset, () => op("text_reset", {key: item.key})); if (r) { m.close(); done(); }
+    }}, "Auf Standard zurücksetzen");
+    buttons.push({node: reset});
+  }
+  const m = modal("Text bearbeiten", body, buttons);
+  m.ov.firstChild.style.width = "min(900px,100%)";
+  for (const l of langs) update(l);
+}
+
+function viewPolls() {
+  const tbody = el("tbody");
+  let data;
+  async function load() {
+    try {
+      data = await api("/api/q/polls");
+      tbody.replaceChildren(...data.polls.map(p => el("tr", {class:"click", onclick: () => openPoll(p, load)},
+        el("td", {}, p.question), el("td", {}, String(p.votes)), el("td", {}, p.closed ? "geschlossen" : "offen"),
+        el("td", {}, p.min_level ? "ab " + p.min_level : "alle"), el("td", {}, dateStr(p.created)))));
+      if (!data.polls.length) tbody.append(el("tr", {}, el("td", {colspan:5, style:"color:var(--dim)"}, "Noch keine Umfragen.")));
+    } catch (e) { toast(e.message, true); }
+  }
+  load();
+  return el("div", {class:"card"}, el("h2", {}, "Umfragen (Voting Booth)"),
+    el("p", {class:"sub"}, "Anrufer stimmen im Hauptmenü unter V ab, eine Stimme pro Benutzer. Abgestimmt wird anonym: Hier siehst du nur die Summen, nie wer wie gestimmt hat."),
+    el("div", {class:"tools"}, el("button", {class:"b", onclick: () => openNewPoll(load)}, "+ Neue Umfrage")),
+    el("table", {}, el("thead", {}, el("tr", {}, ["Frage","Stimmen","Status","Wer darf","Angelegt"].map(h => el("th", {}, h)))), tbody));
+}
+function openNewPoll(done) {
+  const q = el("input", {type:"text", maxlength:120}), opts = el("textarea", {rows:6, placeholder:"Eine Antwort pro Zeile, 2 bis 10"}), lvl = numInput(0, 0, 255, "0");
+  const body = el("div", {}, el("div", {class:"grid"}, field("Frage", q, "Höchstens 120 Zeichen."), field("Mindeststufe zum Abstimmen", lvl, "0 = alle. Sysops können immer abstimmen.")),
+    field("Antworten", opts, "Eine pro Zeile, höchstens 60 Zeichen. Leere Zeilen werden ignoriert."));
+  const save = el("button", {class:"b", onclick: async () => {
+    const r = await guard(m, save, () => op("poll_create", {question: q.value, options: opts.value.split("\n"), min_level: lvl.value}));
+    if (r) { m.close(); done(); }
+  }}, "Anlegen");
+  const m = modal("Neue Umfrage", body, [{node: save}]);
+}
+function openPoll(p, done) {
+  const total = p.options.reduce((a, o) => a + o.votes, 0);
+  const rows = p.options.map(o => {
+    const pct = total ? Math.round(100 * o.votes / total) : 0;
+    return el("div", {style:"margin:6px 0"}, el("div", {}, o.text, el("span", {style:"color:var(--dim)"}, "  " + o.votes + " (" + pct + " %)")),
+      el("div", {style:"background:var(--line,#333);height:10px;border-radius:5px"}, el("div", {style:"background:var(--ok,#3c3);height:10px;border-radius:5px;width:" + pct + "%"})));
+  });
+  const toggle = el("button", {class:"b sec", onclick: async () => {
+    const r = await guard(m, toggle, () => op("poll_close", {id: p.id, closed: !p.closed})); if (r) { m.close(); done(); }
+  }}, p.closed ? "Umfrage wieder öffnen" : "Umfrage beenden");
+  const del = el("button", {class:"b danger", onclick: async () => {
+    if (!(await askConfirm("Umfrage „" + p.question + "“ samt allen Stimmen löschen?"))) return;
+    const r = await guard(m, del, () => op("poll_delete", {id: p.id})); if (r) { m.close(); done(); }
+  }}, "Löschen");
+  const m = modal(p.question, el("div", {}, el("div", {class:"h"}, total + " Stimme(n), " + (p.closed ? "geschlossen" : "offen") + (p.min_level ? ", ab Stufe " + p.min_level : "")), ...rows),
+    [{node: toggle}, {node: del, right: true}]);
+}
+
+// --- BBS-Liste ------------------------------------------------------------------------------------------------------
+function viewBbs() {
+  const tbody = el("tbody"), tabs = el("div", {class:"tools"});
+  let status = "pending", data;
+  async function load() {
+    try {
+      data = await api("/api/q/bbslist?status=" + status);
+      tabs.replaceChildren(
+        el("button", {class: "b" + (status === "pending" ? "" : " sec"), onclick: () => { status = "pending"; load(); }}, "Wartend (" + data.counts.pending + ")"),
+        el("button", {class: "b" + (status === "ok" ? "" : " sec"), onclick: () => { status = "ok"; load(); }}, "Freigegeben (" + data.counts.ok + ")"),
+        el("button", {class:"b", onclick: () => openBbs(null, load)}, "+ Neue BBS"));
+      tbody.replaceChildren(...data.entries.map(b => el("tr", {class:"click", onclick: () => openBbs(b, load)},
+        el("td", {}, b.name), el("td", {}, b.host + ":" + b.port), el("td", {}, b.sysop), el("td", {}, b.software), el("td", {}, b.adder || "–"))));
+      if (!data.entries.length) tbody.append(el("tr", {}, el("td", {colspan:5, style:"color:var(--dim)"}, status === "pending" ? "Keine wartenden Vorschläge." : "Noch keine Einträge.")));
+    } catch (e) { toast(e.message, true); }
+  }
+  load();
+  return el("div", {class:"card"}, el("h2", {}, "BBS-Liste"),
+    el("p", {class:"sub"}, "Verzeichnis anderer BBSen, im Hauptmenü unter B. Vorschläge von Benutzern erscheinen erst nach deiner Freigabe (Einstellung „BBS-Liste: Vorschläge freigeben“). Die BBS ruft die Adressen nie selbst an."),
+    tabs, el("table", {}, el("thead", {}, el("tr", {}, ["Name","Adresse","Sysop","Software","Vorgeschlagen von"].map(h => el("th", {}, h)))), tbody));
+}
+function openBbs(b, done) {
+  const isNew = !b; b = b || {name:"", host:"", port:23, sysop:"", software:"", description:"", status:"ok"};
+  const name = el("input", {type:"text", value:b.name, maxlength:40}), host = el("input", {type:"text", value:b.host, maxlength:253}), port = numInput(b.port, 1, 65535, "23"),
+        sysop = el("input", {type:"text", value:b.sysop, maxlength:30}), soft = el("input", {type:"text", value:b.software, maxlength:30}), desc = el("input", {type:"text", value:b.description, maxlength:70});
+  const body = el("div", {class:"grid"}, field("Name", name), field("Adresse", host, "Hostname oder IP"), field("Telnet-Port", port), field("Sysop", sysop), field("Software", soft), field("Beschreibung", desc));
+  const collect = () => ({id: isNew ? null : b.id, name: name.value, host: host.value, port: port.value, sysop: sysop.value, software: soft.value, description: desc.value});
+  const save = el("button", {class:"b", onclick: async () => {
+    const r = await guard(m, save, () => op("bbs_save", collect()));
+    if (r) { m.close(); done(); }
+  }}, "Speichern");
+  const approve = isNew || b.status === "ok" ? null : el("button", {class:"b", onclick: async () => {
+    const r = await guard(m, approve, async () => { await op("bbs_save", collect()); return op("bbs_status", {id: b.id, status: "ok"}); });   // geänderte Felder zuerst speichern
+    if (r) { m.close(); done(); }
+  }}, "Freigeben");
+  const del = isNew ? null : el("button", {class:"b danger", onclick: async () => {
+    if (!(await askConfirm("Eintrag „" + b.name + "“ löschen?"))) return;
+    const r = await guard(m, del, () => op("bbs_delete", {id: b.id})); if (r) { m.close(); done(); }
+  }}, "Löschen");
+  const m = modal(isNew ? "Neue BBS" : b.name, body, [{node: save}].concat(approve ? [{node: approve}] : []).concat(del ? [{node: del, right: true}] : []));
+}
+
+// Automatische Aktualisierung der Startseite. Sie darf nie eine Seite neu aufbauen, in die gerade getippt wird: Das Formular
+// der Einrichtung (und jedes andere Eingabefeld) würde sonst alle 5 Sekunden auf die Standardwerte zurückspringen.
+function typing() {
+  const a = document.activeElement, main = document.getElementById("main");
+  return !!(a && main && main.contains(a) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName));
+}
+document.getElementById("kbtn").addEventListener("click", openPalette);
+document.getElementById("themebtn").addEventListener("click", cycleTheme);
+document.getElementById("kkey").textContent = /Mac|iPhone|iPad/.test(navigator.platform) ? "⌘ K" : "Strg K";
+applyTheme();
+refresh();
+// Zustand alle 5 Sekunden nachführen (Status oben links), die Seite aber nur neu zeichnen, wenn sich der Lauf-Zustand der BBS ändert
+// und nichts angefangen wurde. Die Übersicht holt ihre Zahlen selbst.
+setInterval(async () => {
+  if (dirty || typing() || document.querySelector(".ov")) return;
+  try {
+    if (!S.initialised) { if ((await api("/api/state")).initialised) refresh(); return; }   // vor der Einrichtung nur nachsehen, ob sie woanders passiert ist
+    const was = JSON.stringify([S.status.running, S.status.pid]);
+    S = await api("/api/state"); updatePill();
+    if (tab === "start" && JSON.stringify([S.status.running, S.status.pid]) !== was) render();
+  } catch (e) { /* Verbindung später wieder */ }
+}, 5000);
+
+// --- ANSI-Editor ----------------------------------------------------------------------------------------------------
+const CW = 9, CH = 18;
+const ART_SETS = {
+  "Blöcke": "█▓▒░▀▄▌▐■▪▬▲►▼◄",
+  "Linien": "─│┌┐└┘├┤┬┴┼╴╵╶╷",
+  "Doppellinien": "═║╔╗╚╝╠╣╦╩╬╒╓╕╖╘╙╛╜",
+  "Zeichen": "•◘○◙♂♀♪♫☼↕‼¶§↨↑↓→←∟↔·°√ⁿ²±÷≈≡≤≥⌠⌡☺☻♥♦♣♠",
+};
+const ART_TOOLS = [["pen","Stift","Zeichen malen"],["half","Halbblock","halbe Zellen malen: doppelte Höhe"],["line","Linie",""],["rect","Rechteck",""],["box","Gefüllt","gefülltes Rechteck"],
+  ["fill","Füllen","zusammenhängende gleiche Zellen"],["text","Text","anklicken und tippen"],["select","Auswahl","ziehen; ⌘C, ⌘X, ⌘V, Entf"],["pick","Pipette","Zeichen und Farben übernehmen"],["erase","Radierer",""],["item","Menüpunkt","Position des gewählten Menüpunkts setzen"]];
+let artState = null, artOpen = null;                 // artOpen: Dateiname, der beim nächsten Anzeigen geladen wird
+
+const blankCell = () => [" ", 7, 0];
+const copyGrid = g => g.map(r => r.map(c => c.slice()));
+function artGrid(art, minRows) {
+  const h = Math.max(minRows, art.rows.length);
+  return Array.from({length: h}, (_, y) => {
+    const r = art.rows[y];
+    return Array.from({length: art.width}, (_, x) => r && x < r.c.length ? [Array.from(r.c)[x] || " ", parseInt(r.f[x], 16), +r.b[x]] : blankCell());
+  });
+}
+function artRows(grid) {
+  return grid.map(r => ({c: r.map(c => c[0]).join(""), f: r.map(c => c[1].toString(16)).join(""), b: r.map(c => c[2]).join("")}));
+}
+// Obere und untere Hälfte einer Zelle als Farben; null, wenn die Zelle ein anderes Zeichen trägt
+function halves(c) {
+  const [ch, f, b] = c;
+  return ch === "▀" ? [f, b] : ch === "▄" ? [b, f] : ch === "█" ? [f, f] : ch === " " ? [b, b] : null;
+}
+function fromHalves(top, bottom) {                   // der Hintergrund kennt nur die Farben 0–7
+  if (top === bottom) return top === 0 ? blankCell() : ["█", top, 0];
+  if (bottom < 8) return ["▀", top, bottom];
+  if (top < 8) return ["▄", bottom, top];
+  return ["▀", top, bottom & 7];
+}
+function linePoints(x0, y0, x1, y1) {
+  const out = [], dx = Math.abs(x1 - x0), dy = -Math.abs(y1 - y0), sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1;
+  let err = dx + dy;
+  for (;;) {
+    out.push([x0, y0]);
+    if (x0 === x1 && y0 === y1) return out;
+    const e2 = 2 * err;
+    if (e2 >= dy) { err += dy; x0 += sx; }
+    if (e2 <= dx) { err += dx; y0 += sy; }
+  }
+}
+
+function drawCell(g, x, y, c) {
+  const [ch, f, b] = c, px = x * CW, py = y * CH, fg = VGA[pipeFg(f)];
+  g.fillStyle = VGA[pipeFg(b)]; g.fillRect(px, py, CW, CH);
+  g.fillStyle = fg;
+  if (ch === " ") return;
+  if (ch === "█") g.fillRect(px, py, CW, CH);
+  else if (ch === "▀") g.fillRect(px, py, CW, CH / 2);
+  else if (ch === "▄") g.fillRect(px, py + CH / 2, CW, CH / 2);
+  else if (ch === "▌") g.fillRect(px, py, CW / 2, CH);
+  else if (ch === "▐") g.fillRect(px + CW / 2, py, CW / 2, CH);
+  else if ("░▒▓".includes(ch)) {
+    const n = "░▒▓".indexOf(ch) + 1;
+    for (let j = 0; j < CH; j += 2) for (let i = 0; i < CW; i++) if ((i + j / 2 * 2) % 4 < n) g.fillRect(px + i, py + j, 1, 2);
+  } else g.fillText(ch, px + CW / 2, py + CH / 2 + 1);
+}
+
+function viewAnsi() {
+  const st = artState || (artState = {name:"", width:80, clear:false, grid: artGrid({width:80, rows:[]}, 25), tool:"pen", ch:"█", fg:7, bg:0, undo:[], redo:[], sel:null, clip:null, cursor:[0,0], menu:null, item:0, set:"Blöcke"});
+  const canvas = el("canvas", {tabindex:"0", "aria-label":"Zeichenfläche", style:"display:block;cursor:crosshair;image-rendering:pixelated"});
+  const wrap = el("div", {style:"overflow:auto;max-height:70vh;background:#000;border:1px solid var(--line);border-radius:7px;padding:4px"}, canvas);
+  const status = el("div", {class:"h", style:"margin-top:6px"}), title = el("h2", {}, "");
+  let drag = null, hover = null;
+  const W = () => st.width, H = () => st.grid.length;
+  const inside = (x, y) => x >= 0 && y >= 0 && x < W() && y < H();
+  const set = (x, y, cell) => { if (inside(x, y)) st.grid[y][x] = cell.slice(); };
+  const brush = () => [st.ch, st.fg, st.bg];
+
+  function push() { st.undo.push(copyGrid(st.grid)); if (st.undo.length > 100) st.undo.shift(); st.redo = []; dirty = true; }
+  function step(from, to) { if (!from.length) return; to.push(st.grid); st.grid = from.pop(); dirty = true; draw(); }
+
+  function draw() {
+    canvas.width = W() * CW; canvas.height = H() * CH;
+    const g = canvas.getContext("2d");
+    g.font = "15px Menlo, Consolas, monospace"; g.textAlign = "center"; g.textBaseline = "middle";
+    st.grid.forEach((r, y) => r.forEach((c, x) => drawCell(g, x, y, c)));
+    if (st.menu) st.menu.items.forEach((it, n) => {             // Vorschau der Menüpunkte mit den echten Texten
+      const x = Number(it.x), y = Number(it.y);
+      if (!x || !y) return;
+      const label = Array.from(itemLabel(it));
+      label.forEach((ch, i) => drawCell(g, x - 1 + i, y - 1, [ch, n === st.item ? 15 : 7, n === st.item ? 4 : 0]));
+      if (st.tool === "item") { g.strokeStyle = n === st.item ? "#ffff55" : "#5555ff"; g.strokeRect((x - 1) * CW + .5, (y - 1) * CH + .5, label.length * CW - 1, CH - 1); }
+    });
+    const box = (a, color) => { g.strokeStyle = color; g.setLineDash([4, 3]); g.strokeRect(a[0] * CW + .5, a[1] * CH + .5, (a[2] - a[0] + 1) * CW - 1, (a[3] - a[1] + 1) * CH - 1); g.setLineDash([]); };
+    if (st.sel) box(st.sel, "#ffffff");
+    if (st.tool === "text") box([st.cursor[0], st.cursor[1], st.cursor[0], st.cursor[1]], "#ffff55");
+    g.strokeStyle = "#333"; if (25 < H()) { g.beginPath(); g.moveTo(0, 25 * CH + .5); g.lineTo(W() * CW, 25 * CH + .5); g.stroke(); }
+    status.textContent = (hover ? "Spalte " + (hover[0] + 1) + ", Zeile " + (hover[1] + 1) + " · " : "") + W() + " × " + H() + (H() > 25 ? " (die Linie markiert Zeile 25)" : "");
+    title.textContent = st.name ? st.name + (dirty ? " •" : "") : "Neues Bild";
+  }
+
+  function itemLabel(it) {
+    const lang = st.menu.languages[0], text = it.text[lang] || "", full = st.menu.art_labels ? "[" + it.key + "] " + text : text;
+    const w = Number(it.width) || Array.from(full).length;
+    return Array.from(full).slice(0, w).join("").padEnd(w, " ");
+  }
+
+  function paint(x, y, sub) {
+    if (st.tool === "pen") set(x, y, brush());
+    else if (st.tool === "erase") set(x, y, blankCell());
+    else if (st.tool === "half" && inside(x, y)) {
+      const h = halves(st.grid[y][x]) || [st.grid[y][x][2], st.grid[y][x][2]];
+      h[sub] = st.fg; set(x, y, fromHalves(h[0], h[1]));
+    }
+  }
+  function fill(x, y) {
+    const key = c => c.join("\u0001"), from = key(st.grid[y][x]), cell = brush();
+    if (from === key(cell)) return;
+    const todo = [[x, y]];
+    while (todo.length) {
+      const [cx, cy] = todo.pop();
+      if (!inside(cx, cy) || key(st.grid[cy][cx]) !== from) continue;
+      set(cx, cy, cell); todo.push([cx+1, cy], [cx-1, cy], [cx, cy+1], [cx, cy-1]);
+    }
+  }
+  function shape(a, b) {
+    const [x0, y0] = a, [x1, y1] = b;
+    if (st.tool === "line") return linePoints(x0, y0, x1, y1).forEach(p => set(p[0], p[1], brush()));
+    const l = Math.min(x0, x1), r = Math.max(x0, x1), t = Math.min(y0, y1), bo = Math.max(y0, y1);
+    for (let y = t; y <= bo; y++) for (let x = l; x <= r; x++) if (st.tool === "box" || y === t || y === bo || x === l || x === r) set(x, y, brush());
+  }
+  function selection() { const [l, t, r, b] = st.sel; return Array.from({length: b - t + 1}, (_, j) => Array.from({length: r - l + 1}, (_, i) => st.grid[t+j][l+i].slice())); }
+  function wipe() { const [l, t, r, b] = st.sel; for (let y = t; y <= b; y++) for (let x = l; x <= r; x++) set(x, y, blankCell()); }
+  function paste(x, y) { push(); st.clip.forEach((r, j) => r.forEach((c, i) => set(x + i, y + j, c))); st.sel = [x, y, Math.min(W()-1, x + st.clip[0].length - 1), Math.min(H()-1, y + st.clip.length - 1)]; }
+
+  function at(e) {
+    const r = canvas.getBoundingClientRect(), fx = (e.clientX - r.left) * canvas.width / r.width, fy = (e.clientY - r.top) * canvas.height / r.height;
+    return [Math.max(0, Math.min(W() - 1, Math.floor(fx / CW))), Math.max(0, Math.min(H() - 1, Math.floor(fy / CH))), fy % CH < CH / 2 ? 0 : 1];
+  }
+  canvas.addEventListener("pointerdown", e => {
+    if (e.button !== 0) return;
+    e.preventDefault(); canvas.focus(); canvas.setPointerCapture(e.pointerId);
+    const [x, y, sub] = at(e);
+    if (st.tool === "pick") { const c = st.grid[y][x]; st.ch = c[0]; st.fg = c[1]; st.bg = c[2]; st.tool = "pen"; refresh(); return; }
+    if (st.tool === "item") { if (st.menu && st.menu.items[st.item]) { st.menu.items[st.item].x = x + 1; st.menu.items[st.item].y = y + 1; st.menuDirty = true; menuPanel(); draw(); } return; }
+    if (st.tool === "text") { st.cursor = [x, y]; draw(); return; }
+    if (st.tool === "select") { drag = {from:[x, y]}; st.sel = [x, y, x, y]; draw(); return; }
+    push(); drag = {from:[x, y], base: copyGrid(st.grid), last:[x, y, sub]};
+    if (st.tool === "fill") { fill(x, y); drag = null; }
+    else if (["line","rect","box"].includes(st.tool)) shape([x, y], [x, y]);
+    else paint(x, y, sub);
+    draw();
+  });
+  canvas.addEventListener("pointermove", e => {
+    const [x, y, sub] = at(e); hover = [x, y];
+    if (!drag) return draw();
+    if (st.tool === "select") st.sel = [Math.min(x, drag.from[0]), Math.min(y, drag.from[1]), Math.max(x, drag.from[0]), Math.max(y, drag.from[1])];
+    else if (["line","rect","box"].includes(st.tool)) { st.grid = copyGrid(drag.base); shape(drag.from, [x, y]); }
+    else if (st.tool === "half") linePoints(drag.last[0], drag.last[1]*2 + drag.last[2], x, y*2 + sub).forEach(p => paint(p[0], p[1] >> 1, p[1] & 1));
+    else linePoints(drag.last[0], drag.last[1], x, y).forEach(p => paint(p[0], p[1]));
+    drag.last = [x, y, sub]; draw();
+  });
+  canvas.addEventListener("pointerup", () => { drag = null; });
+  canvas.addEventListener("keydown", e => {
+    const mod = e.metaKey || e.ctrlKey, k = e.key.toLowerCase();
+    let handled = true;
+    if (mod && k === "z") step(e.shiftKey ? st.redo : st.undo, e.shiftKey ? st.undo : st.redo);
+    else if (mod && k === "y") step(st.redo, st.undo);
+    else if (mod && k === "s") save(false);
+    else if (mod && (k === "c" || k === "x") && st.sel) { st.clip = selection(); if (k === "x") { push(); wipe(); } toast(k === "c" ? "Kopiert." : "Ausgeschnitten."); }
+    else if (mod && k === "v" && st.clip) paste(...(st.sel ? [st.sel[0], st.sel[1]] : st.cursor));
+    else if (mod) return;
+    else if (st.tool === "select" && st.sel && (e.key === "Delete" || e.key === "Backspace")) { push(); wipe(); }
+    else if (st.tool === "select" && st.sel && e.key.startsWith("Arrow")) {       // Auswahl verschieben
+      const d = {ArrowLeft:[-1,0], ArrowRight:[1,0], ArrowUp:[0,-1], ArrowDown:[0,1]}[e.key], [l, t, r, b] = st.sel;
+      if (inside(l + d[0], t + d[1]) && inside(r + d[0], b + d[1])) { const block = selection(); push(); wipe(); block.forEach((row, j) => row.forEach((c, i) => set(l + d[0] + i, t + d[1] + j, c))); st.sel = [l+d[0], t+d[1], r+d[0], b+d[1]]; }
+    } else if (e.key === "Escape") st.sel = null;
+    else if (st.tool === "text") {
+      let [x, y] = st.cursor;
+      if (e.key === "ArrowLeft") x--; else if (e.key === "ArrowRight") x++; else if (e.key === "ArrowUp") y--; else if (e.key === "ArrowDown") y++;
+      else if (e.key === "Enter") { x = st.lineStart || 0; y++; }
+      else if (e.key === "Backspace") { if (x > 0) { push(); set(--x, y, [" ", st.fg, st.bg]); } }
+      else if (Array.from(e.key).length === 1) { push(); set(x, y, [e.key, st.fg, st.bg]); x++; }
+      else return;
+      if (e.key.startsWith("Arrow")) st.lineStart = x;
+      st.cursor = [Math.max(0, Math.min(W()-1, x)), Math.max(0, Math.min(H()-1, y))];
+    } else handled = false;
+    if (handled) { e.preventDefault(); e.stopPropagation(); draw(); }
+  });
+
+  // Werkzeugleisten
+  const toolbar = el("div", {class:"tools", style:"flex-wrap:wrap"}), colors = el("div", {style:"margin-bottom:8px"}), chars = el("div", {style:"margin-bottom:8px"}), menuBox = el("div");
+  function swatch(n, cur, pick, label) {
+    return el("button", {type:"button", "aria-label": label + " " + n, "aria-pressed": n === cur ? "true" : "false", onclick: () => { pick(n); refresh(); },
+      style:"width:22px;height:22px;padding:0;margin-right:2px;border-radius:4px;background:" + VGA[pipeFg(n)] + ";border:" + (n === cur ? "3px solid var(--acc2)" : "1px solid var(--line)")});
+  }
+  function refresh() {
+    toolbar.replaceChildren(...ART_TOOLS.filter(t => t[0] !== "item" || st.menu).map(([id, label, help]) =>
+      el("button", {type:"button", class:"b" + (st.tool === id ? "" : " sec"), title: help, "aria-pressed": st.tool === id ? "true" : "false", onclick: () => { st.tool = id; st.sel = null; refresh(); canvas.focus(); }}, label)),
+      el("button", {type:"button", class:"b sec", title:"⌘Z", onclick: () => step(st.undo, st.redo)}, "↶"), el("button", {type:"button", class:"b sec", title:"⇧⌘Z", onclick: () => step(st.redo, st.undo)}, "↷"));
+    colors.replaceChildren(el("div", {class:"row", style:"gap:2px;flex-wrap:wrap"}, el("span", {class:"h", style:"width:92px"}, "Vordergrund"), ...Array.from({length:16}, (_, n) => swatch(n, st.fg, v => { st.fg = v; }, "Vordergrund"))),
+      el("div", {class:"row", style:"gap:2px;margin-top:4px"}, el("span", {class:"h", style:"width:92px"}, "Hintergrund"), ...Array.from({length:8}, (_, n) => swatch(n, st.bg, v => { st.bg = v; }, "Hintergrund"))));
+    const setSel = el("select", {style:"width:auto", "aria-label":"Zeichensatz", onchange: e => { st.set = e.target.value; refresh(); }}, Object.keys(ART_SETS).map(n => el("option", {value:n}, n)));
+    setSel.value = st.set;
+    const own = el("input", {type:"text", maxlength:2, value: st.ch, "aria-label":"Zeichen", style:"width:48px;text-align:center", oninput: e => { const c = Array.from(e.target.value).pop(); if (c) { st.ch = c; } }});
+    chars.replaceChildren(el("div", {class:"row", style:"gap:2px;flex-wrap:wrap"}, setSel, own, ...Array.from(ART_SETS[st.set]).map(c =>
+      el("button", {type:"button", class:"b" + (st.ch === c ? "" : " sec"), style:"min-width:28px;padding:2px 6px;font-family:monospace", onclick: () => { st.ch = c; if (["half","erase","pick","select","item","text"].includes(st.tool)) st.tool = "pen"; refresh(); }}, c))));
+    draw();
+  }
+
+  // Menüpunkte auf dem Bild
+  let menuList = [];
+  function menuPanel() {
+    if (!menuList.length) return menuBox.replaceChildren();
+    const pick = el("select", {style:"width:auto", "aria-label":"Menü", onchange: e => loadMenu(e.target.value)}, el("option", {value:""}, "(kein Menü)"), menuList.map(m => el("option", {value:m.id}, m.id + (m.screen === stem() ? " – nutzt dieses Bild" : ""))));
+    pick.value = st.menu ? st.menu.id : "";
+    const parts = [el("h3", {}, "Menüpunkte setzen"), el("div", {class:"row", style:"gap:8px;flex-wrap:wrap"}, pick)];
+    if (st.menu) {
+      const item = el("select", {style:"width:auto", "aria-label":"Menüpunkt", onchange: e => { st.item = Number(e.target.value); st.tool = "item"; refresh(); menuPanel(); }},
+        st.menu.items.map((it, n) => el("option", {value:n}, "[" + it.key + "] " + (it.text[st.menu.languages[0]] || it.actions) + (it.x ? "  (" + it.x + "/" + it.y + ")" : "  (nicht gesetzt)"))));
+      item.value = String(st.item);
+      const covered = st.menu.art_labels ? st.menu.items.filter(it => it.x && it.y && Array.from(itemLabel(it)).some((_, i) => { const c = (st.grid[it.y - 1] || [])[it.x - 1 + i]; return !c || c[0] !== " "; })).map(it => it.key) : [];
+      parts[1].append(item, el("button", {type:"button", class:"b sec", onclick: saveMenu}, "Positionen speichern"));
+      parts.push(el("div", {class:"h"}, "Werkzeug „Menüpunkt“ wählen und auf das Bild klicken." + (covered.length ? " Achtung: Diese Punkte liegen auf Zeichen des Bildes oder außerhalb: " + covered.join(", ") : "")));
+    }
+    menuBox.replaceChildren(...parts);
+  }
+  const stem = () => st.name.split(".")[0];
+  async function loadMenu(id) {
+    try { st.menu = id ? await api("/api/q/menu?mid=" + encodeURIComponent(id)) : null; } catch (e) { toast(e.message, true); }
+    st.item = 0; st.menuDirty = false; if (!st.menu && st.tool === "item") st.tool = "pen"; refresh(); menuPanel();
+  }
+  async function saveMenu() {
+    const m = st.menu, langs = m.languages;
+    try {
+      const r = await op("menu_save", {id: m.id, is_new: false, title_key: m.title_key, title: Object.fromEntries(langs.map(l => [l, m.title[l]])), on_enter: m.on_enter, screen: m.screen, prompt_y: m.prompt_y, art_labels: m.art_labels,
+        items: m.items.map(i => ({key: i.key, text_key: i.text_key || "", text: i.text, actions: i.actions, level: i.level || 0, acs: i.acs || "", x: i.x === "" ? null : i.x, y: i.y === "" ? null : i.y, width: i.width === "" ? null : i.width, fg: i.fg || "", hl: i.hl || "", keyfg: i.keyfg || ""}))});
+      st.menuDirty = false; toast(r.message);
+    } catch (e) { toast(e.message, true); }
+  }
+
+  // Dateien
+  const files = el("select", {style:"width:auto", "aria-label":"Bild öffnen", onchange: e => { const v = e.target.value; e.target.value = ""; if (v) open(v); }});
+  async function listFiles() {
+    try {
+      const sc = await api("/api/q/screens"), own = sc.screens.map(s => s.name);
+      files.replaceChildren(el("option", {value:""}, "Öffnen …"), ...own.map(n => el("option", {value:n}, n)), ...sc.builtin.filter(n => !own.includes(n)).map(n => el("option", {value:n}, n + " (eingebaut)")));
+      menuList = (await api("/api/q/menus")).menus; menuPanel();
+    } catch (e) { toast(e.message, true); }
+  }
+  async function mayDiscard() { return !(dirty || st.menuDirty) || await askConfirm("Ungespeicherte Änderungen verwerfen?", {ok:"Verwerfen"}); }
+  function reset(name, art, rows) {
+    Object.assign(st, {name, width: art.width, clear: art.clear, grid: artGrid(art, rows), undo:[], redo:[], sel:null, cursor:[0,0], menu:null, menuDirty:false, item:0});
+    if (st.tool === "item") st.tool = "pen";
+    dirty = false; widthSel.value = String(st.width); clearBox.checked = st.clear;
+  }
+  async function open(name) {
+    if (!(await mayDiscard())) return;
+    try {
+      const art = await api("/api/q/art_load?name=" + encodeURIComponent(name));
+      reset(name, art, art.rows.length || 25);
+      if (art.cut) toast("Das Bild ist länger als 200 Zeilen und wurde abgeschnitten.", true);
+      const used = menuList.find(m => m.screen === stem());
+      if (used) await loadMenu(used.id); else { refresh(); menuPanel(); }
+    } catch (e) { toast(e.message, true); }
+  }
+  const payload = () => ({rows: artRows(st.grid), width: st.width, clear: st.clear});
+  async function save(asNew) {
+    if (asNew || !st.name) return askName();
+    try { const r = await op("art_save", Object.assign({name: st.name}, payload())); dirty = false; toast(r.message); draw(); listFiles(); }
+    catch (e) { toast(e.message, true); }
+  }
+  function askName() {
+    const n = el("input", {type:"text", value: st.name, maxlength:60, placeholder:"willkommen.de.ans"});
+    const go_ = el("button", {class:"b", onclick: async () => {
+      const r = await guard(m, go_, () => op("art_save", Object.assign({name: n.value}, payload())));
+      if (r) { st.name = n.value; dirty = false; m.close(); draw(); listFiles(); }
+    }}, "Speichern");
+    const m = modal("Speichern unter", field("Dateiname", n, "Buchstaben, Ziffern, _ und -, dann optional .de/.en, .w132, .v2 und .ans. Ein Name wie die eingebaute Datei ersetzt diese."), [{node: go_}]);
+  }
+  async function exportAns() {
+    try { const r = await op("art_export", Object.assign({title: stem() || "bild"}, payload())); toast(r.message); }
+    catch (e) { toast(e.message, true); }
+  }
+  const widthSel = el("select", {style:"width:auto", "aria-label":"Breite", onchange: e => { const w = Number(e.target.value); push(); st.width = w; st.grid = st.grid.map(r => Array.from({length:w}, (_, x) => r[x] || blankCell())); st.undo = []; st.sel = null; draw(); }},
+    [40, 80, 132, 160].map(w => el("option", {value:w}, w + " Spalten")));
+  widthSel.value = String(st.width);
+  const clearBox = el("input", {type:"checkbox", checked: st.clear, onchange: e => { st.clear = e.target.checked; dirty = true; }});
+  const rowsBtn = (label, fn) => el("button", {type:"button", class:"b sec", onclick: () => { push(); fn(); st.sel = null; draw(); }}, label);
+  const bar = el("div", {class:"tools", style:"flex-wrap:wrap"},
+    el("button", {class:"b sec", onclick: async () => { if (await mayDiscard()) { reset("", {width:80, clear:false, rows:[]}, 25); refresh(); menuPanel(); } }}, "Neu"), files,
+    el("button", {class:"b", onclick: () => save(false)}, "Speichern"), el("button", {class:"b sec", onclick: () => save(true)}, "Speichern unter"),
+    el("button", {class:"b sec", onclick: exportAns}, "Als .ans exportieren"), widthSel,
+    rowsBtn("+ Zeile", () => { if (H() < 200) st.grid.push(Array.from({length:W()}, blankCell)); }), rowsBtn("− Zeile", () => { if (H() > 1) st.grid.pop(); }),
+    el("label", {class:"row", style:"gap:6px"}, clearBox, "Bildschirm vorher löschen"));
+
+  if (artOpen) { const name = artOpen; artOpen = null; dirty = false; listFiles().then(() => open(name)); } else listFiles();
+  refresh();
+  return el("div", {class:"card"}, title, bar, toolbar, colors, chars, wrap, status, menuBox);
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,39 @@
+name: Pakete
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  bauen:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: python tools/make_release.py
+      - name: Debian-Paket probeweise installieren
+        run: |
+          sudo apt-get install -y ./dist/*.deb
+          cd /tmp && phosphor wiki > /dev/null && phosphor --help
+      - uses: actions/upload-artifact@v4
+        with: {name: pakete, path: dist/*}
+      - name: Release anlegen
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/* --title "Phosphor BBS $GITHUB_REF_NAME" --generate-notes
+  starten:
+    needs: bauen
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: python -m phosphor wiki
+      - run: python -m unittest discover -s tests -p test_phase54.py

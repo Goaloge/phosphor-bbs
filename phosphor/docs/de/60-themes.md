@@ -1,0 +1,55 @@
+# Themes, Bildschirme und eigene Menüs
+
+Eigene Dateien in `instance/themes/<name>/` überschreiben das eingebaute Theme (nur ändern, was nötig ist):
+
+| Datei | Zweck |
+|---|---|
+| `menus.json` | Menüs, Hotkeys, Aktionen, Mindest-Zugriffsstufe |
+| `lang/de.json`, `lang/en.json` | alle Texte (im Browser bearbeiten: Reiter „Texte“ der Steuer-Oberfläche) |
+| `screens/<name>.<sprache>.ans` | Bildschirme (welcome, goodbye, news, menu_<id>) |
+
+**Eigene Infoseiten im Menü:** Die Menüaktion `show:<name>` zeigt `screens/<name>.<sprache>.ans` (sonst `<name>.ans`) und wartet auf eine Taste. Mit `show:<name>,nopause` entfällt das Warten. Im Hauptmenü hängt so schon `R` = Regeln (`rules.de.ans`, `rules.en.ans`); eigene Seiten wie `about`, `faq` oder eine Geschichte der Box legst du genauso an, eine Zeile in `menus.json` reicht. Namen dürfen nur aus Buchstaben, Ziffern, `_` und `-` bestehen. Wie bei jedem Menüpunkt kannst du `level` und `acs` setzen. Fehlt die Datei, sieht der Anrufer eine Meldung statt eines Fehlers.
+
+**Anzeigedateien** (`screens/`, Dateiname `name[.sprache][.w<Breite>][.v<Nr>].ans`):
+
+- **Sprache:** `welcome.de.ans` geht vor `welcome.ans`. Die Sprache hat Vorrang vor der Breite.
+- **Zufallsvarianten:** `welcome.v1.ans`, `welcome.v2.ans` … (auch `welcome.de.v1.ans`): Bei jedem Aufruf wird zufällig eine gewählt, die Datei ohne `.v` zählt mit.
+- **Terminalbreite:** `welcome.w132.ans` wird nur ab 132 Spalten verwendet. Gewählt wird die größte Breite, die passt, sonst die Datei ohne Angabe (und wenn es nur breite gibt, die schmalste). Varianten und Breiten lassen sich kombinieren: `welcome.de.w132.v2.ans`. Die Breite kommt vom Terminal (Telnet-Fenstergröße, SSH oder Web), sonst gelten 80; Benutzer können sie im Profil überschreiben (`G`). Die Breite ist hier nicht auf 80 begrenzt, sonst würde `.w132` nie gewählt.
+- **Neue Ereignis-Anzeigen:** `prelogin` (vor dem Anmeldedialog, ohne Pause), `login1` bis `login9` (nach der Anmeldung, der Reihe nach, jede mit „Taste drücken“), `sl<Stufe>` (die mit der höchsten Stufe bis zur eigenen, z. B. `sl50.ans` für alle ab 50, solange es kein `sl100.ans` für sie gibt) und `birthday` (am Geburtstag, nur beim ersten Anruf des Tages; wer am 29.2. geboren ist, feiert in Jahren ohne Schalttag am 28.2.). Dazu die schon vorhandenen `banner`, `welcome`, `news`, `goodbye`, `closed`, `menu_<id>` und die mit `show:<name>` aufrufbaren.
+
+**Menüs mit mehr Möglichkeiten** (`menus.json`):
+
+- **Mehrere Aktionen pro Punkt:** `"action": "show:regeln,nopause;goto:mail"` oder `"actions": ["show:regeln", "goto:mail"]`, bis zu 10 nacheinander. Liefert eine Aktion `back`/`return`, endet die Kette und das Menü.
+- **Auto-Ausführung beim Betreten:** `"on_enter": "show:neuigkeiten"` am Menü läuft einmal bei jedem Betreten, nicht beim Neuzeichnen. Mit `;back` am Ende wird das Menü sofort wieder verlassen (nützlich als Durchgang).
+- **Gosub/Return:** `gosub:<menü>` öffnet ein Menü (wie `goto`), `return` kehrt zurück (wie `back`). Menüs sind höchstens 16 Ebenen tief, danach meldet die BBS „zu tief verschachtelt“ und bleibt stabil, auch bei Kreisen.
+- **Start-Menü:** `start_menu` in den Einstellungen (Standard `main`), pro Benutzer in der GUI überschreibbar. Gibt es das Menü nicht, gilt `main`.
+- **Prüfung:** `python3 -m phosphor menucheck --dir instance` findet unbekannte Aktionen, fehlende Menüs und Texte, doppelte Tasten und Menüs ohne Punkte. Rückgabe 1 bei Problemen.
+
+**Eigene Menüs und ANSI-Bilder:**
+
+- **Im Browser:** Reiter „Menüs“ der Steuer-Oberfläche. Menü anlegen mit Kennung (`a–z`, `0–9`, `_`), Titeln in Deutsch und Englisch und Punkten (Taste, Text je Sprache, Aktion(en), Stufe, Zugriffs-Ausdruck). Eingebaute Menüs lassen sich ändern („geändert“ in der Liste) und mit „Zurücksetzen“ wieder herstellen. Gespeichert wird in `themes/<theme>/menus.json` und `lang/*.json` der Instanz, die alte Datei bleibt als `.bak`. Die BBS muss dafür nicht neu starten, es gilt bei jedem neuen Menüaufruf. Vor dem Speichern läuft `menucheck`; neue Probleme verhindern es. Ein Menü, auf das noch ein anderes verweist (`goto:`), lässt sich nicht löschen.
+- **ANSI-Datei pro Menü:** `"screen": "meinbild"` im Menü nimmt `screens/meinbild.<sprache>.ans` als **ganzen Bildschirm** statt der Textliste (die gleichen Regeln wie bei Anzeigedateien: Sprache, Breite, Varianten). Punkte mit `"x"` und `"y"` (Spalte, Zeile ab 1) werden an dieser Stelle gemalt, der markierte Punkt als Balken (`"hl"`, Standard `|17|15`; `"fg"` für die Normalfarbe, `"width"` für die Breite). Mit den Pfeiltasten springt der Balken zum nächsten Punkt in dieser Richtung (am Rand läuft er herum), Enter oder die Hotkey-Taste löst aus. Punkte ohne Lage bleiben per Hotkey erreichbar. `"prompt_y"` legt fest, wo der Cursor steht. Die Datei darf UTF-8 oder klassisches CP437 sein, ein SAUCE-Block am Ende wird ignoriert. Terminals ohne ANSI und Benutzer mit „nur Hotkeys“ bekommen die normale Liste bzw. das Bild ohne Balken.
+
+  Normal enthält die Datei auch die Texte aller Punkte, die BBS malt nur den markierten. Mit **`"art_labels": true`** im Menü ist es umgekehrt: Das Bild bleibt an den Stellen der Punkte leer, und die BBS schreibt **alle sichtbaren Punkte** selbst, mit der Taste als `[K]` davor (`"keyfg"` im Punkt für deren Farbe, Standard `|14`; `"width"` zählt mit der Taste). Dadurch passen Themes mit eigenen Texten, Sprachen und ausgeblendete Punkte (Stufe, Ausdruck) von selbst. Im Menü-Editor ist das die Einstellung „Texte von der BBS zeichnen“. Die Menüprüfung (`menucheck`) kennt beide Felder.
+- **Dateien verwalten:** In der Oberfläche „+ Datei hochladen“ (Bytes bleiben unverändert, höchstens 64 KB) oder „+ Neue Textdatei“; Namen wie `bild.de.w132.ans`. Symlinks werden nie gelesen oder überschrieben.
+
+Farben: `|00`–`|15` Vordergrund, `|16`–`|23` Hintergrund, `|CL` löschen, `|RS` Reset.
+Platzhalter: `|UN` Handle, `|BN` BBS-Name, `|SY` Sysop, `|ND` Node, `|OL` online, `|UC` Mitglieder, `|DT` `|TM` Datum/Zeit, `|SL` Stufe.
+Dateien sind UTF-8; sie werden je nach Terminal als UTF-8, CP437 oder ASCII ausgegeben.
+
+## Menü-Timer
+
+Ein Menü kann selbst etwas tun, wenn eine Weile niemand eine Taste drückt. In `menus.json` beim Menü:
+
+```json
+"main": {"title": "menu.main.title",
+         "timer": {"seconds": 60, "action": "show:tipp,nopause"},
+         "items": [ ... ]}
+```
+
+- `seconds`: 5 bis 3600. `action`: jeder Befehl aus der Menübefehle-Referenz, auch mehrere mit `;`.
+- Der Timer läuft je Ruhepause **einmal**. Nach dem nächsten Tastendruck zählt er wieder.
+- Die Leerlaufgrenze (`idle_timeout`) gilt weiter. Liegt der Timer darüber, greift er nie.
+- Im Bedienmodus „Taste + Enter“ laufen keine Timer.
+- `back` verlässt das Menü, `logout` legt auf.
+- Der Menü-Editor der Oberfläche zeigt den Timer nicht an, behält ihn aber beim Speichern. `menucheck` prüft ihn.

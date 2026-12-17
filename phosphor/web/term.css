@@ -1,0 +1,12 @@
+html,body{margin:0;height:100%;background:#000;color:#aaa;overflow:hidden}
+#wrap{position:relative;height:100%;overflow:auto}
+#screen{margin:0 auto;padding:6px 8px;width:max-content;font:16px/18px "SF Mono",Menlo,Consolas,"DejaVu Sans Mono",monospace;
+  white-space:pre;color:#aaa;background:#000;cursor:text;-webkit-user-select:none;user-select:none}
+#status{position:fixed;right:8px;bottom:6px;font:12px sans-serif;color:#888;background:rgba(0,0,0,.7);padding:2px 6px;border-radius:3px}
+#status.ok{display:none}
+#kbd{position:fixed;left:-1000px;top:0;width:10px;height:10px;opacity:0}
+.cur{background:#aaa;color:#000}
+.f0{color:#000}.f1{color:#a00}.f2{color:#0a0}.f3{color:#a50}.f4{color:#00a}.f5{color:#a0a}.f6{color:#0aa}.f7{color:#aaa}
+.f8{color:#555}.f9{color:#f55}.f10{color:#5f5}.f11{color:#ff5}.f12{color:#55f}.f13{color:#f5f}.f14{color:#5ff}.f15{color:#fff}
+.b0{background:#000}.b1{background:#a00}.b2{background:#0a0}.b3{background:#a50}.b4{background:#00a}.b5{background:#a0a}.b6{background:#0aa}.b7{background:#aaa}
+.cur.f0,.cur.f1,.cur.f2,.cur.f3,.cur.f4,.cur.f5,.cur.f6,.cur.f7{color:#000}

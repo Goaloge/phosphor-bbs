@@ -1,0 +1,33 @@
+# FidoNet: several networks
+
+## In the control panel
+
+FidoNet → Server (addresses, links, routing, hub, nodelist, further networks), Echomail (boards, AreaFix orders), Files & FREQ. `"uplink_password"` is your AreaFix password at that uplink; `"active": false` pauses a link.
+
+## Several networks
+
+The top level of `ftn.json` is the main network; more go under `networks`:
+
+```json
+{
+  "enabled": true, "address": "2:240/9999", "binkp_port": 24554,
+  "links": [ ], "areas": { },
+  "networks": [
+    { "name": "fsxnet", "address": "21:1/100",
+      "links": [ { "name": "fsx uplink", "address": "21:1/1", "host": "...", "password": "...", "areas": ["FSX_GEN"], "netmail": true } ],
+      "areas": { "FSX_GEN": { "area": "fsx_gen", "name": "fsxNet General" } } }
+  ]
+}
+```
+
+Each network needs its **own zone** and unique echo and TIC names. One BinkP port serves all. Folders: `data/ftn/nets/<name>/`.
+
+## Encrypted: BinkP over TLS
+
+Without TLS mail and files cross the line readable. When both ends are set up for it, BinkP runs encrypted.
+
+**Being called:** create a certificate (`python3 -m phosphor cert`), set `"binkp_tls_port": 24553` in `ftn.json` (or "BinkP-TLS-Port" in the panel) and restart. The normal `binkp_port` stays. The fingerprint is logged at start; give it to your partner by another channel.
+
+**Calling:** set `"tls": true` on the link, the partner's TLS port as `port` and, for a self-made certificate, `"tls_fingerprint": "…"`. Without a fingerprint only a certificate of a recognised authority is accepted. If the check fails nothing is sent, not even the password.
+
+**Notes:** this is TLS from the start on its own port, not an upgrade inside the session. There is no generally fixed port, agree on one. Tested Phosphor to Phosphor, not with other mailers. A new certificate changes the fingerprint.

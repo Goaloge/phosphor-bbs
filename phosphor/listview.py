@@ -1,0 +1,244 @@
+"""Scrollbare Lightbar-Liste für Nachrichten- und Dateibereiche (Mystic-Stil).
+
+Pfeiltasten bewegen den Balken, Bild auf/ab und Pos1/Ende springen, die Liste scrollt, wenn sie nicht auf den Bildschirm passt.
+`pick` liefert zurück, was der Benutzer gewählt hat; was dann passiert, entscheiden die Aufrufer. Nur mit ANSI und eingeschalteter
+Lightbar (siehe `enabled`); sonst bleiben die klassischen nummerierten Listen.
+"""
+from __future__ import annotations
+
+import re
+from typing import Awaitable, Callable, List, NamedTuple, Optional, Set, Tuple
+
+MIN_HEIGHT = 8                                    # kleinere Fenster: klassische Liste
+FRAME_MIN = (40, 14)                              # kleinere Fenster: Liste ohne Rahmen
+MIN_ROWS = 5                                      # so viele Zeilen bleiben neben einem Kopfbild mindestens
+_COLOR = re.compile(r"\|(?:0\d|1[0-5])")          # Vordergrundfarben (werden im Balken ersetzt)
+_ANY_PIPE = re.compile(r"\|\d\d")
+_TOKEN = re.compile(r"\|PI|\|\d\d|.", re.S)
+
+RowLines = Callable[[int], List[str]]
+
+
+def enabled(s) -> bool:
+    """Lightbar-Listen gibt es mit ANSI, dem Menümodus „Lightbar“ und einem Fenster von mindestens 8 Zeilen."""
+    return bool(s.term.ansi and (s.user or {}).get("menu_mode", "") == "" and s.term.height >= MIN_HEIGHT)
+
+
+def visible_len(text: str) -> int:
+    """Sichtbare Zeichen eines Textes mit Farbcodes (|NN wird nicht gezählt, |PI ist ein Zeichen)."""
+    return len(_ANY_PIPE.sub("", text.replace("|PI", "x")))
+
+
+def bar(text: str, width: int) -> str:
+    """Zeile als Balken: weiß auf blau, aufgefüllt bis zur Breite."""
+    plain = _COLOR.sub("", text)
+    pad = max(0, width - visible_len(plain))
+    return "|17|15%s%s|16|07" % (plain, " " * pad)
+
+
+def plain_line(text: str) -> str:
+    return "%s|07\x1b[K" % text                    # Rest der Zeile löschen, falls hier eben der Balken war
+
+
+def fit(count: int, top: int, avail: int, row_lines: RowLines) -> List[Tuple[int, int]]:
+    """Zeilen ab `top`, die in `avail` Bildschirmzeilen passen: Liste aus (Nummer, Zeilenzahl); mindestens eine."""
+    out: List[Tuple[int, int]] = []
+    used = 0
+    for i in range(top, count):
+        h = max(1, len(row_lines(i)))
+        if out and used + h > avail:
+            break
+        out.append((i, h))
+        used += h
+    return out
+
+
+class Layout(NamedTuple):
+    """Rahmen-Layout einer Liste: `art` ist der Name einer Anzeigedatei über dem Rahmen (z. B. `head_files`),
+    `title` steht im oberen Rand, `info` sind Zeilen darunter, `columns` die Spaltenüberschrift."""
+    art: str
+    title: str
+    columns: str = ""
+    info: Tuple[str, ...] = ()
+
+
+def clip(text: str, width: int) -> str:
+    """Text mit Farbcodes auf `width` sichtbare Zeichen kürzen (|PI zählt als ein Zeichen und wird nie zerteilt)."""
+    out, used = [], 0
+    for tok in _TOKEN.findall(text):
+        if tok != "|PI" and _ANY_PIPE.fullmatch(tok):
+            out.append(tok)
+        elif used < width:
+            out.append(tok)
+            used += 1
+    return "".join(out)
+
+
+def pad(text: str, width: int) -> str:
+    text = clip(text, width)
+    return text + " " * (width - visible_len(text))
+
+
+def plain_title(text: str) -> str:
+    """Überschrift wie "|11=== Dateibereiche ===" ohne Farben und Zierstriche."""
+    return _ANY_PIPE.sub("", text).strip().strip("=═").strip()
+
+
+def art_lines(s, name: str, width: int) -> List[str]:
+    text = s.theme.screen(name, s.lang, s.term.columns) if name else None
+    if not text:
+        return []
+    lines = text.replace("|CL", "").replace("|RS", "").replace("|CR", "\n").rstrip("\n ").split("\n")
+    return [clip(line.rstrip("\r"), width) for line in lines]
+
+
+def thumb(count: int, top: int, shown: int, height: int) -> Tuple[int, int]:
+    """Lage und Länge des Schiebers im Rollbalken."""
+    size = max(1, min(height, height * shown // max(1, count)))
+    last = max(1, count - shown)
+    return min(height - size, (height - size) * top // last), size
+
+
+async def pick(s, count: int, row_lines: RowLines, *, header: str, hint: str = "", keys: str = "", start: int = 0,
+               marks: Optional[Set[int]] = None, layout: Optional[Layout] = None) -> Tuple[str, int]:
+    """Zeigt die Liste und wartet auf eine Wahl.
+
+    `row_lines(i)` liefert die Bildschirmzeilen (mit Farbcodes) der Zeile i, `header` den Kopf (endet mit Zeilenumbruch),
+    `keys` zusätzliche Buchstaben, die zurückgegeben werden. Mit `marks` markiert die Leertaste Zeilen (die Aufrufer
+    zeigen die Markierung in `row_lines`). Rückgabe `(Ereignis, Nummer)`: `enter` (Enter oder Pfeil rechts), `back` (Q,
+    Esc oder Pfeil links) oder ein Buchstabe aus `keys`; Nummer ist die Zeile unter dem Balken.
+    """
+    if count <= 0:
+        return "back", 0
+    term = s.term
+    width = max(20, term.width - 1)
+    framed = bool(layout and term.width >= FRAME_MIN[0] and term.height >= FRAME_MIN[1])
+    inner = width - 4                                             # "║ " Zeile " ║"
+    if framed:
+        color, accent = s.t("list.frame"), s.t("list.title")
+        title = " %s " % clip(layout.title, width - 8)
+        boxed = lambda line: "%s║|07 %s|07 %s║|07" % (color, pad(line, inner), color)
+        head = [color + "╔═╡" + accent + title + color + "╞" + "═" * max(0, width - 5 - visible_len(title)) + "╗|07"]
+        head += [boxed(line) for line in layout.info]
+        if layout.columns:
+            head += [boxed(layout.columns), color + "╟" + "─" * (width - 2) + "╢|07"]
+        art = art_lines(s, layout.art, width)
+        if term.height - len(art) - len(head) - 2 < MIN_ROWS:      # Kopfbild zu hoch für dieses Fenster
+            art = []
+        header = "".join(line + "|16|07\n" for line in art + head)
+    first_y = header.count("\n") + 1
+    footer_y = max(first_y + 2, term.height - 1)
+    avail = max(1, footer_y - first_y)
+    sel = max(0, min(start, count - 1))
+    top = 0
+    digits = ""
+    wanted = {k.upper() for k in keys}
+
+    def window() -> List[Tuple[int, int]]:
+        nonlocal top
+        top = max(0, min(top, count - 1))
+        if sel < top:
+            top = sel
+        while True:
+            win = fit(count, top, avail, row_lines)
+            if win and sel <= win[-1][0]:
+                return win
+            if top >= sel:
+                return win
+            top += 1
+
+    def paint(i: int, y: int, h: int) -> str:
+        lines = row_lines(i)[:h] or [""]
+        out = []
+        for n, line in enumerate(lines):
+            if framed:
+                body = bar(clip(line, inner), inner) if i == sel else pad(line, inner) + "|07"
+                out.append(term.goto(1, y + n) + "%s║|07 %s %s%s|07\x1b[K" % (color, body, color, edge(y + n - first_y)))
+                continue
+            text = bar(line, width) if i == sel else plain_line(line)
+            out.append(term.goto(1, y + n) + text)
+        return "".join(out)
+
+    def edge(row: int) -> str:
+        """Rechter Rand: Rollbalken, sobald die Liste nicht ganz zu sehen ist."""
+        if shown >= count:
+            return "║"
+        at, size = thumb(count, top, shown, avail)
+        return "█" if at <= row < at + size else "░"
+
+    def status(win_end: int) -> str:
+        extra = "  |15Nr: %s|07" % digits if digits else ""
+        arrows = "  |08%s%s|07" % ("^" if top > 0 else " ", "v" if win_end < count else " ")     # ASCII: gilt für alle Zeichensätze
+        if framed:
+            label = "|15 %d/%d%s " % (sel + 1, count, "  Nr: " + digits if digits else "") + color
+            first = color + "╚═" + label + "═" * max(0, width - 3 - visible_len(label)) + "╝|07\x1b[K"
+            return (term.goto(1, footer_y) + first + term.goto(1, footer_y + 1) + "|08" + hint[:width] + "|07\x1b[K")
+        return (term.goto(1, footer_y) + "|08%d/%d|07%s%s\x1b[K" % (sel + 1, count, extra, arrows)
+                + term.goto(1, footer_y + 1) + "|08" + hint[:width] + "|07\x1b[K")
+
+    full = True
+    old_sel = sel
+    old_top = top
+    while True:
+        win = window()
+        win_end = win[-1][0] + 1
+        shown = len(win)
+        out: List[str] = []
+        if full:
+            out.append("|CL" + header)
+        if full or top != old_top:
+            y = first_y
+            for i, h in win:
+                out.append(paint(i, y, h))
+                y += h
+            while y < footer_y:                                   # Rest des Bereichs leeren (nach Scrollen oder Löschen)
+                empty = "%s║%s%s|07" % (color, " " * (width - 2), edge(y - first_y)) if framed else ""
+                out.append(term.goto(1, y) + empty + "\x1b[K")
+                y += 1
+        else:                                                         # nur Balken verschoben: zwei Zeilen neu zeichnen
+            y = first_y
+            for i, h in win:
+                if i in (sel, old_sel):
+                    out.append(paint(i, y, h))
+                y += h
+        out.append(status(win_end))
+        await term.send("".join(out), s.ctx())
+        full, old_sel, old_top = False, sel, top
+
+        key = await term.read_key()
+        page = max(1, len(win) - 1)
+        if key == "UP":
+            sel, digits = max(0, sel - 1), ""
+        elif key == "DOWN":
+            sel, digits = min(count - 1, sel + 1), ""
+        elif key == "PGUP":
+            sel, digits = max(0, sel - page), ""
+        elif key == "PGDN":
+            sel, digits = min(count - 1, sel + page), ""
+        elif key == "HOME":
+            sel, digits = 0, ""
+        elif key == "END":
+            sel, digits = count - 1, ""
+        elif key == "?":
+            full = True
+        elif key == "ENTER" or key == "RIGHT":
+            if key == "ENTER" and digits:
+                n = int(digits)
+                digits = ""
+                if 1 <= n <= count:
+                    return "enter", n - 1
+                continue
+            return "enter", sel
+        elif key == "BACKSPACE":
+            digits = digits[:-1]
+        elif key == " " and marks is not None:
+            marks.symmetric_difference_update({sel})                   # die Zeile wird beim nächsten Zeichnen neu gemalt
+            sel = min(count - 1, sel + 1)
+        elif len(key) == 1 and key.isdigit():
+            digits = (digits + key)[:6]
+        elif key == "LEFT" or key == "ESC":
+            return "back", sel
+        elif len(key) == 1 and key.upper() in wanted:
+            return key.upper(), sel
+        elif len(key) == 1 and key.upper() == "Q":
+            return "back", sel

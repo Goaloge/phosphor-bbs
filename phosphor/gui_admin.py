@@ -1,0 +1,772 @@
+"""Datenverwaltung für die Steuer-Oberfläche: Benutzer, Gruppen, Nachrichten- und Dateibereiche.
+
+Arbeitet direkt auf der SQLite-Datenbank der Instanz (WAL, daher gleichzeitig mit der laufenden BBS möglich) und hält
+sich an dieselben Regeln wie die Sysop-Menüs der BBS. Jede Änderung wird in data/logs/audit.log protokolliert.
+Fehler der Eingabe sind `ValueError` mit einem lesbaren deutschen Text.
+"""
+from __future__ import annotations
+
+import re
+import time
+from contextlib import contextmanager
+from pathlib import Path
+from typing import Any, Dict, Iterator, List, Optional
+
+from . import acs, auth, extras, profile
+from .access import MB
+from .config import Config
+from .db import Database
+from .storage import Storage
+from . import filetools
+from .session import HANDLE_RE, RESERVED
+
+GROUP_RE = re.compile(r"^[A-Za-z0-9_]{2,24}$")
+TAG_RE = re.compile(r"^[a-z0-9_]{2,16}$")
+ACS_LABELS = {"acs": "sehen/lesen", "post_acs": "schreiben", "download_acs": "Download", "upload_acs": "Upload"}
+TEXT_MAX = {"real_name": 60, "email": 100, "location": 60, "name": 40, "description": 100}
+
+
+def _int(value: Any, label: str, lo: int, hi: int, none_ok: bool = False) -> Optional[int]:
+    if value is None or (isinstance(value, str) and not value.strip()):
+        if none_ok:
+            return None
+        raise ValueError("%s: Zahl erwartet" % label)
+    if isinstance(value, bool) or not isinstance(value, (int, str)) or not re.fullmatch(r"-?\d{1,9}", str(value).strip()):
+        raise ValueError("%s: ganze Zahl erwartet" % label)
+    n = int(value)
+    if not lo <= n <= hi:
+        raise ValueError("%s: Wert zwischen %d und %d erwartet" % (label, lo, hi))
+    return n
+
+
+def _text(value: Any, label: str, maxlen: int, required: bool = False) -> str:
+    if not isinstance(value, str):
+        raise ValueError("%s: Text erwartet" % label)
+    value = value.strip()
+    if any(ord(c) < 32 for c in value):
+        raise ValueError("%s: Steuerzeichen sind nicht erlaubt" % label)
+    if len(value) > maxlen:
+        raise ValueError("%s: höchstens %d Zeichen" % (label, maxlen))
+    if required and not value:
+        raise ValueError("%s: darf nicht leer sein" % label)
+    return value
+
+
+def _bool(value: Any, label: str) -> int:
+    if not isinstance(value, bool):
+        raise ValueError("%s: Ja oder Nein erwartet" % label)
+    return 1 if value else 0
+
+
+def _ids(value: Any, label: str) -> List[int]:
+    if not isinstance(value, list) or any(isinstance(x, bool) or not isinstance(x, int) for x in value):
+        raise ValueError("%s: Liste von Nummern erwartet" % label)
+    return list(dict.fromkeys(value))
+
+
+KICK_HINT = " Läuft die BBS, wird ein angemeldeter Anrufer innerhalb weniger Sekunden getrennt."
+
+def _date(v: Any, label: str) -> Optional[int]:
+    """Datum `JJJJ-MM-TT` (Ortszeit, 00:00 Uhr) als Zeitstempel; leer oder None = kein Ablauf."""
+    if v in (None, "", False):
+        return None
+    if isinstance(v, bool) or not isinstance(v, str) or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", v.strip()):
+        raise ValueError("%s: bitte JJJJ-MM-TT" % label)
+    try:
+        when = int(time.mktime(time.strptime(v.strip(), "%Y-%m-%d")))
+    except (ValueError, OverflowError):
+        raise ValueError("%s: kein gültiges Datum" % label)
+    if when <= 0:
+        raise ValueError("%s: kein gültiges Datum" % label)
+    return when
+
+
+class Data:
+    READS = {"users", "user", "groups", "areas", "polls", "bbslist", "menus", "menu", "screens", "screen_get", "art_load", "texts", "overview", "online"}
+    WRITES = {"user_create", "user_update", "user_password", "user_groups", "user_credits", "user_delete",
+              "group_save", "group_delete", "group_members", "mass_upload", "area_save", "area_delete",
+              "folder_save", "folder_delete", "reorder", "poll_create", "poll_close", "poll_delete",
+              "bbs_save", "bbs_status", "bbs_delete", "menu_save", "menu_delete", "screen_save", "screen_delete", "art_save", "art_export",
+              "text_save", "text_reset", "text_preview", "kick", "areafix", "door_install", "door_window", "browse"}
+
+    def __init__(self, base: Path):
+        self.base = Path(base)
+
+    # -- Grundlagen
+    def _config(self) -> Config:
+        return Config.load(self.base / "config" / "bbs.json")
+
+    @contextmanager
+    def _db(self) -> Iterator[Database]:
+        path = self.base / "data" / "bbs.db"
+        if not path.exists():
+            raise ValueError("Die Datenbank existiert noch nicht.")
+        db = Database(path)
+        db.conn.execute("PRAGMA busy_timeout=8000")
+        try:
+            yield db
+        finally:
+            db.close()
+
+    def _audit(self, text: str) -> None:
+        """Eine Zeile im Format der BBS an audit.log anhängen (jedes Mal neu geöffnet, so stört eine Rotation durch die BBS nicht)."""
+        logdir = self.base / "data" / "logs"
+        logdir.mkdir(parents=True, exist_ok=True)
+        now = time.time()
+        stamp = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(now)) + ",%03d" % int((now % 1) * 1000)
+        line = "%s INFO phosphor.audit: [GUI] %s\n" % (stamp, text.replace("\n", " ").replace("\r", " "))
+        with open(logdir / "audit.log", "a", encoding="utf-8") as f:
+            f.write(line)
+
+    # -- Menüs und ANSI-Dateien (siehe gui_menus.py)
+    def _menus(self):
+        from .gui_menus import MenuStore
+        return MenuStore(self.base, self._audit)
+
+    def menus(self) -> Dict[str, Any]:
+        return self._menus().menus()
+
+    def menu(self, mid: str) -> Dict[str, Any]:              # nicht „id“: die Abfrage wandelt dieses Feld in eine Zahl um
+        return self._menus().menu(mid)
+
+    def menu_save(self, **kw: Any) -> Dict[str, Any]:
+        return self._menus().menu_save(**kw)
+
+    def menu_delete(self, id: str) -> Dict[str, Any]:
+        return self._menus().menu_delete(id)
+
+    # -- Übersicht, wer ist online, Trennen (siehe gui_overview.py und control.py)
+    def overview(self) -> Dict[str, Any]:
+        from . import gui_overview
+        cfg = self._config()
+        try:
+            with self._db() as db:
+                data = gui_overview.counts_and_recent(db)
+        except ValueError:
+            data = {"counts": {}, "recent": []}
+        data["attention"] = gui_overview.attention(self.base, cfg, data["counts"])
+        data["online"] = gui_overview.online(self.base)
+        return data
+
+    def online(self) -> Dict[str, Any]:
+        from . import control
+        return control.read_online(self.base)
+
+    def kick(self, node: Any = None, handle: Any = None) -> Dict[str, Any]:
+        from . import control
+        message = control.request_kick(self.base, node, handle)
+        self._audit("requested disconnect of node %s (%s)" % (node, handle or "not logged in"))
+        return {"ok": True, "message": message}
+
+    # -- Texteditor (siehe gui_texts.py)
+    def _texts(self):
+        from .gui_texts import TextStore
+        return TextStore(self.base, self._audit)
+
+    def texts(self) -> Dict[str, Any]:
+        return self._texts().texts()
+
+    def text_save(self, key: str = "", values: Any = None) -> Dict[str, Any]:
+        return self._texts().text_save(key, values)
+
+    def text_reset(self, key: str = "", langs: Any = None) -> Dict[str, Any]:
+        return self._texts().text_reset(key, langs)
+
+    def text_preview(self, text: Any = "", lang: str = "") -> Dict[str, Any]:
+        return self._texts().text_preview(text, lang)
+
+    def screens(self) -> Dict[str, Any]:
+        return self._menus().screens()
+
+    def screen_get(self, name: str) -> Dict[str, Any]:
+        return self._menus().screen_get(name)
+
+    def screen_save(self, name: str, text: Any = None, data: Any = None) -> Dict[str, Any]:
+        return self._menus().screen_save(name, text, data)
+
+    def art_load(self, name: str) -> Dict[str, Any]:
+        return self._menus().art_load(name)
+
+    def art_save(self, name: str, rows: Any, width: Any = 80, clear: Any = False) -> Dict[str, Any]:
+        return self._menus().art_save(name, rows, width, clear)
+
+    def art_export(self, rows: Any, width: Any = 80, clear: Any = False, title: str = "") -> Dict[str, Any]:
+        return self._menus().art_export(rows, width, clear, title)
+
+    def screen_delete(self, name: str) -> Dict[str, Any]:
+        return self._menus().screen_delete(name)
+
+    def read(self, name: str, args: Dict[str, Any]) -> Any:
+        if name not in self.READS:
+            raise ValueError("Unbekannte Abfrage")
+        return getattr(self, name)(**args)
+
+    def write(self, name: str, args: Dict[str, Any]) -> Any:
+        if name not in self.WRITES:
+            raise ValueError("Unbekannte Aktion")
+        return getattr(self, name)(**args)
+
+    # -- AreaFix-Anfrage an einen Uplink
+    def areafix(self, address: str = "", add: Any = None, remove: Any = None, query: str = "") -> Dict[str, Any]:
+        """Netmail an „AreaFix“ der Gegenstelle in den Ausgang legen: Passwort im Betreff, Befehle im Text."""
+        from .ftn import Addr, FtnConfig
+        main = FtnConfig.load(self.base / "config" / "ftn.json")
+        want = Addr.parse(address)
+        link = next((l for c in [main] + main.networks for l in c.links if l.address == want), None)
+        if link is None:
+            raise ValueError("Diese Gegenstelle ist nicht gespeichert oder nicht aktiv.")
+        if not link.netmail:
+            raise ValueError("Für „%s“ zuerst „Netmail über diesen Link“ einschalten und speichern." % link.name)
+        if not link.uplink_password:
+            raise ValueError("Für „%s“ fehlt das AreaFix-Passwort." % link.name)
+        lines = []
+        for sign, tags in (("+", add), ("-", remove)):
+            for tag in tags or []:
+                tag = str(tag).strip().upper()
+                if not re.match(r"^[^\s]{1,60}$", tag):
+                    raise ValueError("Ungültiger Echoname")
+                lines.append(sign + tag)
+        if query:
+            if query not in ("list", "query", "help"):
+                raise ValueError("Unbekannte Anfrage")
+            lines.append("%" + query.upper())
+        if not lines:
+            raise ValueError("Nichts zu bestellen.")
+        with self._db() as db:
+            user = db.get_user_by_handle(self._config().sysop_name)
+            if user is None:
+                raise ValueError("Das Sysop-Konto wurde nicht gefunden.")
+            db.add_netmail_out(user["id"], "AreaFix", str(link.address), link.uplink_password[:71], "\n".join(lines))
+        self._audit("areafix request to %s: %s" % (link.address, " ".join(lines)))
+        return {"ok": True, "message": "Anfrage an %s liegt im Ausgang und geht beim nächsten Abruf raus." % link.name}
+
+    # -- DOS-Doors einrichten
+    def door_install(self, source: str = "", name: str = "", key: str = "") -> Dict[str, Any]:
+        from . import door_install
+        result = door_install.install(self.base, str(source), str(name), str(key))
+        self._audit("door installed: %s -> %s" % (str(name)[:40], result["dir"]))
+        text = "Eingerichtet. Startbefehl: %s." % result["start"]
+        if result["setup"]:
+            text += " Das Spiel hat ein Einrichtungsprogramm (%s): bitte einmal ausführen." % result["setup"]
+        return {"ok": True, "message": text, **result}
+
+    def browse(self, path: str = "", mode: str = "dir") -> Dict[str, Any]:
+        from . import gui_browse
+        return {"ok": True, **gui_browse.browse(self.base, path, mode)}
+
+    def door_window(self, key: str = "", program: str = "") -> Dict[str, Any]:
+        from . import door_install
+        door_install.open_window(self.base, str(key), str(program))
+        self._audit("door setup window: %s %s" % (str(key)[:2], str(program)[:20]))
+        return {"ok": True, "message": "DOSBox-X wurde geöffnet. Nach dem Einrichten dort „exit“ eingeben."}
+
+    # -- Benutzer
+    @staticmethod
+    def _user(db: Database, uid: Any) -> Dict[str, Any]:
+        if isinstance(uid, bool) or not isinstance(uid, int):
+            raise ValueError("Benutzer-Nummer fehlt")
+        u = db.get_user(uid)
+        if not u or u["system"] or u["pw_hash"] == "!":          # '!' = gelöschtes (anonymisiertes) Konto
+            raise ValueError("Benutzer nicht gefunden")
+        return u
+
+    @staticmethod
+    def _last_sysop(db: Database, uid: int) -> bool:
+        """True, wenn es außer diesem Konto keinen aktiven Sysop (Stufe 200+, nicht gesperrt) gibt."""
+        n = db.conn.execute("SELECT COUNT(*) FROM users WHERE system=0 AND locked=0 AND level>=200 AND id!=?",
+                            (uid,)).fetchone()[0]
+        return n == 0
+
+    def users(self, q: str = "", limit: int = 500) -> Dict[str, Any]:
+        q = str(q or "").strip().lower()[:60]
+        with self._db() as db:
+            rows = [u for u in db.list_users() if u["pw_hash"] != "!"]
+            if q:
+                rows = [u for u in rows if q in u["handle"].lower() or q in (u["real_name"] or "").lower()
+                        or q in (u["email"] or "").lower() or q in (u["location"] or "").lower()]
+            total = len(rows)
+            out = [{"id": u["id"], "handle": u["handle"], "level": u["level"], "locked": bool(u["locked"]),
+                    "last_login": u["last_login"], "call_count": u["call_count"], "location": u["location"],
+                    "created": u["created"]} for u in rows[:max(1, min(int(limit), 2000))]]
+            return {"users": out, "total": total, "all": sum(1 for u in db.list_users() if u["pw_hash"] != "!")}
+
+    def user(self, id: int) -> Dict[str, Any]:
+        cfg = self._config()
+        with self._db() as db:
+            u = self._user(db, int(id))
+            return {"id": u["id"], "handle": u["handle"], "real_name": u["real_name"], "email": u["email"],
+                    "location": u["location"], "level": u["level"], "lang": u["lang"], "locked": bool(u["locked"]),
+                    "created": u["created"], "last_login": u["last_login"], "call_count": u["call_count"],
+                    "time_limit": u["time_limit"], "dl_limit_mb": u["dl_limit_mb"],
+                    "ratio_factor": u["ratio_factor"], "ratio_free": bool(u["ratio_free"]),
+                    "expires": u["expires"], "expire_to": u["expire_to"], "bank_minutes": u["bank_minutes"],
+                    "address": u["address"], "phone": u["phone"], "birthdate": u["birthdate"], "gender": u["gender"],
+                    "note": u["note"], "invisible": bool(u["invisible"]), "email_verified": bool(u["email_verified"]), "start_menu": u["start_menu"], "failed_logins": u["failed_logins"],
+                    "screen_width": u["screen_width"], "screen_height": u["screen_height"], "protocol": u["protocol"], "menu_mode": u["menu_mode"],
+                    "balance_mb": round((cfg.ratio_start_mb * MB + u["credits"]) / MB, 1),
+                    "up_mb": round(u["up_bytes"] / MB, 1), "dl_mb": round(u["dl_total"] / MB, 1),
+                    "up_files": u["up_files"], "dl_files": u["dl_files"],
+                    "groups": [g["id"] for g in db.user_groups(u["id"])]}
+
+    def user_create(self, handle: str, password: str, level: Any = None, real_name: str = "", email: str = "") -> Dict[str, Any]:
+        cfg = self._config()
+        handle = _text(handle, "Name", 20, True)
+        if not HANDLE_RE.match(handle) or handle.lower() in RESERVED:
+            raise ValueError("Name: 3 bis 20 Zeichen aus Buchstaben, Ziffern, Leerzeichen, _ und -; nicht reserviert")
+        if not isinstance(password, str) or len(password) < cfg.min_password:
+            raise ValueError("Passwort: mindestens %d Zeichen" % cfg.min_password)
+        lvl = _int(level if level not in (None, "") else cfg.new_user_level, "Stufe", 0, 255)
+        real_name, email = _text(real_name, "Echter Name", 60), _text(email, "E-Mail", 100)
+        with self._db() as db:
+            if db.get_user_by_handle(handle):
+                raise ValueError("Diesen Namen gibt es schon.")
+            uid = db.create_user(handle, auth.hash_password(password), real_name=real_name, email=email,
+                                 level=lvl, lang=cfg.default_lang)
+        self._audit("created user %s (level %d)" % (handle, lvl))
+        return {"id": uid, "message": "Benutzer %s angelegt." % handle}
+
+    def user_update(self, id: int, **f: Any) -> Dict[str, Any]:
+        known = {"level", "locked", "real_name", "email", "location", "lang", "time_limit", "dl_limit_mb",
+                 "ratio_factor", "ratio_free", "expires", "expire_to", "bank_minutes", "address", "phone", "birthdate", "gender", "note",
+                 "invisible", "start_menu", "screen_width", "screen_height", "protocol", "menu_mode", "email_verified"}
+        if set(f) - known:
+            raise ValueError("Unbekannte Felder: %s" % ", ".join(sorted(set(f) - known)))
+        cfg = self._config()
+        with self._db() as db:
+            u = self._user(db, id)
+            new: Dict[str, Any] = {}
+            if "level" in f:
+                new["level"] = _int(f["level"], "Stufe", 0, 255)
+            if "locked" in f:
+                new["locked"] = _bool(f["locked"], "Gesperrt")
+            for k in ("real_name", "email", "location"):
+                if k in f:
+                    new[k] = _text(f[k], k, TEXT_MAX[k])
+            for k, label in (("address", "Adresse"), ("phone", "Telefon"), ("birthdate", "Geburtsdatum"), ("gender", "Geschlecht")):
+                if k in f:
+                    raw = _text(f[k], label, 60)
+                    value, err = profile.normalize(k, raw)
+                    if err or (raw and not value):
+                        raise ValueError("%s: ungültige Angabe" % label)
+                    new[k] = value
+            if "start_menu" in f:
+                new["start_menu"] = _text(f["start_menu"], "Start-Menü", 30)
+                if new["start_menu"] and not re.fullmatch(r"[A-Za-z0-9_]{1,30}", new["start_menu"]):
+                    raise ValueError("Start-Menü: nur Buchstaben, Ziffern und _")
+            for k, label in (("screen_width", "Bildschirmbreite"), ("screen_height", "Bildschirmhöhe")):
+                if k in f:
+                    new[k] = _int(f[k], label, 0, 200, none_ok=True) or 0
+            if "screen_width" in new or "screen_height" in new:
+                w, h = new.get("screen_width", u["screen_width"]), new.get("screen_height", u["screen_height"])
+                if not profile.valid_size(w, h):
+                    raise ValueError("Bildschirmgröße: Breite 40-200, Höhe 10-100, jeweils 0 = automatisch")
+            if "protocol" in f:
+                if f["protocol"] not in profile.PROTOCOLS:
+                    raise ValueError("Protokoll: unbekannter Wert")
+                new["protocol"] = f["protocol"]
+            if "menu_mode" in f:
+                if f["menu_mode"] not in profile.MENU_MODES:
+                    raise ValueError("Menü-Bedienung: unbekannter Wert")
+                new["menu_mode"] = f["menu_mode"]
+            if "note" in f:
+                new["note"] = _text(f["note"], "Notiz", 200)
+            if "invisible" in f:
+                new["invisible"] = _bool(f["invisible"], "Unsichtbar")
+            if "email_verified" in f:
+                new["email_verified"] = _bool(f["email_verified"], "E-Mail bestätigt")
+                if new["email_verified"]:
+                    db.clear_verify_code(u["id"])             # ein offener Code ist dann überflüssig
+            if "lang" in f:
+                if f["lang"] not in ("en", "de"):
+                    raise ValueError("Sprache: en oder de")
+                new["lang"] = f["lang"]
+            if "time_limit" in f:
+                new["time_limit"] = _int(f["time_limit"], "Minuten pro Tag", 0, 1440, none_ok=True)
+            if "dl_limit_mb" in f:
+                new["dl_limit_mb"] = _int(f["dl_limit_mb"], "Download-MB pro Tag", 0, 10_000_000, none_ok=True)
+            if "ratio_factor" in f:
+                new["ratio_factor"] = _int(f["ratio_factor"], "Ratio-Faktor", 0, 100, none_ok=True)
+            if "ratio_free" in f:
+                new["ratio_free"] = _bool(f["ratio_free"], "Ratio befreit")
+            if "expires" in f:
+                new["expires"] = _date(f["expires"], "Ablaufdatum")
+            if "expire_to" in f:
+                new["expire_to"] = _int(f["expire_to"], "Stufe nach Ablauf", 0, 199)
+            if "bank_minutes" in f:
+                new["bank_minutes"] = _int(f["bank_minutes"], "Time-Bank-Guthaben", 0, max(cfg.timebank_max_minutes, 0))
+            level, locked = new.get("level", u["level"]), new.get("locked", u["locked"])
+            if (level < 200 or locked) and u["level"] >= 200 and not u["locked"] and self._last_sysop(db, u["id"]):
+                raise ValueError("Das ist der letzte aktive Sysop. Er kann nicht gesperrt oder herabgestuft werden.")
+            if not new:
+                return {"message": "Nichts geändert."}
+            db.update_user(u["id"], **new)
+        for k, v in new.items():
+            if k in ("level", "locked", "time_limit", "dl_limit_mb", "ratio_factor", "ratio_free", "expires", "expire_to", "bank_minutes", "address", "phone", "birthdate", "gender",
+                     "note", "invisible", "start_menu", "screen_width", "screen_height", "protocol", "menu_mode", "email_verified") and v != u[k]:
+                self._audit("set %s of %s to %s" % (k, u["handle"], "default" if v is None else v))
+        if new.get("locked") and not u["locked"]:
+            return {"message": "Gespeichert." + KICK_HINT}
+        return {"message": "Gespeichert."}
+
+    def user_password(self, id: int, password: str) -> Dict[str, Any]:
+        cfg = self._config()
+        if not isinstance(password, str) or len(password) < cfg.min_password:
+            raise ValueError("Passwort: mindestens %d Zeichen" % cfg.min_password)
+        with self._db() as db:
+            u = self._user(db, id)
+            db.set_password(u["id"], auth.hash_password(password), forced=True)
+        self._audit("reset password of %s" % u["handle"])
+        return {"message": "Passwort gesetzt."}
+
+    def user_groups(self, id: int, group_ids: List[int]) -> Dict[str, Any]:
+        want = set(_ids(group_ids, "Gruppen"))
+        with self._db() as db:
+            u = self._user(db, id)
+            known = {g["id"]: g for g in db.list_groups()}
+            if want - set(known):
+                raise ValueError("Unbekannte Gruppe")
+            have = {g["id"] for g in db.user_groups(u["id"])}
+            for gid in want - have:
+                db.add_to_group(u["id"], gid)
+                self._audit("added %s to group %s" % (u["handle"], known[gid]["name"]))
+            for gid in have - want:
+                db.remove_from_group(u["id"], gid)
+                self._audit("removed %s from group %s" % (u["handle"], known[gid]["name"]))
+        return {"message": "Gruppen gespeichert."}
+
+    def user_credits(self, id: int, delta_mb: Any) -> Dict[str, Any]:
+        n = _int(delta_mb, "Guthaben (MB)", -999999, 999999)
+        if not n:
+            raise ValueError("Guthaben: Wert ungleich 0 erwartet")
+        with self._db() as db:
+            u = self._user(db, id)
+            db.add_credits(u["id"], n * MB)
+        self._audit("changed credits of %s by %d MB" % (u["handle"], n))
+        return {"message": "Guthaben um %d MB geändert." % n}
+
+    def user_delete(self, id: int) -> Dict[str, Any]:
+        with self._db() as db:
+            u = self._user(db, id)
+            if u["level"] >= 200 and not u["locked"] and self._last_sysop(db, u["id"]):
+                raise ValueError("Das ist der letzte aktive Sysop und kann nicht gelöscht werden.")
+            db.anonymize_user(u["id"])
+        self._audit("deleted (anonymized) %s" % u["handle"])
+        return {"message": "Konto gelöscht (Beiträge bleiben anonym erhalten)." + KICK_HINT}
+
+    # -- Gruppen
+    def groups(self) -> Dict[str, Any]:
+        with self._db() as db:
+            groups = db.list_groups()
+            for g in groups:
+                g["member_ids"] = [m["id"] for m in db.group_members(g["id"])]
+                g["ratio_free"] = bool(g["ratio_free"])
+            users = [{"id": u["id"], "handle": u["handle"]} for u in db.list_users() if u["pw_hash"] != "!"]
+            return {"groups": groups, "users": users}
+
+    def group_save(self, id: Any = None, **f: Any) -> Dict[str, Any]:
+        name = _text(f.get("name", ""), "Name", 24, True)
+        if not GROUP_RE.match(name):
+            raise ValueError("Name: 2 bis 24 Zeichen aus Buchstaben, Ziffern und _ (so lässt er sich in Zugriffs-Ausdrücken nutzen)")
+        vals = {"description": _text(f.get("description", ""), "Beschreibung", 100),
+                "ratio_factor": _int(f.get("ratio_factor"), "Ratio-Faktor", 0, 100, none_ok=True),
+                "ratio_free": _bool(f.get("ratio_free", False), "Ratio befreit"),
+                "extra_minutes": _int(f.get("extra_minutes", 0), "Zusatzminuten", 0, 1440),
+                "extra_dl_mb": _int(f.get("extra_dl_mb", 0), "Zusatz-Download-MB", 0, 10_000_000)}
+        with self._db() as db:
+            other = db.group_by_name(name)
+            if id is None:
+                if other:
+                    raise ValueError("Diese Gruppe gibt es schon.")
+                gid = db.create_group(name, vals["description"])
+            else:
+                g = db.get_group(int(id))
+                if not g:
+                    raise ValueError("Gruppe nicht gefunden")
+                if other and other["id"] != g["id"]:
+                    raise ValueError("Diese Gruppe gibt es schon.")
+                gid = g["id"]
+            db.update_group(gid, name=name, **vals)
+        self._audit("%s group %s" % ("created" if id is None else "changed", name))
+        return {"id": gid, "message": "Gruppe gespeichert."}
+
+    def group_delete(self, id: int) -> Dict[str, Any]:
+        with self._db() as db:
+            g = db.get_group(int(id))
+            if not g:
+                raise ValueError("Gruppe nicht gefunden")
+            db.delete_group(g["id"])
+        self._audit("deleted group %s" % g["name"])
+        return {"message": "Gruppe gelöscht."}
+
+    def group_members(self, id: int, user_ids: List[int]) -> Dict[str, Any]:
+        want = set(_ids(user_ids, "Mitglieder"))
+        with self._db() as db:
+            g = db.get_group(int(id))
+            if not g:
+                raise ValueError("Gruppe nicht gefunden")
+            valid = {u["id"] for u in db.list_users() if u["pw_hash"] != "!"}
+            if want - valid:
+                raise ValueError("Unbekannter Benutzer")
+            have = {m["id"] for m in db.group_members(g["id"])}
+            for uid in want - have:
+                db.add_to_group(uid, g["id"])
+            for uid in have - want:
+                db.remove_from_group(uid, g["id"])
+        self._audit("set members of group %s (%d)" % (g["name"], len(want)))
+        return {"message": "Mitglieder gespeichert."}
+
+    # -- Bereiche
+    @staticmethod
+    def _kind(kind: Any) -> str:
+        if kind not in ("m", "f"):
+            raise ValueError("Art muss m (Nachrichten) oder f (Dateien) sein")
+        return kind
+
+    def areas(self, kind: str) -> Dict[str, Any]:
+        kind = self._kind(kind)
+        with self._db() as db:
+            rows = db.all_areas(kind)
+            for a in rows:
+                a["group_ids"] = [g["id"] for g in db.area_groups(kind, a["id"])]
+                if kind == "f":
+                    a["free_dl"] = bool(a["free_dl"])
+                    a["dir"] = str(Storage(self.base, db, self._config().file_roots, self._config().files_dir).area_dir(a))
+            folders = db.list_folders(kind)
+            for f in folders:
+                f["group_ids"] = [g["id"] for g in db.folder_groups(f["id"], kind)]
+            return {"areas": rows, "folders": folders, "groups": [{"id": g["id"], "name": g["name"]} for g in db.list_groups()]}
+
+    def area_save(self, kind: str, id: Any = None, **f: Any) -> Dict[str, Any]:
+        kind = self._kind(kind)
+        name = _text(f.get("name", ""), "Name", 30, True)
+        desc = _text(f.get("description", ""), "Beschreibung", 60)
+        if kind == "m":
+            levels = {"read_level": _int(f.get("read_level", 0), "Lesestufe", 0, 255),
+                      "write_level": _int(f.get("write_level", 10), "Schreibstufe", 0, 255)}
+            exprs = {"acs": f.get("acs", ""), "post_acs": f.get("post_acs", "")}
+            levels["max_messages"] = _int(f.get("max_messages", 0), "Höchstzahl Nachrichten", 0, 1_000_000)
+            levels["max_age_days"] = _int(f.get("max_age_days", 0), "Höchstalter in Tagen", 0, 36500)
+        else:
+            levels = {"read_level": _int(f.get("read_level", 0), "Sichtstufe", 0, 255),
+                      "download_level": _int(f.get("download_level", 10), "Download-Stufe", 0, 255),
+                      "upload_level": _int(f.get("upload_level", 10), "Upload-Stufe", 0, 255),
+                      "free_dl": _bool(f.get("free_dl", False), "Gratis-Downloads")}
+            exprs = {"acs": f.get("acs", ""), "download_acs": f.get("download_acs", ""), "upload_acs": f.get("upload_acs", "")}
+        for k, v in list(exprs.items()):
+            v = _text(v, "Zugriffs-Ausdruck " + k, 200)
+            err = acs.validate(v) if v else None
+            if err:
+                raise ValueError("Zugriffs-Ausdruck „%s“: %s (Position %d)" % (ACS_LABELS[k], err, err.pos + 1))
+            exprs[k] = v
+        group_ids = _ids(f.get("group_ids", []), "Gruppen")
+        with self._db() as db:
+            if group_ids and set(group_ids) - {g["id"] for g in db.list_groups()}:
+                raise ValueError("Unbekannte Gruppe")
+            folder_id = self._folder_ref(db, kind, f["folder_id"]) if "folder_id" in f else False
+            if kind == "f" and "path" in f:                                          # vor dem Anlegen prüfen
+                storage = Storage(self.base, db, self._config().file_roots, self._config().files_dir)
+                levels["path"] = storage.check_area_path(_text(f["path"], "Ordner", 400), None if id is None else _int(id, "Bereich", 1, 2**31))
+            if id is None:
+                tag = _text(f.get("tag", ""), "Kürzel", 16, True).lower()
+                if not TAG_RE.match(tag):
+                    raise ValueError("Kürzel: 2 bis 16 Zeichen aus a-z, 0-9 und _")
+                exists = db.area_tag_exists if kind == "m" else db.file_area_tag_exists
+                if exists(tag):
+                    raise ValueError("Dieses Kürzel gibt es schon.")
+                aid = db.create_area(tag, name, desc) if kind == "m" else db.create_file_area(tag, name, desc)
+            else:
+                aid = _int(id, "Bereich", 1, 2**31)
+                row = next((a for a in db.all_areas(kind) if a["id"] == aid), None)
+                if not row:
+                    raise ValueError("Bereich nicht gefunden")
+                tag = row["tag"]
+            db.update_area(kind, aid, name=name, description=desc, **levels, **exprs)
+            db.set_area_groups(kind, aid, group_ids)
+            if folder_id is not False:                                                   # nur wenn mitgeschickt
+                current = db.conn.execute("SELECT folder_id FROM %s WHERE id=?" % db._AREA[kind][0], (aid,)).fetchone()[0]
+                if id is None or current != folder_id:
+                    db.move_area(kind, aid, folder_id)
+        self._audit("%s %s area %s" % ("created" if id is None else "changed", "message" if kind == "m" else "file", tag))
+        return {"id": aid, "message": "Bereich gespeichert."}
+
+    @staticmethod
+    def _folder_ref(db: Database, kind: str, value: Any) -> Optional[int]:
+        """Ordner-Nummer prüfen; leer/None = oberste Ebene."""
+        if value in (None, "", 0):
+            return None
+        n = _int(value, "Ordner", 1, 2**31)
+        if not db.conn.execute("SELECT 1 FROM folders WHERE id=? AND kind=?", (n, kind)).fetchone():
+            raise ValueError("Ordner nicht gefunden")
+        return n
+
+    def folder_save(self, kind: str, id: Any = None, **f: Any) -> Dict[str, Any]:
+        kind = self._kind(kind)
+        name = _text(f.get("name", ""), "Name", 30, True)
+        desc = _text(f.get("description", ""), "Beschreibung", 60)
+        level = _int(f.get("read_level", 0), "Sichtstufe", 0, 255)
+        expr = _text(f.get("acs", ""), "Zugriffs-Ausdruck", 200)
+        err = acs.validate(expr) if expr else None
+        if err:
+            raise ValueError("Zugriffs-Ausdruck: %s (Position %d)" % (err, err.pos + 1))
+        group_ids = _ids(f.get("group_ids", []), "Gruppen")
+        with self._db() as db:
+            if group_ids and set(group_ids) - {g["id"] for g in db.list_groups()}:
+                raise ValueError("Unbekannte Gruppe")
+            parent = self._folder_ref(db, kind, f["parent_id"]) if "parent_id" in f else False
+            if id is None:
+                fid = db.create_folder(kind, parent or None, name, desc)
+            else:
+                fid = _int(id, "Ordner", 1, 2**31)
+                row = db.conn.execute("SELECT * FROM folders WHERE id=? AND kind=?", (fid, kind)).fetchone()
+                if not row:
+                    raise ValueError("Ordner nicht gefunden")
+                if parent is not False and parent != row["parent_id"]:
+                    db.move_folder(kind, fid, parent)
+            db.update_folder(fid, name=name, description=desc, read_level=level, acs=expr)
+            db.set_folder_groups(fid, kind, group_ids)
+        self._audit("%s %s folder %s" % ("created" if id is None else "changed", "message" if kind == "m" else "file", name))
+        return {"id": fid, "message": "Ordner gespeichert."}
+
+    def folder_delete(self, kind: str, id: int) -> Dict[str, Any]:
+        kind = self._kind(kind)
+        with self._db() as db:
+            fid = _int(id, "Ordner", 1, 2**31)
+            row = db.conn.execute("SELECT * FROM folders WHERE id=? AND kind=?", (fid, kind)).fetchone()
+            if not row:
+                raise ValueError("Ordner nicht gefunden")
+            if not db.delete_folder(kind, fid):
+                raise ValueError("Der Ordner ist nicht leer. Verschiebe oder lösche zuerst seine Bereiche und Unterordner.")
+        self._audit("deleted %s folder %s" % ("message" if kind == "m" else "file", row["name"]))
+        return {"message": "Ordner gelöscht."}
+
+    def reorder(self, kind: str, what: str, id: int, delta: int) -> Dict[str, Any]:
+        kind = self._kind(kind)
+        if what not in ("folder", "area"):
+            raise ValueError("what muss folder oder area sein")
+        step = _int(delta, "Richtung", -1, 1)
+        if not step:
+            raise ValueError("Richtung: -1 oder 1")
+        with self._db() as db:
+            moved = db.reorder(kind, what, _int(id, "Nummer", 1, 2**31), step)
+        if moved:
+            self._audit("moved %s %s %s %d" % ("message" if kind == "m" else "file", what, id, step))
+        return {"moved": moved}
+
+    # -- Umfragen
+    def polls(self) -> Dict[str, Any]:
+        with self._db() as db:
+            rows = db.list_polls(255, 0)
+            for p in rows:
+                p["options"] = db.poll_options(p["id"])
+                p["closed"] = bool(p["closed"])
+            return {"polls": rows, "max_open": extras.POLL_OPEN_MAX}
+
+    def poll_create(self, question: Any, options: Any, min_level: Any = 0) -> Dict[str, Any]:
+        question = _text(question, "Frage", extras.POLL_QUESTION_MAX, True)
+        if not isinstance(options, list):
+            raise ValueError("Antworten: Liste erwartet")
+        opts = [_text(o, "Antwort", extras.POLL_OPTION_MAX) for o in options if not (isinstance(o, str) and not o.strip())]
+        if not 2 <= len(opts) <= 10:
+            raise ValueError("Eine Umfrage braucht 2 bis 10 Antworten.")
+        level = _int(min_level, "Mindeststufe", 0, 255, none_ok=True) or 0
+        with self._db() as db:
+            if sum(1 for p in db.list_polls(255, 0) if not p["closed"]) >= extras.POLL_OPEN_MAX:
+                raise ValueError("Es gibt schon %d offene Umfragen. Schließe erst eine." % extras.POLL_OPEN_MAX)
+            pid = db.create_poll(question, opts, level)
+        self._audit("created poll #%d: %s" % (pid, question))
+        return {"id": pid, "message": "Umfrage angelegt."}
+
+    def poll_close(self, id: int, closed: Any) -> Dict[str, Any]:
+        closed = bool(_bool(closed, "Geschlossen"))
+        with self._db() as db:
+            if not db.get_poll(_int(id, "Umfrage", 1, 2**31)):
+                raise ValueError("Umfrage nicht gefunden")
+            db.set_poll_closed(id, closed)
+        self._audit("%s poll #%d" % ("closed" if closed else "reopened", id))
+        return {"message": "Umfrage geschlossen." if closed else "Umfrage wieder geöffnet."}
+
+    def poll_delete(self, id: int) -> Dict[str, Any]:
+        with self._db() as db:
+            p = db.get_poll(_int(id, "Umfrage", 1, 2**31))
+            if not p:
+                raise ValueError("Umfrage nicht gefunden")
+            db.delete_poll(p["id"])
+        self._audit("deleted poll #%d: %s" % (p["id"], p["question"]))
+        return {"message": "Umfrage samt Stimmen gelöscht."}
+
+    # -- BBS-Liste
+    def bbslist(self, status: str = "ok") -> Dict[str, Any]:
+        if status not in ("ok", "pending"):
+            raise ValueError("Unbekannter Status")
+        with self._db() as db:
+            return {"entries": db.list_bbs(status), "counts": {"ok": db.count_bbs("ok"), "pending": db.count_bbs("pending")}}
+
+    def bbs_save(self, id: Any = None, **f: Any) -> Dict[str, Any]:
+        host = _text(f.get("host", ""), "Adresse", 253, True).lower()
+        if not extras.valid_host(host):
+            raise ValueError("Adresse: kein gültiger Hostname und keine gültige IP-Adresse")
+        vals = {"name": _text(f.get("name", ""), "Name", 40, True), "host": host,
+                "port": _int(f.get("port", 23), "Port", 1, 65535, none_ok=True) or 23,
+                "sysop": _text(f.get("sysop", ""), "Sysop", 30), "software": _text(f.get("software", ""), "Software", 30),
+                "description": _text(f.get("description", ""), "Beschreibung", 70)}
+        with self._db() as db:
+            if id is None:
+                if db.count_bbs() >= extras.BBS_MAX:
+                    raise ValueError("Die Liste ist voll (%d Einträge)." % extras.BBS_MAX)
+                new = db.add_bbs(vals["name"], host, vals["port"], vals["sysop"], vals["software"], vals["description"], None, "ok")
+                if new is None:
+                    raise ValueError("Diese Adresse steht schon in der Liste.")
+            else:
+                if not db.get_bbs(_int(id, "Eintrag", 1, 2**31)):
+                    raise ValueError("Eintrag nicht gefunden")
+                if not db.update_bbs(id, **vals):
+                    raise ValueError("Diese Adresse steht schon in der Liste.")
+        self._audit("%s BBS %s:%d" % ("added" if id is None else "changed", host, vals["port"]))
+        return {"id": new if id is None else id, "message": "Eintrag gespeichert."}
+
+    def bbs_status(self, id: int, status: str) -> Dict[str, Any]:
+        if status not in ("ok", "pending"):
+            raise ValueError("Unbekannter Status")
+        with self._db() as db:
+            b = db.get_bbs(_int(id, "Eintrag", 1, 2**31))
+            if not b:
+                raise ValueError("Eintrag nicht gefunden")
+            db.set_bbs_status(b["id"], status)
+        self._audit("%s BBS %s:%d" % ("approved" if status == "ok" else "unapproved", b["host"], b["port"]))
+        return {"message": "Freigegeben." if status == "ok" else "Zurück auf „wartend“ gesetzt."}
+
+    def bbs_delete(self, id: int) -> Dict[str, Any]:
+        with self._db() as db:
+            b = db.get_bbs(_int(id, "Eintrag", 1, 2**31))
+            if not b:
+                raise ValueError("Eintrag nicht gefunden")
+            db.delete_bbs(b["id"])
+        self._audit("deleted BBS %s:%d" % (b["host"], b["port"]))
+        return {"message": "Eintrag gelöscht."}
+
+    def mass_upload(self, dry_run: Any = True) -> Dict[str, Any]:
+        dry = _bool(dry_run, "Probelauf")
+        cfg = self._config()
+        with self._db() as db:
+            sysop = next((u for u in db.list_users() if u["level"] >= 200 and u["pw_hash"] != "!"), None)
+            if sysop is None:
+                raise ValueError("Kein Sysop-Konto gefunden.")
+            report = filetools.mass_upload(db, Storage(self.base, db, cfg.file_roots, cfg.files_dir), cfg, sysop["id"], dry_run=dry)
+        ok = sum(1 for r in report if r["status"] == "ok")
+        changed = sum(1 for r in report if r["status"] == "update")
+        if not dry:
+            self._audit("mass upload: %d added, %d updated, %d skipped" % (ok, changed, len(report) - ok - changed))
+        return {"report": report, "ok": ok, "updated": changed,
+                "message": "Probelauf fertig." if dry else "%d Datei(en) eingetragen, %d Beschreibung(en) geändert." % (ok, changed)}
+
+    def area_delete(self, kind: str, id: int) -> Dict[str, Any]:
+        kind = self._kind(kind)
+        with self._db() as db:
+            aid = _int(id, "Bereich", 1, 2**31)
+            row = next((a for a in db.all_areas(kind) if a["id"] == aid), None)
+            if not row:
+                raise ValueError("Bereich nicht gefunden")
+            if not db.delete_area(kind, aid):
+                raise ValueError("Der Bereich ist nicht leer. Nur leere Bereiche lassen sich löschen.")
+        self._audit("deleted %s area %s" % ("message" if kind == "m" else "file", row["tag"]))
+        return {"message": "Bereich gelöscht."}

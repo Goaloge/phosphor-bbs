@@ -1,0 +1,55 @@
+# Themes, screens and own menus
+
+## Customising themes
+
+Your files in `instance/themes/<name>/` override the built-in theme; change only what you need.
+
+| File | Purpose |
+|---|---|
+| `menus.json` | menus, hotkeys, actions, minimum level |
+| `lang/de.json`, `lang/en.json` | all texts (edit in the panel under "Texte") |
+| `screens/<name>.<language>.ans` | screens (welcome, goodbye, news, menu_<id>) |
+
+**Own info pages:** the action `show:<name>` displays `screens/<name>.<language>.ans` (or `<name>.ans`) and waits for a key; `,nopause` skips the wait. The main menu already uses it for `R` = rules (`rules.de.ans`, `rules.en.ans`). Add `about`, `faq` or the story of your board the same way, one line in `menus.json` is enough. Names may contain letters, digits, `_` and `-`. `level` and `acs` work as on any item. A missing file gives the caller a message, not an error.
+
+## Screen files
+
+Name: `name[.language][.w<width>][.v<nr>].ans`
+- **Language:** `welcome.de.ans` wins over `welcome.ans`; language beats width.
+- **Random variants:** `welcome.v1.ans`, `welcome.v2.ans` …: one is picked at random, the file without `.v` included.
+- **Width:** `welcome.w132.ans` is used from 132 columns. The largest fitting width wins, else the file without width. Combine as `welcome.de.w132.v2.ans`. The width comes from the terminal, else 80; users can override it (`G`).
+- **Event screens:** `prelogin` (before login, no pause), `login1` to `login9` (after login in order, each with "press a key"), `sl<level>` (the highest up to the caller's level) and `birthday` (first call on the birthday; 29 February is celebrated on 28 February in other years). Plus `banner`, `welcome`, `news`, `goodbye`, `closed`, `menu_<id>` and anything used with `show:`.
+
+## More menu features (`menus.json`)
+
+- **Several actions:** `"action": "show:rules,nopause;goto:mail"` or `"actions": ["show:rules", "goto:mail"]`, up to 10. A `back`/`return` ends the chain and the menu.
+- **On entry:** `"on_enter": "show:news"` runs once on each entry, not on redraw. With `;back` at the end the menu is left at once.
+- **Gosub/return:** `gosub:<menu>` like `goto`, `return` like `back`; at most 16 levels, safe even with circles.
+- **Start menu:** `start_menu` (default `main`), overridable per user; a missing menu falls back to `main`.
+- **Check:** `python3 -m phosphor menucheck --dir instance` finds unknown actions, missing menus and texts, duplicate keys and empty menus; exit code 1 on problems.
+
+## Own menus and ANSI pictures
+
+- **In the browser:** tab "Menüs". Create a menu with an id (`a–z`, `0–9`, `_`), titles in both languages and items (key, text per language, actions, level, expression). Built-in menus can be changed and reset. Saved in the instance's `themes/<theme>/menus.json` and `lang/*.json`, the old file stays as `.bak`. No restart needed. `menucheck` runs before saving; new problems block it. A menu still referenced by `goto:` cannot be deleted.
+- **ANSI file per menu:** `"screen": "mypic"` uses `screens/mypic.<language>.ans` as the **whole screen**. Items with `"x"` and `"y"` (from 1) are painted there, the selected one as a bar (`"hl"`, default `|17|15`; `"fg"`, `"width"`). Arrow keys jump to the next item in that direction. `"prompt_y"` sets the cursor row. UTF-8 or CP437, SAUCE ignored. Without ANSI or with "hotkeys only" the normal list appears.
+- Normally the picture contains the item texts and the BBS paints only the selected one. With **`"art_labels": true`** the picture stays empty there and the BBS writes all visible items itself with `[K]` in front (`"keyfg"`), so languages and hidden items fit automatically.
+- **Files:** upload (bytes unchanged, at most 64 KB) or create text files; names like `pic.de.w132.ans`. Symlinks are never read or overwritten.
+
+Colour codes and placeholders are listed in the reference "configuration files and codes". Files are UTF-8 and are sent as UTF-8, CP437 or ASCII depending on the terminal.
+
+## Menu timers
+
+A menu can act on its own when nobody presses a key for a while. On the menu in `menus.json`:
+
+```json
+"main": {"title": "menu.main.title",
+         "timer": {"seconds": 60, "action": "show:tip,nopause"},
+         "items": [ ... ]}
+```
+
+- `seconds`: 5 to 3600. `action`: any command of the menu command reference, several with `;`.
+- The timer runs **once** per idle period and counts again after the next key.
+- The idle limit (`idle_timeout`) still applies; a longer timer never fires.
+- Timers do not run in "key + Enter" mode.
+- `back` leaves the menu, `logout` hangs up.
+- The panel's menu editor does not show the timer but keeps it when saving. `menucheck` checks it.

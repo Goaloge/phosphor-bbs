@@ -1,0 +1,994 @@
+"""Lokale Steuer-Oberfläche: BBS starten/stoppen, Konfiguration bearbeiten, Sicherung, Einrichtung.
+
+`python3 -m phosphor gui` startet einen kleinen Webserver **nur auf 127.0.0.1** und öffnet den Browser. Ohne
+Zusatzpakete, läuft überall dort, wo auch die BBS läuft. Die BBS selbst läuft als eigener Prozess und überlebt
+das Schließen der Oberfläche (die Oberfläche findet sie über `data/gui.pid` wieder).
+
+Sicherheit: Die Adresse enthält ein zufälliges Token; jeder Zugriff braucht es. Host- und Origin-Header werden
+geprüft (Schutz vor DNS-Rebinding und fremden Webseiten), Änderungen nur per JSON-POST. Passwörter gehen nie
+in die Kommandozeile, sondern in Umgebungsvariablen des Unterprozesses.
+"""
+from __future__ import annotations
+
+import json
+import os
+import re
+import secrets
+import signal
+import socket
+import sqlite3
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+import webbrowser
+from dataclasses import asdict
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from typing import Any, Dict, List, Optional, Tuple
+from urllib.parse import parse_qs, urlparse
+
+from . import __version__, localtickets
+from .config import Config
+from .db import Database
+from .gui_admin import Data
+
+STATIC = Path(__file__).parent / "gui_static"
+THEMES = Path(__file__).parent / "themes"
+MAX_BODY = 256 * 1024
+
+# --- Beschreibung der Einstellungen ------------------------------------------------------------------------
+# (Schlüssel, Art, Bezeichnung, Hilfe, Minimum, Maximum)
+# Arten: str, int, bool, port, time, lang, langs, list, secret
+GROUPS: List[Tuple[str, List[Tuple[str, str, str, str, int, int]]]] = [
+    ("Grundlagen", [
+        ("bbs_name", "str", "Name der BBS", "Erscheint im Willkommensbildschirm und in Nachrichten.", 1, 60),
+        ("sysop_name", "str", "Name des Sysops", "Handle des Verwalters. Ein bestehendes Konto wird dadurch nicht umbenannt.", 1, 30),
+        ("host", "str", "Lauschadresse", "0.0.0.0 = von überall erreichbar, 127.0.0.1 = nur dieser Rechner.", 1, 100),
+        ("port", "port", "Telnet-Port", "Standard 2323. Ports unter 1024 brauchen unter Linux/macOS Admin-Rechte.", 1, 65535),
+        ("max_nodes", "int", "Gleichzeitige Anrufer", "Höchstzahl der Nodes.", 1, 999),
+        ("max_per_ip", "int", "Verbindungen pro Adresse", "Begrenzt Mehrfachanrufe von derselben IP.", 1, 99),
+        ("theme", "str", "Theme", "Ordnername unter themes/ (Standard: default).", 1, 40),
+        ("themes", "list", "Wählbare Themes", "Namen durch Komma getrennt. Anrufer wechseln im Profil; das Theme oben ist immer dabei.", 0, 0),
+        ("ask_theme", "bool", "Beim Verbinden nach dem Theme fragen", "", 0, 0),
+        ("detect_terminal", "bool", "Terminal selbst erkennen", "Fragt nur noch nach dem Zeichensatz, wenn das Terminal nicht antwortet.", 0, 0),
+        ("page_hours", "str", "Sysop-Ruf nur zu diesen Zeiten", "HH:MM-HH:MM, z. B. 18:00-23:00. Leer = immer.", 0, 11),
+    ]),
+    ("Sprache", [
+        ("default_lang", "lang", "Standardsprache", "Vorgabe in der Sprachwahl.", 0, 0),
+        ("languages", "langs", "Angebotene Sprachen", "Mindestens eine.", 0, 0),
+    ]),
+    ("Benutzer & Anmeldung", [
+        ("allow_new_users", "bool", "Neue Benutzer zulassen", "Wenn aus, kann sich niemand selbst registrieren.", 0, 0),
+        ("new_user_level", "int", "Startstufe neuer Benutzer", "0 bis 255. Sysop-Rechte ab 200.", 0, 255),
+        ("start_menu", "str", "Start-Menü", "Menü nach der Anmeldung (Name aus menus.json, Standard „main“). Pro Benutzer überschreibbar.", 1, 30),
+        ("min_password", "int", "Mindestlänge Passwort", "", 1, 64),
+        ("pw_require_upper", "bool", "Passwort: Groß- und Kleinbuchstaben", "Gilt bei Registrierung und Passwortwechsel.", 0, 0),
+        ("pw_require_digit", "bool", "Passwort: mindestens eine Ziffer", "", 0, 0),
+        ("pw_require_symbol", "bool", "Passwort: mindestens ein Sonderzeichen", "", 0, 0),
+        ("pw_max_age_days", "int", "Passwort läuft ab nach (Tagen)", "0 = nie. Danach wird beim Anmelden ein neues verlangt. Vom Sysop zurückgesetzte Passwörter gelten dann als abgelaufen.", 0, 3650),
+        ("system_password", "secret", "Systempasswort", "Wird vor jeder Anmeldung verlangt (nicht bei SSH). Leer = keins. Steht im Klartext in bbs.json.", 0, 64),
+        ("reg_question1", "str", "Eigene Frage 1 bei der Registrierung", "Leer = aus. Mit * davor ist eine Antwort Pflicht. Antworten stehen beim Benutzer und in der Meldung an den Sysop.", 0, 70),
+        ("reg_question2", "str", "Eigene Frage 2 bei der Registrierung", "Leer = aus. Mit * davor ist eine Antwort Pflicht. Antworten stehen beim Benutzer und in der Meldung an den Sysop.", 0, 70),
+        ("reg_question3", "str", "Eigene Frage 3 bei der Registrierung", "Leer = aus. Mit * davor ist eine Antwort Pflicht. Antworten stehen beim Benutzer und in der Meldung an den Sysop.", 0, 70),
+        ("newuser_password", "secret", "Passwort für neue Benutzer", "Wird nur für die Registrierung verlangt. Leer = keins. Steht im Klartext in bbs.json.", 0, 64),
+        ("matrix_login", "bool", "Menü vor der Anmeldung", "Anmelden, Neuer Benutzer oder Ende statt direkter Namenseingabe.", 0, 0),
+        ("reg_fields", "list", "Fragen bei der Registrierung", "Aus: real_name, email, location, address, phone, birthdate, gender, durch Komma getrennt. Gelten auch beim Bearbeiten des Profils.", 0, 0),
+        ("reg_required", "list", "Davon Pflichtfelder", "Dieselben Namen. Pflichtfelder müssen bei der Registrierung beantwortet werden.", 0, 0),
+        ("mouse", "bool", "Maus in Menüs", "Menüpunkte sind anklickbar, wenn das Terminal die Maus meldet. Beim Markieren von Text dann die Umschalttaste halten.", 0, 0),
+        ("dnsbl", "str", "DNS-Sperrlisten", "Zonen, durch Komma getrennt. Gelistete IPv4-Adressen werden bei Telnet, TLS und SSH abgewiesen. Leer = aus.", 0, 0),
+        ("ftp_anonymous", "bool", "Anonymes FTP", "Anmeldung als anonymous: nur herunterladen, nur Dateibereiche mit Ladestufe 0.", 0, 0),
+        ("password_reset", "bool", "Passwort per E-Mail zurücksetzen", "Wer bei der Passwortfrage „?“ eingibt, bekommt einen Code an die bestätigte Adresse und setzt ein neues Passwort. Braucht die E-Mail-Bestätigung.", 0, 0),
+        ("email_verify", "bool", "E-Mail-Bestätigung", "Neue Benutzer bekommen einen Code per Mail und erhalten erst nach der Eingabe die volle Stufe. Braucht relay_host und relay_from (Mail-Versand).", 0, 0),
+        ("verify_level", "int", "Stufe bis zur Bestätigung", "Gilt, bis der Code eingegeben ist. Höchstens so hoch wie die Stufe für neue Benutzer, sonst gilt diese.", 0, 254),
+        ("verify_minutes", "int", "Code gültig (Minuten)", "", 1, 1440),
+        ("verify_daily", "int", "Neue Codes pro Konto und Tag", "", 1, 50),
+        ("min_age", "int", "Mindestalter", "0 = kein Mindestalter. Sonst wird das Geburtsdatum verlangt.", 0, 120),
+        ("notify_sysop_new_user", "bool", "Sysops bei Registrierung benachrichtigen", "Sie bekommen eine Post mit Name, E-Mail, Ort und Herkunft.", 0, 0),
+        ("welcome_mail", "bool", "Willkommens-Post an neue Benutzer", "", 0, 0),
+        ("max_logins_per_user", "int", "Gleichzeitige Anmeldungen je Konto", "0 = unbegrenzt, 1 = nur eine. Sysops sind ausgenommen.", 0, 20),
+        ("login_attempts", "int", "Anmeldeversuche pro Anruf", "", 1, 20),
+        ("idle_timeout", "int", "Leerlauf bis Auflegen (Sekunden)", "", 30, 86400),
+        ("ban_after_fails", "int", "Fehlversuche bis IP-Sperre", "Innerhalb von 10 Minuten.", 1, 1000),
+        ("ban_minutes", "int", "Dauer der IP-Sperre (Minuten)", "", 1, 100000),
+    ]),
+    ("Limits & Ratios", [
+        ("daily_minutes", "int", "Minuten pro Tag", "0 = unbegrenzt. Sysops sind ausgenommen.", 0, 1440),
+        ("daily_download_mb", "int", "Download-MB pro Tag", "0 = unbegrenzt.", 0, 10000000),
+        ("daily_messages", "int", "Nachrichten pro Tag", "0 = unbegrenzt.", 0, 100000),
+        ("timebank_max_minutes", "int", "Time Bank: größtes Guthaben (Minuten)", "Benutzer zahlen ungenutzte Tagesminuten ein und heben sie später ab. 0 = Time Bank aus.", 0, 10000),
+        ("bbslist_level", "int", "BBS-Liste: Mindeststufe zum Vorschlagen", "Ab dieser Stufe dürfen Benutzer BBSen eintragen. 255 = nur Sysops.", 0, 255),
+        ("bbslist_approval", "bool", "BBS-Liste: Vorschläge freigeben", "Neue Einträge von Benutzern erscheinen erst, wenn ein Sysop sie freigibt.", 0, 0),
+        ("fse_enabled", "bool", "Vollbild-Editor", "Nachrichten und Post mit ANSI im Vollbild schreiben, mit Zitatfenster. Aus: immer der Zeileneditor.", 0, 0),
+        ("signature_lines", "int", "Auto-Signatur: Zeilen", "Benutzer können eine Signatur mit so vielen Zeilen an Nachrichten und Post hängen. 0 = aus.", 0, 10),
+        ("ratio_enabled", "bool", "Ratios einschalten", "Downloads kosten Guthaben, das man mit Uploads verdient.", 0, 0),
+        ("ratio_factor", "int", "Ratio-Faktor", "2 = 2 Byte Download je 1 Byte Upload.", 1, 100),
+        ("ratio_start_mb", "int", "Startguthaben (MB)", "", 0, 10000000),
+    ]),
+    ("Dateien", [
+        ("file_max_mb", "int", "Größte Upload-Datei (MB)", "", 1, 100000),
+        ("upload_approval", "bool", "Uploads erst nach Freigabe", "Uploads normaler Benutzer sieht erst der Sysop.", 0, 0),
+        ("files_dir", "str", "Zentraler Dateiordner", "Je Dateibereich ein Unterordner darin. Leer = data/files/areas. Beispiele: /Volumes/Platte/BBS, /srv/bbs/files, D:\\BBS\\Files. Vorhandene Dateien werden nicht verschoben.", 0, 400),
+        ("file_roots", "paths", "Weitere erlaubte Ordner", "Durch Komma getrennt. Dateibereiche dürfen nur unterhalb von data/files oder eines dieser Ordner liegen, z. B. /Volumes/BBS-Platte.", 0, 0),
+        ("desc_sources", "list", "Quellen für Dateibeschreibungen", "Reihenfolge, der erste Treffer gewinnt: desc, file_id, desc_sdi, descript_ion, index, comment.", 0, 0),
+        ("index_files", "globs", "Indexdateien je Ordner", "Dateinamen, durch Komma getrennt, z. B. files.bbs, 00index.txt.", 0, 0),
+        ("index_format", "str", "Format der Indexdatei", "auto, inline, pcboard, gtpower oder custom.", 0, 10),
+        ("index_desc_first", "int", "custom: Spalte der Beschreibung", "-1 = keine in der ersten Zeile, 0 = direkt nach dem Namen.", -1, 200),
+        ("index_desc_char", "str", "custom: Zeichen der Folgezeilen", "z. B. |. Leer = eingerückte Zeilen.", 0, 1),
+        ("index_wrap", "int", "Lange Zeilen umbrechen bei", "Zeichen.", 20, 60),
+        ("index_update", "bool", "Vorhandene Beschreibungen aus der Liste aktualisieren", "Gilt beim Einlesen.", 0, 0),
+        ("index_delete", "bool", "Eingelesene Liste wegräumen", "Nach data/backups, erst wenn alle Dateien eingetragen sind.", 0, 0),
+        ("import_uploader", "str", "Uploader beim Einlesen", "Name eines Benutzers. Leer = der Sysop.", 0, 30),
+        ("import_no_desc", "str", "Text ohne Beschreibung", "Wird eingetragen, wenn nichts gefunden wird. Leer = keine Beschreibung.", 0, 60),
+        ("import_ignore", "globs", "Beim Einlesen ignorieren", "Dateinamen oder Muster mit * und ?, durch Komma getrennt.", 0, 0),
+        ("archivers", "lines", "Externe Entpacker", "Je Zeile: endungen | anzeigen | entpacken | eine Datei holen, mit {archive}, {dir}, {member}. ZIP und TAR gehen ohne Programm. Diese Befehle werden auf diesem Rechner ausgeführt.", 0, 0),
+        ("extract_max_mb", "int", "Entpacken: höchstens MB", "", 1, 100000),
+        ("extract_max_files", "int", "Entpacken: höchstens Dateien", "", 1, 100000),
+        ("extract_max_ratio", "int", "Entpacken: höchstes Größenverhältnis", "Entpackt geteilt durch gepackt; schützt vor Zip-Bomben.", 2, 10000),
+        ("scan_command", "str", "Virenscanner-Befehl", "Optional, z. B. clamscan --no-summary {file}. Leer = aus. Schlägt er fehl, wird die Datei abgelehnt.", 0, 300),
+        ("sz_path", "str", "Pfad zu sz (Zmodem senden)", "Leer = automatisch im PATH suchen.", 0, 300),
+        ("rz_path", "str", "Pfad zu rz (Zmodem empfangen)", "Leer = automatisch im PATH suchen.", 0, 300),
+    ]),
+    ("Sicherung & Wartung", [
+        ("backup_time", "time", "Tägliche Sicherung um", "HH:MM, leer = aus.", 0, 0),
+        ("cleanup_time", "time", "Tägliche Wartung um", "HH:MM, leer = aus.", 0, 0),
+        ("backup_keep", "int", "Sicherungen behalten", "", 1, 1000),
+        ("backup_files", "bool", "Dateibereiche mitsichern", "Macht die Sicherung größer.", 0, 0),
+        ("keep_calls_days", "int", "Anrufprotokoll behalten (Tage)", "", 1, 36500),
+        ("massupload_time", "time", "Mass-Upload täglich um", "Neue Dateien aus den Bereichsordnern eintragen. HH:MM, leer = aus.", 0, 0),
+        ("purge_time", "time", "Tägliche Bereinigung um", "Alte Nachrichten, inaktive und abgelaufene Konten. HH:MM, leer = aus.", 0, 0),
+        ("msg_max_messages", "int", "Nachrichten pro Bereich (Standard)", "0 = unbegrenzt. Jeder Bereich kann einen eigenen Wert haben.", 0, 1000000),
+        ("msg_max_age_days", "int", "Höchstalter von Nachrichten in Tagen (Standard)", "0 = unbegrenzt. Noch nicht an FidoNet gesendete Nachrichten bleiben immer.", 0, 36500),
+        ("purge_inactive_days", "int", "Konten ohne Anruf löschen nach (Tagen)", "0 = nie. Stufe 200+ und Systemkonten nie.", 0, 36500),
+        ("purge_inactive_below_level", "int", "…nur Konten unter Stufe", "Zum Beispiel 100: höhere Stufen bleiben verschont.", 1, 255),
+        ("new_user_expire_days", "int", "Neue Konten laufen ab nach (Tagen)", "0 = nie. Probezeit: danach gilt die Stufe unten.", 0, 36500),
+        ("new_user_expire_to", "int", "Stufe nach Ablauf", "", 0, 199),
+    ]),
+    ("Zugänge", [
+        ("tls_port", "port", "Telnet über TLS", "0 = aus. Braucht Zertifikat (Reiter Werkzeuge).", 0, 65535),
+        ("tls_cert", "str", "TLS-Zertifikat", "Pfad relativ zur Instanz oder absolut.", 1, 300),
+        ("tls_key", "str", "TLS-Schlüssel", "", 1, 300),
+        ("ssh_port", "port", "SSH", "0 = aus. Braucht das Python-Paket asyncssh.", 0, 65535),
+        ("web_port", "port", "Web-Terminal und Dashboard", "0 = aus.", 0, 65535),
+        ("local_login", "bool", "Lokaler Login", "Erlaubt den Befehl „local“ und den Knopf „Lokal anrufen“: Anmeldung ohne Passwort, aber nur von diesem Rechner und mit einem einmaligen Ticket.", 0, 0),
+        ("web_host", "str", "Web-Adresse", "127.0.0.1 = nur lokal. Für Zugriff von außen nur hinter einem Reverse-Proxy mit TLS.", 1, 100),
+        ("web_tls", "bool", "Web über HTTPS", "Nutzt tls_cert und tls_key.", 0, 0),
+        ("web_terminal", "bool", "Web-Terminal erlauben", "", 0, 0),
+        ("web_admin", "bool", "Web-Dashboard erlauben", "", 0, 0),
+        ("nntp_port", "port", "NNTP für Newsreader", "0 = aus.", 0, 65535),
+        ("nntp_host", "str", "NNTP-Adresse", "", 1, 100),
+        ("nntp_tls", "bool", "NNTP über TLS", "Anmeldung nur über TLS oder lokal.", 0, 0),
+        ("nntp_anonymous", "bool", "NNTP ohne Anmeldung lesen", "Öffentliche Bereiche.", 0, 0),
+        ("smtp_port", "port", "SMTP-Empfang", "0 = aus. Mails an handle@Domain landen in der privaten Post.", 0, 65535),
+        ("smtp_host", "str", "SMTP-Adresse", "", 1, 100),
+        ("smtp_max_kb", "int", "Größte Mail (KB)", "", 1, 100000),
+        ("pop3_port", "port", "POP3 für Mailprogramme", "0 = aus. Private Post abholen; Anmeldung nur über TLS oder lokal.", 0, 65535),
+        ("pop3_host", "str", "POP3-Adresse", "", 1, 100),
+        ("pop3_tls", "bool", "POP3 über TLS", "Braucht das Zertifikat.", 0, 0),
+        ("ftp_port", "port", "FTP für Dateien und QWK", "0 = aus. Anmeldung nur über TLS oder lokal.", 0, 65535),
+        ("ftp_host", "str", "FTP-Adresse", "", 1, 100),
+        ("ftp_tls", "bool", "FTP über TLS (implizit)", "Braucht das Zertifikat.", 0, 0),
+        ("ftp_pasv_min", "int", "FTP-Datenports von", "Für die Firewall; 0 = beliebig.", 0, 65535),
+        ("ftp_pasv_max", "int", "FTP-Datenports bis", "", 0, 65535),
+        ("qwk_net_accounts", "list", "QWK-Netz: Konten anderer BBSen", "Ihre Nachrichten behalten den Absender als Name@Konto.", 0, 0),
+    ]),
+    ("E-Mail", [
+        ("gateway_domain", "str", "Gateway-Domain", "Für Adressen handle@Domain und Message-IDs.", 1, 200),
+        ("relay_host", "str", "SMTP-Relay für Versand", "Leer = Versand aus.", 0, 200),
+        ("relay_port", "port", "Relay-Port", "", 1, 65535),
+        ("relay_user", "str", "Relay-Benutzer", "", 0, 200),
+        ("relay_password", "secret", "Relay-Passwort", "Steht im Klartext in bbs.json.", 0, 200),
+        ("relay_from", "str", "Absenderadresse", "z. B. bbs@example.org", 0, 200),
+        ("relay_starttls", "bool", "STARTTLS nutzen", "", 0, 0),
+        ("email_level", "int", "Mindeststufe zum Senden", "", 0, 255),
+        ("email_daily", "int", "Mails pro Benutzer und Tag", "", 0, 1000),
+    ]),
+    ("Sonstiges", [
+        ("qwk_id", "str", "QWK-BBS-ID", "Bis zu 8 Zeichen A–Z/0–9, leer = aus dem Namen.", 0, 8),
+        ("qwk_max_messages", "int", "QWK: Nachrichten pro Paket", "", 1, 100000),
+        ("spy_enabled", "bool", "Sysops dürfen zusehen", "Wird im Audit-Log festgehalten. Auf öffentlichen Boxen in die Nutzungsbedingungen schreiben.", 0, 0),
+        ("spy_takeover", "bool", "…und für den Anrufer tippen", "Der Anrufer wird dabei informiert.", 0, 0),
+        ("plugins_enabled", "list", "Aktive Plugins", "Namen durch Komma getrennt, z. B. hello, quote. Plugins laufen mit allen Rechten der BBS.", 0, 0),
+    ]),
+]
+FIELDS = {f[0]: f for _, fs in GROUPS for f in fs}
+PORT_KEYS = ["port", "tls_port", "ssh_port", "web_port", "nntp_port", "smtp_port", "pop3_port", "ftp_port"]
+TIME_RE = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
+
+DOORS_DEFAULT = "[]\n"
+IP_DEFAULT_BLACK = "# Gesperrte Adressen und Netze, je Zeile eine, z. B.:\n# 203.0.113.7\n# 198.51.100.0/24\n"
+TAGLINE_DEFAULT = "# Taglines: ein Spruch pro Zeile, höchstens 70 Zeichen.\n"
+EVENTS_DEFAULT = "[]\n"
+BAN_DEFAULT_NAMES = "# Gesperrte Benutzernamen als Muster (* und ?), ein Muster pro Zeile, z. B.:\n# sysop*\n# *admin*\n"
+BAN_DEFAULT_EMAILS = "# Gesperrte E-Mail-Adressen als Muster, ein Muster pro Zeile, z. B.:\n# *@mailinator.com\n"
+IP_DEFAULT_WHITE = "# Immer erlaubte Adressen und Netze (nie gesperrt, keine Grenze pro IP), z. B.:\n# 192.168.1.0/24\n"
+FTN_DEFAULT = json.dumps({"enabled": False, "address": "2:240/9999", "origin": "Meine Box", "binkp_port": 24554,
+                          "links": [], "areas": {}}, indent=2, ensure_ascii=False) + "\n"
+
+
+class ValidationError(Exception):
+    def __init__(self, errors: Dict[str, str]):
+        super().__init__("; ".join(errors.values()))
+        self.errors = errors
+
+
+def available_languages() -> List[str]:
+    langs = sorted(p.stem for p in (THEMES / "default" / "lang").glob("*.json"))
+    return langs or ["en", "de"]
+
+
+def validate_config(values: Dict[str, Any], base: Config) -> Config:
+    """Prüft und wandelt Eingaben; liefert eine neue Config oder wirft ValidationError."""
+    errors: Dict[str, str] = {}
+    data = asdict(base)
+    langs_ok = available_languages()
+    for key, kind, label, _help, lo, hi in (f for _, fs in GROUPS for f in fs):
+        if key not in values:
+            continue
+        v = values[key]
+        try:
+            if kind in ("bool",):
+                if not isinstance(v, bool):
+                    raise ValueError("Ja oder Nein erwartet")
+            elif kind in ("int", "port"):
+                if isinstance(v, bool) or (isinstance(v, str) and not v.strip().lstrip("-").isdigit()) \
+                        or not isinstance(v, (int, str)):
+                    raise ValueError("Ganze Zahl erwartet")
+                v = int(v)
+                if not lo <= v <= hi:
+                    raise ValueError("Wert zwischen %d und %d erwartet" % (lo, hi))
+            elif kind in ("str", "secret"):
+                if not isinstance(v, str):
+                    raise ValueError("Text erwartet")
+                v = v.strip() if kind == "str" else v
+                if any(ord(c) < 32 for c in v):
+                    raise ValueError("Steuerzeichen sind nicht erlaubt")
+                if not lo <= len(v) <= hi:
+                    raise ValueError("Länge zwischen %d und %d erwartet" % (lo, hi) if lo else "Höchstens %d Zeichen" % hi)
+                if key == "qwk_id" and not re.fullmatch(r"[A-Z0-9]{0,8}", v):
+                    raise ValueError("Nur A–Z und 0–9, bis zu 8 Zeichen")
+                if key == "page_hours" and v and not re.fullmatch(r"([01]?\d|2[0-3]):[0-5]\d-([01]?\d|2[0-3]):[0-5]\d", v):
+                    raise ValueError("Format HH:MM-HH:MM oder leer")
+                if key == "theme" and not re.fullmatch(r"[A-Za-z0-9_.-]+", v):
+                    raise ValueError("Nur Buchstaben, Ziffern, _ . -")
+                if key == "relay_from" and v and not re.fullmatch(r"[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+", v):
+                    raise ValueError("Keine gültige E-Mail-Adresse")
+            elif kind == "time":
+                if not isinstance(v, str) or (v.strip() and not TIME_RE.match(v.strip())):
+                    raise ValueError("Format HH:MM (z. B. 03:30) oder leer")
+                v = v.strip()
+            elif kind == "lang":
+                if v not in langs_ok:
+                    raise ValueError("Unbekannte Sprache (vorhanden: %s)" % ", ".join(langs_ok))
+            elif kind == "langs":
+                if not isinstance(v, list) or not v or any(x not in langs_ok for x in v):
+                    raise ValueError("Mindestens eine Sprache aus: %s" % ", ".join(langs_ok))
+                v = list(dict.fromkeys(v))
+            elif kind == "lines":
+                if isinstance(v, str):
+                    v = [x.strip() for x in v.splitlines() if x.strip()]
+                if not isinstance(v, list) or any(not isinstance(x, str) or len(x) > 500 for x in v):
+                    raise ValueError("Eine Zeile je Entpacker")
+                from .archives import parse_archivers
+                parse_archivers(v)
+            elif kind == "globs":
+                if isinstance(v, str):
+                    v = [x.strip() for x in v.split(",") if x.strip()]
+                if not isinstance(v, list) or any(not isinstance(x, str) or len(x) > 80 or "/" in x or not x.isprintable() for x in v):
+                    raise ValueError("Dateinamen oder Muster ohne /, durch Komma getrennt")
+            elif kind == "paths":
+                if isinstance(v, str):
+                    v = [x.strip() for x in v.split(",") if x.strip()]
+                if not isinstance(v, list) or any(not isinstance(x, str) or len(x) > 400 or any(ord(c) < 32 for c in x) for x in v):
+                    raise ValueError("Ordnerpfade, durch Komma getrennt")
+                if any(not os.path.isabs(os.path.expanduser(x)) for x in v):
+                    raise ValueError("Bitte vollständige Pfade angeben (beginnend mit / oder ~).")
+            elif kind == "list":
+                if isinstance(v, str):
+                    v = [x.strip() for x in v.split(",") if x.strip()]
+                if not isinstance(v, list) or any(not isinstance(x, str) or not re.fullmatch(r"[A-Za-z0-9_.-]+", x) for x in v):
+                    raise ValueError("Namen aus Buchstaben, Ziffern, _ . -, durch Komma getrennt")
+                if key == "desc_sources":
+                    from .descriptions import SOURCES
+                    bad = [x for x in v if x not in SOURCES]
+                    if bad:
+                        raise ValueError("Unbekannt: %s. Erlaubt: %s" % (", ".join(bad), ", ".join(SOURCES)))
+                if key in ("reg_fields", "reg_required"):
+                    from .profile import FIELDS as _FIELDS
+                    bad = [x for x in v if x not in _FIELDS]
+                    if bad:
+                        raise ValueError("Unbekannt: %s. Erlaubt: %s" % (", ".join(bad), ", ".join(_FIELDS)))
+            data[key] = v
+        except ValueError as exc:
+            errors[key] = str(exc)
+    if "index_format" not in errors:
+        from .indexfile import FORMATS
+        if data["index_format"] not in FORMATS:
+            errors["index_format"] = "Erlaubt: %s" % ", ".join(FORMATS)
+    if not errors:
+        if data["default_lang"] not in data["languages"]:
+            errors["default_lang"] = "Die Standardsprache muss unter den angebotenen Sprachen sein"
+        seen: Dict[int, str] = {}
+        for k in PORT_KEYS:
+            p = data[k]
+            if p:
+                if p in seen:
+                    errors[k] = "Port %d ist schon für %s vergeben" % (p, FIELDS[seen[p]][2])
+                seen[p] = seen.get(p, k)
+    if errors:
+        raise ValidationError(errors)
+    return Config(**data)
+
+
+# --- Prozesssteuerung -----------------------------------------------------------------------------------------
+def _pid_alive(pid: int) -> bool:
+    if pid <= 0:
+        return False
+    if os.name == "nt":
+        out = subprocess.run(["tasklist", "/FI", "PID eq %d" % pid], capture_output=True, text=True).stdout
+        return str(pid) in out
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+    return True
+
+
+def _looks_like_bbs(pid: int) -> bool:
+    """Schutz vor wiederverwendeten PIDs: nur beenden, was wirklich nach 'phosphor run' aussieht."""
+    if os.name == "nt":
+        return True                              # keine einfache Abfrage der Kommandozeile ohne Zusatzwerkzeuge
+    try:
+        cmd = subprocess.run(["ps", "-p", str(pid), "-o", "command="], capture_output=True, text=True).stdout
+    except OSError:
+        return False
+    return "phosphor" in cmd and " run" in cmd
+
+
+class BBSProcess:
+    def __init__(self, base: Path):
+        # Immer ein absoluter Pfad: Die BBS läuft mit dem Instanz-Ordner als Arbeitsverzeichnis (cwd), ein relatives
+        # `--dir instance` würde dort als `instance/instance` gesucht („Keine Konfiguration in instance“).
+        self.base = Path(base).resolve()
+        self.proc: Optional[subprocess.Popen] = None
+        self.lock = threading.Lock()
+
+    @property
+    def pidfile(self) -> Path:
+        return self.base / "data" / "gui.pid"
+
+    def _read_pidfile(self) -> Optional[Dict[str, Any]]:
+        try:
+            return json.loads(self.pidfile.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return None
+
+    def status(self) -> Dict[str, Any]:
+        if self.proc is not None:
+            if self.proc.poll() is None:
+                info = self._read_pidfile() or {}
+                return {"running": True, "pid": self.proc.pid, "since": info.get("since")}
+            self.proc = None
+        info = self._read_pidfile()
+        if info and _pid_alive(int(info.get("pid", 0))) and _looks_like_bbs(int(info["pid"])):
+            return {"running": True, "pid": int(info["pid"]), "since": info.get("since")}
+        if info:
+            try:
+                self.pidfile.unlink()
+            except OSError:
+                pass
+        return {"running": False, "pid": None, "since": None}
+
+    def start(self, cfg: Config) -> Dict[str, Any]:
+        with self.lock:
+            if self.status()["running"]:
+                raise RuntimeError("Die BBS läuft bereits.")
+            busy = port_conflicts(cfg)
+            if busy:
+                raise RuntimeError("Diese Ports sind schon belegt: " + ", ".join("%s (%d)" % (n, p) for n, p in busy))
+            logdir = self.base / "data" / "logs"
+            logdir.mkdir(parents=True, exist_ok=True)
+            out = open(logdir / "run.out", "wb")
+            env = dict(os.environ, PYTHONUNBUFFERED="1", PYTHONPATH=str(Path(__file__).resolve().parent.parent))
+            env.pop("PHOSPHOR_SYSOP_PASSWORD", None)
+            kwargs: Dict[str, Any] = {}
+            if os.name == "nt":
+                kwargs["creationflags"] = 0x00000200 | 0x00000008          # NEW_PROCESS_GROUP | DETACHED_PROCESS
+            else:
+                kwargs["start_new_session"] = True
+                kwargs["preexec_fn"] = lambda: signal.signal(signal.SIGINT, signal.SIG_DFL)
+            self.proc = subprocess.Popen([sys.executable, "-m", "phosphor", "run", "--dir", str(self.base)],
+                                         stdout=out, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
+                                         env=env, cwd=str(self.base), **kwargs)
+            out.close()
+            self.pidfile.parent.mkdir(parents=True, exist_ok=True)
+            self.pidfile.write_text(json.dumps({"pid": self.proc.pid, "since": int(time.time())}), encoding="utf-8")
+            time.sleep(1.2)                       # kurz prüfen, ob sie sofort wieder ausgestiegen ist
+            if self.proc.poll() is not None:
+                code = self.proc.returncode
+                self.proc = None
+                raise RuntimeError("Die BBS ist sofort beendet (Code %s). Siehe Reiter Protokoll." % code)
+            return self.status()
+
+    def stop(self) -> Dict[str, Any]:
+        with self.lock:
+            st = self.status()
+            if not st["running"]:
+                return st
+            pid = st["pid"]
+            if os.name == "nt":
+                subprocess.run(["taskkill", "/PID", str(pid), "/T"], capture_output=True)
+            else:
+                for sig, wait in ((signal.SIGINT, 8), (signal.SIGTERM, 4), (signal.SIGKILL, 2)):
+                    try:
+                        os.kill(pid, sig)
+                    except ProcessLookupError:
+                        break
+                    end = time.time() + wait
+                    while time.time() < end:
+                        if self.proc is not None and self.proc.poll() is not None:
+                            break
+                        if self.proc is None and not _pid_alive(pid):
+                            break
+                        time.sleep(0.2)
+                    else:
+                        continue
+                    break
+            if self.proc is not None:
+                try:
+                    self.proc.wait(timeout=3)
+                except subprocess.TimeoutExpired:
+                    pass
+            self.proc = None
+            try:
+                self.pidfile.unlink()
+            except OSError:
+                pass
+            return self.status()
+
+
+def free_port(host: str, start: int = 8080, end: int = 8099) -> int:
+    """Ersten freien Port im Bereich suchen (für das Web-Terminal, das sich nur lokal einschalten lässt)."""
+    for port in range(start, end + 1):
+        s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        try:
+            s.bind((host if host not in ("", "0.0.0.0") else "127.0.0.1", port))
+            return port
+        except OSError:
+            continue
+        finally:
+            s.close()
+    raise RuntimeError("Kein freier Port zwischen %d und %d für das Web-Terminal." % (start, end))
+
+
+def wait_for_port(port: int, seconds: float = 6.0) -> bool:
+    end = time.time() + seconds
+    while time.time() < end:
+        try:
+            socket.create_connection(("127.0.0.1", port), timeout=0.5).close()
+            return True
+        except OSError:
+            time.sleep(0.2)
+    return False
+
+
+def port_conflicts(cfg: Config) -> List[Tuple[str, int]]:
+    """Liefert Ports, die sich nicht belegen lassen (läuft schon etwas darauf?)."""
+    busy = []
+    hosts = {"port": cfg.host, "tls_port": cfg.host, "ssh_port": cfg.host, "web_port": cfg.web_host,
+             "nntp_port": cfg.nntp_host, "smtp_port": cfg.smtp_host, "pop3_port": cfg.pop3_host, "ftp_port": cfg.ftp_host}
+    for key in PORT_KEYS:
+        port = getattr(cfg, key)
+        if not port:
+            continue
+        s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        try:
+            s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+            try:
+                s.bind((hosts[key], port))
+            except OSError as exc:
+                if getattr(exc, "errno", None) in (98, 48, 10048, 13):
+                    busy.append((FIELDS[key][2], port))
+        finally:
+            s.close()
+    return busy
+
+
+def tail(path: Path, lines: int = 200, max_bytes: int = 64 * 1024) -> str:
+    try:
+        with open(path, "rb") as f:
+            f.seek(0, os.SEEK_END)
+            size = f.tell()
+            f.seek(max(0, size - max_bytes))
+            data = f.read()
+    except OSError:
+        return ""
+    return "\n".join(data.decode("utf-8", "replace").splitlines()[-lines:])
+
+
+def run_cli(base: Path, args: List[str], env_extra: Optional[Dict[str, str]] = None, timeout: int = 120) -> Tuple[int, str]:
+    env = dict(os.environ, PYTHONPATH=str(Path(__file__).resolve().parent.parent), PYTHONUNBUFFERED="1")
+    env.update(env_extra or {})
+    try:
+        r = subprocess.run([sys.executable, "-m", "phosphor"] + args, capture_output=True, text=True, env=env,
+                           stdin=subprocess.DEVNULL, timeout=timeout)
+    except subprocess.TimeoutExpired:
+        return 1, "Zeitüberschreitung."
+    return r.returncode, ((r.stdout or "") + (r.stderr or "")).strip()
+
+
+def atomic_write(path: Path, text: str) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    if path.exists():
+        try:
+            path.with_suffix(path.suffix + ".bak").write_bytes(path.read_bytes())
+        except OSError:
+            pass
+    fd, tmp = tempfile.mkstemp(dir=str(path.parent), prefix=path.name + ".", suffix=".tmp")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            f.write(text)
+        os.replace(tmp, path)
+    finally:
+        if os.path.exists(tmp):
+            os.unlink(tmp)
+
+
+def validate_ftn(text: str) -> str:
+    from .ftn import FtnConfig
+    try:
+        data = json.loads(text)
+    except ValueError as exc:
+        raise ValueError("Kein gültiges JSON: %s" % exc)
+    if not isinstance(data, dict):
+        raise ValueError("Die Datei muss ein JSON-Objekt sein ({ ... }).")
+    with tempfile.TemporaryDirectory() as td:
+        p = Path(td) / "ftn.json"
+        p.write_text(text, encoding="utf-8")
+        try:
+            FtnConfig.load(p)
+        except Exception as exc:                           # Adressfehler, fehlende Felder usw.
+            raise ValueError("Inhalt nicht lesbar (%s: %s). Prüfe address, links[].address und Zahlenfelder."
+                             % (type(exc).__name__, exc))
+    return json.dumps(data, indent=2, ensure_ascii=False) + "\n"
+
+
+def validate_iplist(text: str) -> str:
+    """Zeilen prüfen: Adresse oder Netz, optional mit Kommentar. Fehler nennen die Zeile."""
+    from .iplists import MAX_ENTRIES, parse_entry
+    lines = text.replace("\r\n", "\n").replace("\r", "\n").split("\n")
+    count = 0
+    for n, line in enumerate(lines, 1):
+        body = line.split("#", 1)[0].strip()
+        if not body:
+            continue
+        count += 1
+        if count > MAX_ENTRIES:
+            raise ValueError("Mehr als %d Einträge." % MAX_ENTRIES)
+        try:
+            parse_entry(body)
+        except ValueError:
+            raise ValueError("Zeile %d: „%s“ ist keine gültige Adresse und kein gültiges Netz." % (n, body[:40]))
+    return "\n".join(lines).rstrip("\n") + "\n"
+
+
+def validate_banlist(text: str) -> str:
+    """Muster prüfen (nicht leer, nicht nur `*`, höchstens 100 Zeichen); Fehler nennen die Zeile."""
+    from .banlist import MAX_PATTERNS, parse_pattern
+    lines = text.replace("\r\n", "\n").replace("\r", "\n").split("\n")
+    count = 0
+    for n, line in enumerate(lines, 1):
+        body = line.split("#", 1)[0].strip()
+        if not body:
+            continue
+        count += 1
+        if count > MAX_PATTERNS:
+            raise ValueError("Mehr als %d Muster." % MAX_PATTERNS)
+        try:
+            parse_pattern(body)
+        except ValueError as exc:
+            raise ValueError("Zeile %d: „%s“ ist nicht brauchbar (%s)." % (n, body[:40], exc))
+    return "\n".join(lines).rstrip("\n") + "\n"
+
+
+def validate_doors(text: str) -> str:
+    try:
+        data = json.loads(text)
+    except ValueError as exc:
+        raise ValueError("Kein gültiges JSON: %s" % exc)
+    if not isinstance(data, list):
+        raise ValueError("Die Datei muss eine Liste sein ([ ... ]).")
+    for i, d in enumerate(data, 1):
+        if not isinstance(d, dict):
+            raise ValueError("Eintrag %d ist kein Objekt." % i)
+        if not str(d.get("key", "")).isalnum():
+            raise ValueError("Eintrag %d: key muss aus Buchstaben/Ziffern bestehen." % i)
+        if not d.get("name"):
+            raise ValueError("Eintrag %d: name fehlt." % i)
+        from .doors import door_problem
+        if door_problem(d):
+            raise ValueError("Eintrag %d: %s" % (i, door_problem(d)))
+    return json.dumps(data, indent=2, ensure_ascii=False) + "\n"
+
+
+# --- HTTP -----------------------------------------------------------------------------------------------------
+class GuiState:
+    def __init__(self, base: Path, token: str, port: int):
+        self.base = Path(base).resolve()                      # absolut, siehe BBSProcess
+        self.token = token
+        self.port = port
+        self.bbs = BBSProcess(self.base)
+        self.data = Data(self.base)
+        self.lock = threading.Lock()                 # serialisiert Konfigurationsänderungen
+
+    @property
+    def cfg_path(self) -> Path:
+        return self.base / "config" / "bbs.json"
+
+    def initialised(self) -> bool:
+        return self.cfg_path.exists()
+
+    def load_config(self) -> Config:
+        return Config.load(self.cfg_path) if self.initialised() else Config()
+
+
+def make_handler(state: GuiState):
+    class Handler(BaseHTTPRequestHandler):
+        server_version = "PhosphorGUI"
+        protocol_version = "HTTP/1.1"
+
+        def log_message(self, *a):                   # kein Zugriffsprotokoll auf der Konsole
+            pass
+
+        # -- Hilfen
+        def _send(self, code: int, body: bytes, ctype: str = "application/json; charset=utf-8") -> None:
+            self.send_response(code)
+            self.send_header("Content-Type", ctype)
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.send_header("Referrer-Policy", "no-referrer")
+            self.send_header("Content-Security-Policy", "default-src 'self'; style-src 'self' 'unsafe-inline'; "
+                             "script-src 'self' 'unsafe-inline'; frame-ancestors 'none'")
+            self.end_headers()
+            self.wfile.write(body)
+
+        def _json(self, obj: Any, code: int = 200) -> None:
+            self._send(code, json.dumps(obj, ensure_ascii=False).encode("utf-8"))
+
+        def _host_ok(self) -> bool:
+            host = (self.headers.get("Host") or "").lower()
+            return host in ("127.0.0.1:%d" % state.port, "localhost:%d" % state.port)
+
+        def _authorised(self, query: Dict[str, List[str]]) -> bool:
+            tok = self.headers.get("X-Token") or (query.get("t") or [""])[0]
+            return bool(tok) and secrets.compare_digest(tok, state.token)
+
+        def _body(self) -> Dict[str, Any]:
+            if "application/json" not in (self.headers.get("Content-Type") or ""):
+                raise ValueError("JSON erwartet")
+            n = int(self.headers.get("Content-Length") or 0)
+            if n > MAX_BODY:
+                raise ValueError("Anfrage zu groß")
+            data = json.loads(self.rfile.read(n) or b"{}")
+            if not isinstance(data, dict):
+                raise ValueError("JSON-Objekt erwartet")
+            return data
+
+        def _guard(self, post: bool) -> Optional[Tuple[str, Dict[str, List[str]]]]:
+            if not self._host_ok():
+                self._json({"error": "Host nicht erlaubt"}, 403)
+                return None
+            u = urlparse(self.path)
+            q = parse_qs(u.query)
+            if not self._authorised(q):
+                self._json({"error": "Nicht angemeldet. Öffne die Adresse, die beim Start angezeigt wurde."}, 401)
+                return None
+            if post:
+                origin = self.headers.get("Origin")
+                if origin and origin not in ("http://127.0.0.1:%d" % state.port, "http://localhost:%d" % state.port):
+                    self._json({"error": "Origin nicht erlaubt"}, 403)
+                    return None
+            return u.path, q
+
+        # -- Zugriffe
+        def do_GET(self) -> None:
+            g = self._guard(False)
+            if not g:
+                return
+            path, q = g
+            try:
+                if path == "/":
+                    self._send(200, (STATIC / "index.html").read_bytes(), "text/html; charset=utf-8")
+                elif path == "/api/state":
+                    self._json(self.api_state())
+                elif path == "/api/file":
+                    self._json(self.api_file_get((q.get("name") or [""])[0]))
+                elif path == "/api/manual":
+                    from . import manual
+                    page_id, query, lang = ((q.get(k) or [""])[0] for k in ("page", "q", "lang"))
+                    lang = lang or "de"
+                    if page_id:
+                        self._json({"id": page_id, "html": manual.to_html(manual.page(page_id, lang))})
+                    else:
+                        self._json({"pages": manual.search(query, lang) if query else manual.pages(lang)})
+                elif path == "/api/log":
+                    self._json(self.api_log((q.get("name") or ["bbs"])[0]))
+                elif path.startswith("/api/q/"):
+                    args = {k: v[0] for k, v in q.items() if k != "t"}
+                    if "id" in args:
+                        args["id"] = int(args["id"])
+                    self._json(state.data.read(path[len("/api/q/"):], args))
+                else:
+                    self._json({"error": "Nicht gefunden"}, 404)
+            except sqlite3.Error as exc:
+                self._json({"error": "Datenbankfehler: %s" % exc}, 503)
+            except (ValueError, OSError, TypeError) as exc:
+                self._json({"error": str(exc) if not isinstance(exc, TypeError) else "Ungültige Anfrage"}, 400)
+
+        def do_POST(self) -> None:
+            g = self._guard(True)
+            if not g:
+                return
+            path, _q = g
+            try:
+                data = self._body()
+                if path.startswith("/api/op/"):
+                    if not state.initialised():
+                        raise ValueError("Die Instanz ist noch nicht eingerichtet.")
+                    with state.lock:
+                        self._json(state.data.write(path[len("/api/op/"):], data))
+                    return
+                handler = {"/api/start": self.api_start, "/api/stop": self.api_stop, "/api/restart": self.api_restart,
+                           "/api/config": self.api_config, "/api/file": self.api_file_put, "/api/init": self.api_init,
+                           "/api/backup": self.api_backup, "/api/purge": self.api_purge, "/api/passwd": self.api_passwd,
+                           "/api/cert": self.api_cert, "/api/local_login": self.api_local_login}.get(path)
+                if handler is None:
+                    self._json({"error": "Nicht gefunden"}, 404)
+                    return
+                self._json(handler(data))
+            except ValidationError as exc:
+                self._json({"error": "Bitte Eingaben prüfen.", "fields": exc.errors}, 422)
+            except sqlite3.Error as exc:
+                self._json({"error": "Datenbankfehler: %s" % exc}, 503)
+            except TypeError:
+                self._json({"error": "Ungültige Anfrage"}, 400)
+            except (ValueError, RuntimeError) as exc:
+                self._json({"error": str(exc)}, 400)
+            except OSError as exc:
+                self._json({"error": "Dateifehler: %s" % exc}, 500)
+
+        # -- API
+        def api_state(self) -> Dict[str, Any]:
+            cfg = state.load_config()
+            st = state.bbs.status() if state.initialised() else {"running": False, "pid": None, "since": None}
+            values = asdict(cfg)
+            groups = [{"title": t, "fields": [{"key": k, "kind": kind, "label": lab, "help": h, "min": lo, "max": hi}
+                                              for k, kind, lab, h, lo, hi in fs]} for t, fs in GROUPS]
+            backups = []
+            bdir = state.base / "data" / "backups"
+            if bdir.is_dir():
+                for p in sorted(bdir.glob("*.tar.gz"), reverse=True)[:10]:
+                    backups.append({"name": p.name, "mb": round(p.stat().st_size / 1048576, 2), "time": int(p.stat().st_mtime)})
+            ports = [{"name": FIELDS[k][2], "port": getattr(cfg, k), "key": k} for k in PORT_KEYS if getattr(cfg, k)]
+            return {"version": __version__, "dir": str(state.base.resolve()), "initialised": state.initialised(),
+                    "status": st, "values": values, "groups": groups, "languages": available_languages(),
+                    "ports": ports, "backups": backups, "now": int(time.time()),
+                    "python": "%d.%d.%d" % sys.version_info[:3], "has_openssl": bool(shutil_which("openssl")),
+                    "has_asyncssh": _has("asyncssh")}
+
+        def api_file_get(self, name: str) -> Dict[str, Any]:
+            files = {"ftn": ("ftn.json", FTN_DEFAULT), "doors": ("doors.json", DOORS_DEFAULT),
+                     "ipblack": ("ip_blacklist.txt", IP_DEFAULT_BLACK), "ipwhite": ("ip_whitelist.txt", IP_DEFAULT_WHITE),
+                     "banname": ("banned_names.txt", BAN_DEFAULT_NAMES), "banmail": ("banned_emails.txt", BAN_DEFAULT_EMAILS),
+                     "taglines": ("taglines.txt", TAGLINE_DEFAULT),
+                     "events": ("events.json", EVENTS_DEFAULT)}
+            if name not in files:
+                raise ValueError("Unbekannte Datei")
+            fn, default = files[name]
+            p = state.base / "config" / fn
+            exists = p.exists()
+            return {"name": name, "file": fn, "exists": exists, "text": p.read_text(encoding="utf-8") if exists else default}
+
+        def api_log(self, name: str) -> Dict[str, Any]:
+            files = {"bbs": "bbs.log", "audit": "audit.log", "run": "run.out"}
+            if name not in files:
+                raise ValueError("Unbekanntes Protokoll")
+            return {"name": name, "text": tail(state.base / "data" / "logs" / files[name])}
+
+        def api_config(self, data: Dict[str, Any]) -> Dict[str, Any]:
+            if not state.initialised():
+                raise ValueError("Die Instanz ist noch nicht eingerichtet.")
+            values = data.get("values")
+            if not isinstance(values, dict):
+                raise ValueError("values fehlt")
+            with state.lock:
+                new = validate_config(values, state.load_config())
+                new.save(state.cfg_path)
+            running = state.bbs.status()["running"]
+            return {"ok": True, "restart_needed": running,
+                    "message": "Gespeichert." + (" Zum Übernehmen die BBS neu starten." if running else "")}
+
+        def api_file_put(self, data: Dict[str, Any]) -> Dict[str, Any]:
+            name, text = data.get("name"), data.get("text")
+            if not isinstance(text, str) or len(text) > MAX_BODY:
+                raise ValueError("Text fehlt oder ist zu groß")
+            if name == "ftn":
+                clean, fn = validate_ftn(text), "ftn.json"
+            elif name == "doors":
+                clean, fn = validate_doors(text), "doors.json"
+            elif name in ("ipblack", "ipwhite"):
+                clean, fn = validate_iplist(text), "ip_blacklist.txt" if name == "ipblack" else "ip_whitelist.txt"
+            elif name in ("banname", "banmail"):
+                clean, fn = validate_banlist(text), "banned_names.txt" if name == "banname" else "banned_emails.txt"
+            elif name == "events":
+                from .events import parse
+                clean, fn = json.dumps(parse(text), indent=2, ensure_ascii=False) + "\n", "events.json"
+            elif name == "taglines":
+                clean, fn = text.replace("\r\n", "\n").rstrip("\n") + "\n", "taglines.txt"
+            else:
+                raise ValueError("Unbekannte Datei")
+            with state.lock:
+                atomic_write(state.base / "config" / fn, clean)
+            running = state.bbs.status()["running"]
+            return {"ok": True, "text": clean, "message": "%s gespeichert (Vorversion als %s.bak)." % (fn, fn)
+                    + (" Zum Übernehmen die BBS neu starten." if running else "")}
+
+        def api_start(self, _d: Dict[str, Any]) -> Dict[str, Any]:
+            if not state.initialised():
+                raise ValueError("Zuerst die Instanz einrichten.")
+            st = state.bbs.start(state.load_config())
+            return {"ok": True, "status": st, "message": "BBS gestartet."}
+
+        def api_local_login(self, data: Dict[str, Any]) -> Dict[str, Any]:
+            """Ticket für einen Anruf im Browser anlegen. Braucht die laufende BBS und das Web-Terminal."""
+            if not state.initialised():
+                raise ValueError("Zuerst die Instanz einrichten.")
+            cfg = state.load_config()
+            if not cfg.local_login:
+                raise ValueError("Der lokale Login ist in den Einstellungen (Zugänge) abgeschaltet.")
+            if not cfg.web_terminal:
+                raise ValueError("Das Web-Terminal ist abgeschaltet (web_terminal in bbs.json).")
+            if not state.bbs.status()["running"]:
+                raise ValueError("Die BBS läuft nicht. Starte sie zuerst.")
+            if not cfg.web_port:
+                if data.get("enable_web") is not True:
+                    return {"ok": False, "needs_web": True,
+                            "message": "Das Web-Terminal ist ausgeschaltet. Es lässt sich nur für diesen Rechner einschalten."}
+                with state.lock:
+                    cfg = state.load_config()
+                    cfg.web_port = free_port(cfg.web_host)
+                    cfg.save(state.cfg_path)
+                state.bbs.stop()
+                state.bbs.start(cfg)
+                if not wait_for_port(cfg.web_port):
+                    raise RuntimeError("Das Web-Terminal antwortet nicht. Siehe Reiter Protokoll.")
+            db = Database(state.base / "data" / "bbs.db")
+            try:
+                account = localtickets.pick_user(db, cfg)
+                if account is None:
+                    raise ValueError("Kein Sysop-Konto gefunden.")
+                token = localtickets.create(state.base, account["id"])
+            finally:
+                db.close()
+            scheme = "https" if cfg.web_tls else "http"
+            return {"ok": True, "user": account["handle"], "url": "%s://127.0.0.1:%d/#local=%s" % (scheme, cfg.web_port, token),
+                    "message": "Anruf als %s geöffnet." % account["handle"]}
+
+        def api_stop(self, _d: Dict[str, Any]) -> Dict[str, Any]:
+            st = state.bbs.stop()
+            return {"ok": True, "status": st, "message": "BBS gestoppt."}
+
+        def api_restart(self, _d: Dict[str, Any]) -> Dict[str, Any]:
+            state.bbs.stop()
+            st = state.bbs.start(state.load_config())
+            return {"ok": True, "status": st, "message": "BBS neu gestartet."}
+
+        def api_init(self, data: Dict[str, Any]) -> Dict[str, Any]:
+            if state.initialised():
+                raise ValueError("Die Instanz ist schon eingerichtet.")
+            name = str(data.get("bbs_name", "")).strip() or "Phosphor BBS"
+            sysop = str(data.get("sysop_name", "")).strip() or "Sysop"
+            pw = data.get("password")
+            if not isinstance(pw, str) or len(pw) < 6:
+                raise ValueError("Das Sysop-Passwort braucht mindestens 6 Zeichen.")
+            if any(ord(c) < 32 for c in name + sysop) or len(name) > 60 or len(sysop) > 30:
+                raise ValueError("Name oder Sysop ungültig (Steuerzeichen oder zu lang).")
+            code, out = run_cli(state.base, ["init", "--dir", str(state.base), "--name", name, "--sysop", sysop],
+                                {"PHOSPHOR_SYSOP_PASSWORD": pw})
+            if code != 0:
+                raise RuntimeError(out or "Einrichtung fehlgeschlagen.")
+            return {"ok": True, "message": "Eingerichtet. Das Sysop-Konto ist angelegt."}
+
+        def api_backup(self, _d: Dict[str, Any]) -> Dict[str, Any]:
+            code, out = run_cli(state.base, ["backup", "--dir", str(state.base)])
+            if code != 0:
+                raise RuntimeError(out or "Sicherung fehlgeschlagen.")
+            return {"ok": True, "message": out.splitlines()[-1] if out else "Sicherung erstellt."}
+
+        def api_purge(self, _d: Dict[str, Any]) -> Dict[str, Any]:
+            if not state.initialised():
+                raise ValueError("Die Instanz ist noch nicht eingerichtet.")
+            code, out = run_cli(state.base, ["purge", "--dir", str(state.base)])
+            if code != 0:
+                raise RuntimeError(out or "Bereinigung fehlgeschlagen.")
+            return {"ok": True, "message": out.splitlines()[-1] if out else "Bereinigt."}
+
+        def api_cert(self, data: Dict[str, Any]) -> Dict[str, Any]:
+            host = str(data.get("host", "localhost")).strip()
+            if not re.fullmatch(r"[A-Za-z0-9.-]{1,100}", host):
+                raise ValueError("Ungültiger Hostname")
+            args = ["cert", "--dir", str(state.base), "--host", host] + (["--force"] if data.get("force") else [])
+            code, out = run_cli(state.base, args)
+            if code != 0:
+                raise RuntimeError(out or "Zertifikat konnte nicht erzeugt werden.")
+            return {"ok": True, "message": out.splitlines()[0] if out else "Zertifikat erzeugt."}
+
+        def api_passwd(self, data: Dict[str, Any]) -> Dict[str, Any]:
+            handle, pw = data.get("handle"), data.get("password")
+            if not isinstance(handle, str) or not handle.strip() or not isinstance(pw, str):
+                raise ValueError("Benutzer und neues Passwort angeben.")
+            if state.bbs.status()["running"]:
+                raise ValueError("Bitte zuerst die BBS stoppen (die Datenbank wird sonst gleichzeitig geändert). "
+                                 "Alternativ im Sysop-Menü der BBS.")
+            code, out = run_cli(state.base, ["passwd", handle.strip(), "--dir", str(state.base)], {"PHOSPHOR_PASSWORD": pw})
+            if code != 0:
+                raise RuntimeError(out or "Fehlgeschlagen.")
+            return {"ok": True, "message": out}
+
+    return Handler
+
+
+def shutil_which(name: str) -> Optional[str]:
+    import shutil
+    return shutil.which(name)
+
+
+def _has(mod: str) -> bool:
+    import importlib.util
+    return importlib.util.find_spec(mod) is not None
+
+
+def preferred_port(base: Path) -> int:
+    """Pro Instanz ein fester Port (20000–59999, aus dem Pfad abgeleitet). So bleibt der Ursprung der Seite gleich und die Seite
+    kann ihre Einstellungen (zum Beispiel Hell/Dunkel) über Neustarts hinweg behalten."""
+    import hashlib
+    h = int(hashlib.sha256(str(Path(base).resolve()).encode("utf-8")).hexdigest()[:8], 16)
+    return 20000 + h % 40000
+
+
+def make_server(base: Path, port: int = 0) -> Tuple[ThreadingHTTPServer, GuiState, str]:
+    """Server anlegen (ohne ihn zu starten): gibt (Server, Zustand, Adresse mit Token) zurück. Port 0 = der feste Port dieser
+    Instanz, ist er belegt, ein beliebiger freier."""
+    token = secrets.token_urlsafe(24)
+    state = GuiState(base, token, 0)
+    httpd = None
+    for p in ([port] if port else [preferred_port(base), 0]):
+        try:
+            httpd = ThreadingHTTPServer(("127.0.0.1", p), lambda *a, **k: None)   # nur um den Port zu bekommen
+            break
+        except OSError:
+            if p == 0 or port:
+                raise
+    assert httpd is not None
+    state.port = httpd.server_address[1]
+    httpd.RequestHandlerClass = make_handler(state)
+    httpd.daemon_threads = True
+    return httpd, state, "http://127.0.0.1:%d/?t=%s" % (state.port, token)
+
+
+def serve(base: Path, port: int = 0, open_browser: bool = True) -> int:
+    httpd, state, url = make_server(base, port)
+    print("Phosphor BBS – Steuerung\n  Instanz: %s\n  Adresse: %s\n  Beenden mit Strg-C (eine laufende BBS bleibt dabei an)." % (base.resolve(), url), flush=True)
+    if open_browser:
+        threading.Timer(0.4, lambda: webbrowser.open(url)).start()
+    try:
+        httpd.serve_forever()
+    except KeyboardInterrupt:
+        print("\nSteuerung beendet.")
+    finally:
+        httpd.server_close()
+    return 0

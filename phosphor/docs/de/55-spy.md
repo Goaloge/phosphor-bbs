@@ -1,0 +1,13 @@
+# Zusehen und helfen (Spy-Modus)
+
+Sysops (Stufe 200+) können einem Anrufer live zusehen: Sysop-Menü `[N]` (Nodes) → `[S]` → Node-Nummer. Der Sysop sieht genau, was der Anrufer sieht, auch bei Anrufern über Telnet, TLS, SSH oder Web. Beim Zusehen werden seine Tasten **nicht** an den Anrufer weitergegeben. `[Q]` oder `[ESC]` beendet das Zusehen; es endet auch, wenn der Anrufer auflegt.
+- **Übernahme:** Mit `[T]` tippt der Sysop für den Anrufer: Seine Tasten (Buchstaben, Enter, Pfeile, Backspace, Entf, Bild auf/ab usw.) gehen in die Sitzung des Anrufers, als hätte dieser sie gedrückt. Der Anrufer sieht sofort `*** Der Sysop (Name) tippt jetzt für dich. ***` und beim Zurückgeben `*** Der Sysop hat die Tastatur zurückgegeben. ***`. **Strg-C** gibt zurück (danach `[T]` erneut oder `[Q]` zum Beenden). Beim Auflegen oder Abbruch des Sysops wird automatisch zurückgegeben. Die Übernahme ist nicht möglich bei Anrufern ohne Anmeldung (damit kein Sysop an Passwörtern tippt), bei anderen Sysops und während einer Dateiübertragung. Das Audit-Log hält Beginn, Ende und die Anzahl der Tasten fest, nie die Tasten selbst.
+- **Grenzen:** höchstens zwei Zuschauer pro Node, nicht beim eigenen Node. Passwörter sieht der Sysop nicht, sie erscheinen auch beim Anrufer nur als `*`. Dateiübertragungen werden nicht mitgesehen. Das Bild kann unvollständig sein, bis der Anrufer neu zeichnet (z. B. mit `?` im Menü).
+- **Datenschutz:** Jedes Zusehen steht mit Sysop, Node, Benutzer und Dauer im Audit-Log (`data/logs/audit.log`). Der Anrufer bekommt keinen Hinweis. Wer das nicht will oder rechtlich nicht darf, schaltet es mit der Einstellung `spy_enabled` (Sysop-Menü `[C]`, oder `"spy_enabled": false` in `config/bbs.json`) ab. Auf einer öffentlichen BBS sollte in den Nutzungsbedingungen stehen, dass Sysops mitlesen können.
+- **Einstellungen:** `spy_enabled` schaltet Zusehen und Übernahme ganz ab, `spy_takeover` nur die Übernahme (beide im Sysop-Menü `[C]` oder in `config/bbs.json`).
+- **Nicht dabei:** Mitschnitt in eine Datei, ein Hinweis an den Anrufer schon beim bloßen Zusehen und Übernahme über das Web-Dashboard.
+
+In der Oberfläche stellst du alles mit Eingabefeldern ein: **FidoNet → Server** (Adressen, Gegenstellen mit allen Passwörtern, Routing, Hub, Nodelist, weitere Netze), **Echomail** (Bretter, AreaFix-Bestellung) und **Dateien & FREQ** (TIC, Dateianforderungen).
+
+- `"uplink_password"`: dein AreaFix-Passwort bei dieser Gegenstelle. „Bretter bestellen“ und „Liste anfordern“ legen damit eine Netmail an `AreaFix` in den Ausgang (braucht `netmail`).
+- `"active": false`: Gegenstelle ruht; Beiträge für ihre Echos bleiben liegen.

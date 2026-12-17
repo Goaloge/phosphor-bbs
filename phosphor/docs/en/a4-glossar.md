@@ -1,0 +1,21 @@
+# Glossary
+
+- **ACS:** access expression, e.g. `s20 g:vips`.
+- **ANSI:** control codes for colour and cursor; also the art drawn with them.
+- **AreaFix / FileFix:** subscribing to FidoNet boards or file areas by netmail.
+- **Auto-hatch:** your own new files go to the net by TIC on their own.
+- **BinkP:** FidoNet transfer protocol.
+- **CP437:** the classic DOS character set.
+- **Crash / Hold / Direct:** deliver netmail at once, for pickup or without routing.
+- **Door:** an external program inside the BBS.
+- **Draft:** kept text of an interrupted message.
+- **Echo group:** boards allowed and ordered together with `@NAME`.
+- **Echomail / netmail:** public network boards / private network mail.
+- **Event:** a program the BBS starts at set times.
+- **FILE_ID.DIZ:** short description inside an archive.
+- **Handle:** user name.
+- **Menu timer:** a command a menu runs after an idle period.
+- **QWK:** offline mail format.
+- **Sysop:** operator of the board (level 200+).
+- **Tagline:** a saying under a message.
+- **TIC:** companion file for FidoNet file distribution.

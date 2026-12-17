@@ -1,0 +1,42 @@
+# Nachrichtenbereiche, Ordner und Listen
+
+## Lesen, antworten, weiterleiten
+
+Unter jeder Nachricht:
+
+- `R` antwortet öffentlich im Brett.
+- `M` antwortet dem Verfasser privat ins Postfach. Das geht nur bei Nachrichten von hier; bei Nachrichten aus FidoNet oder anderen Netzen nimm Netmail.
+- `F` leitet eine Kopie in ein anderes Brett weiter, in dem du schreiben darfst. Die Kopie nennt Verfasser, Ursprungsbrett und Datum und zählt zum Nachrichtenlimit. Ist das Zielbrett vernetzt, geht sie mit ins Netz.
+
+## Lesezeiger setzen
+
+Im Nachrichtenmenü `Z`. Die BBS merkt sich je Brett, bis wohin du gelesen hast.
+
+- `A` markiert alles als gelesen.
+- `D` fragt ein Datum (TT.MM.JJJJ); alles ab diesem Tag gilt wieder als neu.
+- Danach wählst du ein Brett oder mit Enter alle.
+
+Gesetzt wird nach der Reihenfolge der Nachrichten im Brett. Aus Netzen nachgelieferte ältere Nachrichten, die nach der ersten passenden eintrafen, erscheinen deshalb mit.
+
+## Ordner für Nachrichten- und Dateibereiche
+
+Beide Basen sind als Baum aufgebaut: **Ordner** enthalten Unterordner (beliebig tief) und Bereiche. Verwaltet wird das im Reiter „Bereiche“ der Steuer-Oberfläche.
+
+- **Anrufer** sehen im Menü eine nummerierte Liste: erst die Ordner (`[+] Name`, mit der Summe aus Beiträgen bzw. Dateien und neuen Einträgen darunter), dann die Bereiche. Eine Zahl öffnet den Ordner oder liest den Bereich, der Pfad steht darüber (`Pfad: Technik / Linux`), **Enter** geht eine Ebene höher und auf der obersten Ebene zurück ins Menü.
+- **Sortierung:** In jeder Ebene stehen erst die Unterordner, dann die Bereiche, jeweils in der eingestellten Reihenfolge. Neue Einträge kommen ans Ende; ▲ ▼ ändert die Reihenfolge, „Liegt in“ verschiebt Ordner oder Bereiche samt Inhalt.
+- **Zugriffsrechte pro Ordner:** Sichtstufe, Gruppen und Zugriffs-Ausdruck (wie bei Bereichen). Sie gelten für **alles darunter**: Ein Bereich ist nur sichtbar, wenn er selbst und alle Ordner darüber die Regeln erfüllen. Das gilt überall, auch bei Suche, „Neue Dateien“, Nachrichtensuche, QWK und NNTP. Sysops (200+) sehen alles.
+- Normale Benutzer sehen nur Ordner, in denen mindestens ein für sie sichtbarer Bereich liegt; leere Ordner sieht nur der Sysop.
+- Ordner gibt es getrennt für Nachrichten und Dateien. Bestehende Bereiche liegen nach dem Update auf der obersten Ebene (Datenbank-Update läuft beim Start von selbst). Die Ordner lassen sich auch **im Sysop-Menü der BBS** pflegen (`S` → `M` für Nachrichten, `F` für Dateien): Zahl öffnet Ordner oder Bereich, `O` legt einen Ordner an, `N` einen Bereich (im aktuellen Ordner), `E` bearbeitet den geöffneten Ordner (Name, Lesestufe, Gruppen, ACS, Verschieben, Löschen), `U1`/`D1` sortiert Eintrag 1 hoch oder runter, `M1` verschiebt ihn in einen anderen Ordner, Enter geht eine Ebene höher.
+- Löschen geht nur bei leeren Ordnern. Eine Datenbank, die zwei Programme gleichzeitig öffnen (BBS und Oberfläche), wird beim Update nur einmal umgebaut.
+
+## Bretterlisten im ANSI-Layout
+
+Bretter-, Nachrichten- und Dateilisten stehen mit ANSI in einem Rahmen mit Rollbalken (ab 40 × 14 Zeichen und mit Lightbar). Pfeile, Bild auf/ab, Pos1/Ende und Zahl + Enter bewegen den Balken. Über dem Rahmen erscheint, falls vorhanden, ein Kopfbild: `screens/head_messages.ans` bzw. `head_files.ans`, im ANSI-Editor gestaltbar (entfällt in zu kleinen Fenstern). Die Rahmenfarben sind die Theme-Texte `list.frame` und `list.title`.
+
+## Lightbar-Listen mit Scrollen
+
+In Terminals mit ANSI und Menüstil „Lightbar + Hotkeys“ (Standard, Profil `M`) sind die langen Listen mit einem Balken bedienbar und scrollen, wenn sie nicht auf den Bildschirm passen: **Bereichs- und Ordnerlisten** (Nachrichten und Dateien), die **Nachrichtenliste** (`L` im Lesen), alle **Dateilisten** (Bereich, Suche, Neue Dateien, Master-Liste). Terminal ohne ANSI, Zeilenmodus, „nur Hotkeys“ und Fenster unter 8 Zeilen bekommen die klassischen nummerierten Listen.
+
+- **Bewegen:** Pfeil hoch/runter, Bild hoch/runter, Pos1/Ende. Eine Zahl plus Enter springt zu dieser Zeile und öffnet sie. In der Fußzeile steht „3/41“ mit `^`/`v`, wenn oberhalb oder unterhalb noch Zeilen sind. `?` zeichnet neu.
+- **Öffnen und zurück:** Enter oder Pfeil rechts öffnet (Ordner, Bereich, Nachricht, Dateiinfo), Q, Esc oder Pfeil links geht zurück. Der Balken merkt sich seine Zeile pro Ordner.
+- **Dateilisten:** Leertaste markiert Dateien (`*`) und springt weiter; `D` (laden), `A` (Warteschlange), `Z` (ZIP-Inhalt), `V` (ansehen) gelten für die markierten, sonst für die Zeile unter dem Balken. Enter zeigt eine Infoseite. Sysops: `K` löschen, `E` bearbeiten, `M` verschieben.

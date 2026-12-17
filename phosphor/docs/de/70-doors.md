@@ -1,0 +1,29 @@
+# Doors einrichten
+
+Hauptmenü `[G]`. Doors stehen in `config/doors.json` (beim `init` wird ein Beispiel angelegt):
+
+```json
+[{"key": "G", "name": "Zahlenraten", "level": 10, "max_minutes": 15,
+  "command": ["{python}", "-m", "phosphor.doors_examples.guess"]}]
+```
+
+- `command` ist eine Argumentliste, keine Shell. Platzhalter: `{python}` `{node}` `{handle}` `{dir}` `{dropfile}` `{door32}`.
+- Pro Start gibt es einen eigenen Ordner mit **DOOR.SYS**, **DOOR32.SYS**, **CHAIN.TXT** und **DOOR.JSON** (Benutzer, Node, Restzeit, Sprache, Terminal); er wird danach gelöscht.
+- **CHAIN.TXT** folgt dem WWIV-Aufbau mit 32 Zeilen für ältere Spiele; im Befehl steht sie als `{chain}` zur Verfügung. Noch nicht mit einem echten Spiel geprüft.
+- `"pty": true` (nur macOS/Linux) startet das Programm an einem Pseudo-Terminal, nötig für curses-Programme. Ohne `pty` laufen Pipes überall; dann schreibt das BBS die Eingabe mit (`"echo": false` schaltet das ab) und wandelt Enter in LF um.
+- `"encoding": "cp437"` für klassische ANSI-Doors; die Ausgabe wird auf den Zeichensatz des Anrufers umgesetzt.
+- Das Programm bekommt nur eine minimale Umgebung (PATH, TERM, LANG, `PHOSPHOR_*`), nicht die Variablen des BBS. Es endet, wenn der Anrufer auflegt oder die Zeit abläuft. Native DOS-Doors brauchen einen Emulator (DOSBox) in `command`; das ist nicht mitgeliefert.
+- **Doors laufen mit den Rechten des BBS-Prozesses** – nur Programme aus vertrauenswürdiger Quelle eintragen.
+
+## Bild im Spielemenü
+
+Liegt im Theme eine Datei `screens/doors_menu.ans` (auch `.de`/`.en`), schreibt die BBS die Spieleliste hinein: je fünf Zeilen ab Zeile 5 in Spalte 4 und 42, Eingabe in Zeile 24. Ohne ANSI, in Fenstern unter 80 × 24 oder bei mehr als zehn Spielen erscheint die schlichte Liste.
+
+## Weiter zu anderen BBSen (ausgehendes Telnet)
+
+Lege im Menü-Editor einen Punkt mit der Aktion `telnet:host:port` an, zum Beispiel `telnet:bbs.example.org:23`. Spricht die Gegenseite UTF-8, hänge `,utf8` an; sonst wird CP437 angenommen.
+
+- Der Anrufer trennt mit Strg-] und landet wieder in deiner BBS.
+- Nach 10 Minuten ohne Eingabe oder am Ende seiner Online-Zeit trennt die BBS.
+- Anrufer können selbst keine Adresse eingeben.
+- Telnet ist unverschlüsselt: Was der Anrufer drüben eintippt, auch ein Passwort, geht im Klartext durchs Netz.

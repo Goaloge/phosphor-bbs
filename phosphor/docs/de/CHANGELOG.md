@@ -1,0 +1,133 @@
+# Änderungen nach Version
+
+## 0.31.0 (2026-12-17)
+- Warnung bei fehlendem Entpacker (Protokoll und Übersicht), `Entpacker installieren.bat` für Windows
+
+## 0.30.0 (2026-12-17)
+- ARJ, LHA, 7z, RAR: automatische Wahl eines vorhandenen Entpackers (7-Zip, bsdtar), Befehl `archivers`, 7-Zip im Installationsskript, `descriptions` trägt fehlende Beschreibungen nach
+
+## 0.29.0 (2026-12-17)
+- DNS-Sperrlisten, anonymes FTP, STARTTLS für POP3 und NNTP, QWKE, BinkP-Wiederaufnahme, Maus in Menüs, Rechtschreibprüfung
+
+## 0.28.0 (2026-12-17)
+- Einzelne Benutzer ohne Leerlaufgrenze (Benutzereditor `N`)
+
+## 0.27.0 (2026-12-17)
+- Top-Listen als Anzeigedatei schreiben (`toplists`)
+
+## 0.26.0 (2026-12-17)
+- Passwort per E-Mail zurücksetzen (`password_reset`, standardmäßig aus)
+
+## 0.25.0 (2026-12-17)
+- Echolisten importieren (`import-echos`, FIDONET.NA und FILEBONE.NA)
+
+## 0.24.0 (2026-12-17)
+- Ausgehendes Telnet als Menüaktion (`telnet:host:port`)
+
+## 0.23.0 (2026-12-17)
+- Download-Warteschlange: „Laden und auflegen“ (`H`)
+
+## 0.22.0 (2026-12-17)
+- Textdateien in ZIP-Archiven direkt lesen
+
+## 0.21.0 (2026-12-17)
+- Bis zu fünf Entwürfe; „als Entwurf speichern“ (ESC `M`, `/e`)
+
+## 0.20.0 (2026-12-17)
+- AreaFix: `%ALL`, `%-ALL` und `%RESCAN`
+
+## 0.19.0 (2026-12-17)
+- Themes können ein eigenes ANSI-Bild für das Spielemenü mitbringen
+
+## 0.18.0 (2026-12-17)
+- ANSI-Galerie mit SAUCE-Angaben (Hauptmenü `A`)
+
+## 0.17.0 (2026-12-17)
+- Lesezeiger setzen: alles gelesen oder ab einem Datum neu (Nachrichtenmenü `Z`)
+- Nachrichten weiterleiten (`F`) und privat beantworten (`M`)
+- Editor: Absatz umbrechen, Zeilen ausschneiden und einfügen, wortweise springen und löschen
+
+## 0.16.0 (2026-12-17)
+- Eigene Fragen bei der Registrierung (`reg_question1` bis `3`)
+- Doors bekommen zusätzlich `CHAIN.TXT`
+
+## 0.15.1 (2026-12-17)
+- Handbuch: eigene Seite „Zusatzpakete: SSH und ZModem“
+
+## 0.15.0 (2026-12-17)
+- Neu: `Zusatzpakete installieren.command` richtet asyncssh und lrzsz ein
+- ZModem wird auch gefunden, wenn Homebrews Ordner nicht im Suchpfad stehen
+
+## 0.14.0 (2026-12-17)
+- Netmail-Flags Crash, Hold und Direct für den Sysop
+- Behoben: Ein abgebrochener Netmail-Text konnte für ein öffentliches Brett angeboten werden
+- Handbuch: veraltete „Nicht dabei“-Angaben berichtigt, FidoNet-Einstieg und Glossar ergänzt
+
+## 0.13.0 (2026-12-17)
+- Echo-Gruppen: AreaFix-Freigabe und Bestellung ganzer Gruppen (`@NAME`)
+
+## 0.12.1 (2026-12-17)
+- Intern: Der Zeitplaner lässt sich wieder ohne Instanzordner anlegen (Test `test_scheduler_due`)
+
+## 0.12.0 (2026-12-17)
+- Auto-Hatch: neue Dateien eines TIC-Bereichs gehen von selbst an die Links
+
+## 0.11.0 (2026-12-17)
+- BinkP über TLS (eigener Port, Prüfung per Zertifizierungsstelle oder Fingerabdruck)
+
+## 0.10.0 (2026-12-17)
+- Ereignisse: eigene Programme zu festen Zeiten (`config/events.json`)
+
+## 0.9.2 (2026-12-17)
+- Behoben: Das Beispiel-Plugin `hello` war seit 0.2.0 nicht erreichbar, weil das Handbuch dieselbe Taste hat; es liegt jetzt auf `I`
+
+## 0.9.1 (2026-12-17)
+- Entwürfe aus privater Post werden nicht mehr für öffentliche Bretter angeboten
+
+## 0.9.0 (2026-12-17)
+- Menü-Timer: ein Menü führt nach einer Ruhepause selbst Befehle aus
+
+## 0.8.0 (2026-12-17)
+- Entwürfe: Text einer unterbrochenen Nachricht bleibt erhalten
+
+## 0.7.0 (2026-12-17)
+- Taglines: zufälliger Spruch unter eigenen Nachrichten (Profil `Z`), Liste in der Oberfläche
+
+## 0.6.0 (2026-12-17)
+- Node-Nachrichten: kurze Nachricht an Benutzer, die gerade online sind (Hauptmenü `N`)
+
+## 0.5.1 (2026-12-17)
+- Handbuch: Suchfeld und Sprachwahl bleiben beim Scrollen stehen, saubere Trefferzeilen, schmale Fenster
+
+## 0.5.0 (2026-12-17)
+- Jedes Thema hat eine eigene Seite, geordnet in Rubriken
+- Neue Praxisseiten: Nachrichtenbereiche, Dateisammlung, Menü-Werkstatt, DOS-Spiele, FidoNet-Einstieg
+
+## 0.4.0 (2026-12-17)
+- Englische Kapitel auf dem Stand der deutschen
+- Neu: Anleitungen mit Beispielen und Feldreferenz für `ftn.json`
+
+## 0.3.0 (2026-12-17)
+- Handbuch auf Deutsch und Englisch, umschaltbar (Oberfläche, BBS, Befehlszeile, HTML-Export)
+- Neue Menübefehle-Referenz: jeder Befehl mit Argument und Beschreibung
+- Referenzen zu Einstellungen, Menüs und Befehlszeile in beiden Sprachen
+
+## 0.2.0 (2026-12-17)
+**Neu für Anrufer**
+- Handbuch in der BBS (Hauptmenü `H`)
+- Newscan-Auswahl und Kurzübersicht neuer Nachrichten
+- Automatische Terminal-Erkennung, Design-Wechsel
+- Absender ignorieren
+- Top-Listen und Gesamtdateiliste `FILES.TXT`
+
+**Neu für den Sysop**
+- Handbuch in der Steuer-Oberfläche und mit `python3 -m phosphor wiki`
+- Rundmail an alle, Pflicht-Umfragen, Zeiten für den Sysop-Ruf
+- Doors samt Spielständen in der Sicherung
+
+**Beim Update beachten**
+- BBS neu starten; die Datenbank wird automatisch umgestellt. Vorher sichern.
+- Eigene `menus.json` bekommen die neuen Punkte nicht von selbst.
+
+## 0.1.0
+Erste Fassung: Telnet/TLS/SSH/Web, Nachrichten, Dateien, Chat, Doors, FidoNet, QWK, Gateways, Steuer-Oberfläche.

@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{BBS}} – Admin</title>
+<link rel="stylesheet" href="/static/admin.css">
+</head>
+<body>
+<header><h1>{{BBS}}</h1><span id="uptime"></span><a href="/">Terminal</a></header>
+<main>
+  <section><h2>Overview</h2><div id="stats" class="stats"></div></section>
+  <section><h2>Nodes</h2>
+    <table><thead><tr><th>Node</th><th>User</th><th>Address</th><th>Via</th><th>Activity</th><th>Since</th><th></th></tr></thead><tbody id="nodes"></tbody></table>
+    <form id="bc"><input id="bctext" maxlength="100" placeholder="Announcement to all nodes" autocomplete="off"><button>Send</button></form>
+  </section>
+  <section><h2>Plugins</h2><div id="plugins"></div></section>
+  <section><h2>Users</h2>
+    <table><thead><tr><th>Handle</th><th>Level</th><th>Calls</th><th>Last login</th><th></th></tr></thead><tbody id="users"></tbody></table>
+  </section>
+  <p id="msg" role="status"></p>
+</main>
+<script src="/static/admin.js"></script>
+</body>
+</html>

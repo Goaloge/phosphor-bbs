@@ -1,0 +1,1414 @@
+"""FidoNet-Technologie (FTN): Pakete (Typ 2+), Echomail und Netmail empfangen (Tosser) und senden (Scanner).
+
+Standardmäßig ist das BBS ein Endknoten ("Leaf"). Mit `"hub": true` arbeitet es als Hub: Es leitet Echomail
+an alle anderen abonnierten Links weiter (SEEN-BY/PATH), routet Netmail zwischen Links und nimmt AreaFix-
+Anfragen entgegen (Abos per Netmail). Konfiguration in `config/ftn.json`, siehe README. Übertragen wird per BinkP
+(phosphor/binkp.py); Pakete lassen sich aber auch von einem externen Mailer in `data/ftn/inbound` ablegen.
+"""
+from __future__ import annotations
+
+import asyncio
+import fnmatch
+import hashlib
+import hmac
+import json
+import logging
+import os
+import re
+import shutil
+import struct
+import time
+import zipfile
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any, Dict, List, Optional, Tuple
+
+from . import nodediff
+from .nodelist import Nodelist, NodelistError, find_latest
+
+log = logging.getLogger("phosphor.ftn")
+MAX_PACKET = 8 * 1024 * 1024
+MAX_MESSAGES_PER_PACKET = 2000
+MAX_TEXT = 64 * 1024
+MAX_NODES = 4000
+ADDR_RE = re.compile(r"^(\d{1,5}):(\d{1,5})/(\d{1,5})(?:\.(\d{1,5}))?(?:@[\w.\-]+)?$")
+MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+
+
+@dataclass(frozen=True)
+class Addr:
+    zone: int
+    net: int
+    node: int
+    point: int = 0
+
+    @classmethod
+    def parse(cls, text: str) -> "Addr":
+        m = ADDR_RE.match(text.strip())
+        if not m:
+            raise ValueError("invalid FTN address: %r" % text)
+        z, n, f, p = (int(x) if x else 0 for x in m.groups())
+        if max(z, n, f, p) > 65535:
+            raise ValueError("address part too large: %r" % text)
+        return cls(z, n, f, p)
+
+    def __str__(self) -> str:
+        return "%d:%d/%d%s" % (self.zone, self.net, self.node, ".%d" % self.point if self.point else "")
+
+    def short(self) -> str:
+        return "%d/%d" % (self.net, self.node)
+
+
+@dataclass
+class Msg:
+    orig: Addr
+    dest: Addr
+    attr: int = 0
+    date: str = ""
+    to: str = ""
+    frm: str = ""
+    subject: str = ""
+    area: str = ""                                 # leer = Netmail
+    msgid: str = ""
+    reply: str = ""
+    chrs: str = ""
+    body: List[str] = field(default_factory=list)  # ohne Kludge-Zeilen
+    seenby: List[str] = field(default_factory=list)
+    path: List[str] = field(default_factory=list)
+    origin_addr: str = ""
+    vias: List[str] = field(default_factory=list)  # Via-Kludges (Netmail-Weg)
+
+
+# --- Paketformat ----------------------------------------------------------------
+def _ftn_date(ts: float) -> str:
+    t = time.localtime(ts)
+    return "%02d %s %02d  %02d:%02d:%02d" % (t.tm_mday, MONTHS[t.tm_mon - 1], t.tm_year % 100,
+                                              t.tm_hour, t.tm_min, t.tm_sec)
+
+
+def parse_ftn_date(text: str) -> int:
+    for fmt in ("%d %b %y  %H:%M:%S", "%d %b %y %H:%M:%S", "%a %d %b %y %H:%M"):
+        try:
+            return int(time.mktime(time.strptime(text.strip("\0 "), fmt)))
+        except (ValueError, OverflowError):
+            continue
+    return int(time.time())
+
+
+def write_packet(orig: Addr, dest: Addr, password: str, msgs: List[Tuple[Addr, Addr, int, str, str, str, str]],
+                 encoding: str = "cp437") -> bytes:
+    """Paket Typ 2+ (FSC-0039/0048). msgs: (von, an, Attribut, an-Name, von-Name, Betreff, Text mit \\r-Zeilen)."""
+    now = time.localtime()
+    pw = password.encode("ascii", "replace")[:8].ljust(8, b"\0")
+    onet = 0xFFFF if orig.point else orig.net                       # Points: echte Net steht in auxNet
+    head = struct.pack("<HHHHHHHHHHHH", orig.node, dest.node, now.tm_year, now.tm_mon - 1, now.tm_mday,
+                       now.tm_hour, now.tm_min, now.tm_sec, 0, 2, onet, dest.net)
+    head += struct.pack("<BB", 0xFE, 1) + pw
+    head += struct.pack("<HHHHBBHHHHHI", orig.zone, dest.zone, orig.net, 0x0100, 0xFE, 0, 0x0001,
+                        orig.zone, dest.zone, orig.point, dest.point, 0)
+    assert len(head) == 58, len(head)
+    out = bytearray(head)
+    for o, d, attr, to, frm, subj, text in msgs:
+        out += struct.pack("<HHHHHH", 2, o.node, d.node, o.net, d.net, attr) + struct.pack("<H", 0)
+        out += _ftn_date(time.time()).encode("ascii") + b"\0"
+        for s, limit in ((to, 35), (frm, 35), (subj, 71)):
+            out += s.encode(encoding, "replace").replace(b"\0", b"")[:limit] + b"\0"
+        out += text.encode(encoding, "replace").replace(b"\0", b"")[:MAX_TEXT] + b"\0"
+    out += b"\0\0"
+    return bytes(out)
+
+
+ATTR_CRASH, ATTR_HOLD = 0x0002, 0x0200          # Attributbits im Paketkopf einer Nachricht
+
+
+class PacketError(Exception):
+    pass
+
+
+def _cstr(data: bytes, pos: int, limit: int) -> Tuple[bytes, int]:
+    end = data.find(b"\0", pos, pos + limit + 1)
+    if end < 0:
+        raise PacketError("unterminated string")
+    return data[pos:end], end + 1
+
+
+def read_packet(data: bytes) -> Tuple[Addr, Addr, str, List[Msg]]:
+    """Liest ein Paket (Typ 2 und 2+). Gibt (von, an, Paketpasswort, Nachrichten) zurück."""
+    if len(data) > MAX_PACKET:
+        raise PacketError("packet too large")
+    if len(data) < 60:
+        raise PacketError("packet too short")
+    (onode, dnode, _y, _mo, _d, _h, _mi, _s, _baud, ptype, onet, dnet) = struct.unpack_from("<HHHHHHHHHHHH", data, 0)
+    if ptype != 2:
+        raise PacketError("unsupported packet type %d" % ptype)
+    password = data[26:34].split(b"\0", 1)[0].decode("ascii", "replace")
+    ozone, dzone = struct.unpack_from("<HH", data, 34)
+    cap_valid, = struct.unpack_from("<H", data, 40)
+    cap, = struct.unpack_from("<H", data, 44)
+    opoint = dpoint = 0
+    if cap_valid == ((cap >> 8) | ((cap & 0xFF) << 8)) and cap & 1:       # Typ 2+
+        z2o, z2d, opoint, dpoint = struct.unpack_from("<HHHH", data, 46)
+        ozone, dzone = z2o or ozone, z2d or dzone
+        if opoint and onet == 0xFFFF:
+            onet, = struct.unpack_from("<H", data, 38)
+    orig, dest = Addr(ozone, onet, onode, opoint), Addr(dzone, dnet, dnode, dpoint)
+    msgs: List[Msg] = []
+    pos = 58
+    while pos + 2 <= len(data):
+        mtype, = struct.unpack_from("<H", data, pos)
+        pos += 2
+        if mtype == 0:
+            break
+        if mtype != 2 or pos + 14 > len(data):
+            raise PacketError("bad message header")
+        mo, md, mon, mdn, attr, _cost = struct.unpack_from("<HHHHHH", data, pos)
+        pos += 12
+        date, pos = _cstr(data, pos, 20)
+        to, pos = _cstr(data, pos, 36)
+        frm, pos = _cstr(data, pos, 36)
+        subj, pos = _cstr(data, pos, 72)
+        text, pos = _cstr(data, pos, MAX_TEXT)
+        m = Msg(Addr(ozone, mon, mo), Addr(dzone, mdn, md), attr, date.decode("ascii", "replace"),
+                to.decode("cp437", "replace"), frm.decode("cp437", "replace"), subj.decode("cp437", "replace"))
+        _parse_text(m, text)
+        msgs.append(m)
+        if len(msgs) > MAX_MESSAGES_PER_PACKET:
+            raise PacketError("too many messages")
+    return orig, dest, password, msgs
+
+
+def _decode(raw: bytes, chrs: str) -> str:
+    name = chrs.split(" ", 1)[0].upper() if chrs else ""
+    codec = {"UTF-8": "utf-8", "LATIN-1": "latin-1", "CP437": "cp437", "CP850": "cp850", "CP866": "cp866",
+             "CP1252": "cp1252", "IBMPC": "cp437", "+7_FIDO": "cp866"}.get(name, "cp437")
+    return raw.decode(codec, "replace")
+
+
+def _parse_text(m: Msg, raw: bytes) -> None:
+    chrs = ""
+    for line in raw.split(b"\r"):
+        if line.startswith(b"\x01CHRS:") or line.startswith(b"\x01CHARSET:"):
+            chrs = line.split(b":", 1)[1].decode("ascii", "replace").strip()
+    m.chrs = chrs
+    body: List[str] = []
+    for rawline in raw.replace(b"\n", b"").split(b"\r"):
+        line = _decode(rawline, chrs)
+        if rawline.startswith(b"\x01"):
+            km = re.match(r"^([A-Za-z0-9_]+)(?::\s*|\s+)(.*)$", line[1:])
+            if not km:
+                continue
+            key, val = km.group(1).upper(), km.group(2).strip()
+            if key == "MSGID":
+                m.msgid = val
+            elif key == "REPLY":
+                m.reply = val
+            elif key == "PATH":
+                m.path += val.split()
+            elif key == "VIA" and len(m.vias) < 60:
+                m.vias.append(val[:80])
+            elif key == "INTL":
+                parts = val.split()
+                if len(parts) == 2:
+                    try:
+                        d, o = Addr.parse(parts[0]), Addr.parse(parts[1])
+                        m.dest = Addr(d.zone, d.net, d.node, m.dest.point)
+                        m.orig = Addr(o.zone, o.net, o.node, m.orig.point)
+                    except ValueError:
+                        pass
+            elif key == "FMPT" and val.isdigit():
+                m.orig = Addr(m.orig.zone, m.orig.net, m.orig.node, int(val))
+            elif key == "TOPT" and val.isdigit():
+                m.dest = Addr(m.dest.zone, m.dest.net, m.dest.node, int(val))
+            continue
+        if line.startswith("AREA:") and not body and not m.area:
+            m.area = line[5:].strip().upper()
+            continue
+        if line.startswith("SEEN-BY:"):
+            m.seenby += line[8:].split()
+            continue
+        if line.startswith(" * Origin:"):
+            mo = re.search(r"\((\d+:\d+/\d+(?:\.\d+)?)(?:@[\w.\-]+)?\)\s*$", line)
+            if mo:
+                m.origin_addr = mo.group(1)
+        body.append("".join(c for c in line if c.isprintable() or c == "\t"))
+    while body and not body[-1].strip():
+        body.pop()
+    m.body = body
+    m.seenby, m.path = m.seenby[:MAX_NODES], m.path[:MAX_NODES]
+
+
+def format_message(text: str, kludges: List[str], seenby: List[str], path: List[str], area: str = "",
+                   tear: str = "", origin: str = "") -> str:
+    lines = []
+    if area:
+        lines.append("AREA:" + area)
+    lines += ["\x01" + k for k in kludges]
+    lines += text.replace("\r\n", "\n").replace("\r", "\n").split("\n")
+    if tear:
+        lines.append("--- " + tear)
+    if origin:
+        lines.append(" * Origin: " + origin)
+    if seenby:
+        lines.append("SEEN-BY: " + " ".join(seenby))
+    if path:
+        lines.append("\x01PATH: " + " ".join(path))
+    return "\r".join(lines) + "\r"
+
+
+# --- Konfiguration --------------------------------------------------------------
+@dataclass
+class Link:
+    name: str
+    address: Addr
+    host: str = ""
+    port: int = 24554
+    tls: bool = False                               # beim Anruf TLS sprechen (Port der Gegenstelle für TLS eintragen)
+    tls_fingerprint: str = ""                       # SHA-256 ihres Zertifikats; leer = gegen die Zertifizierungsstellen prüfen
+    password: str = ""
+    packet_password: str = ""
+    areas: List[str] = field(default_factory=list)
+    poll_minutes: int = 0
+    netmail: bool = False
+    bundle: bool = False
+    # Hub-Betrieb
+    areafix_password: str = ""                      # leer = AreaFix für diesen Link aus
+    areafix_allow: List[str] = field(default_factory=list)   # Echo-Muster, die er abonnieren darf, z. B. ["FSX_*"]
+    route: List[str] = field(default_factory=list)  # Netmail an diese Adressmuster (z. B. "2:240/*") über diesen Link
+    default_route: bool = False                     # Netmail ohne bessere Route geht hierher
+    use_nodelist: bool = False                      # ohne `host`: Adresse und Port aus der Nodelist (IBN/INA)
+    tic_password: str = ""                          # leer = von diesem Link keine TIC-Dateien annehmen/an ihn senden
+    tic_areas: List[str] = field(default_factory=list)   # TIC-Bereiche, die er senden/abonnieren darf ("*" = alle)
+    freq: bool = False                              # darf Dateien per FREQ anfordern
+    freq_password: str = ""                         # leer = ohne Passwort
+    filefix_password: str = ""                      # leer = FileFix für diesen Link aus
+    filefix_allow: List[str] = field(default_factory=list)   # TIC-Muster, die er sich selbst bestellen darf
+    uplink_password: str = ""                       # AreaFix-Passwort, das WIR bei dieser Gegenstelle angeben
+    base_areas: List[str] = field(default_factory=list, repr=False)   # Echos laut Konfigurationsdatei
+    tic_add: List[str] = field(default_factory=list, repr=False)      # per FileFix bestellt (nur Empfang)
+    tic_remove: List[str] = field(default_factory=list, repr=False)   # per FileFix abbestellt
+
+    def receives(self, tag: str) -> bool:
+        """Bekommt dieser Link Dateien aus dem TIC-Bereich? Bestellen erlaubt nicht, selbst welche zu schicken."""
+        tag = tag.upper()
+        if tag in self.tic_add:
+            return True
+        return tag not in self.tic_remove and ("*" in self.tic_areas or tag in self.tic_areas)
+
+    @property
+    def key(self) -> str:
+        return re.sub(r"[^0-9a-z]", "_", str(self.address).lower())
+
+
+@dataclass
+class FtnConfig:
+    enabled: bool = False
+    address: Optional[Addr] = None
+    origin: str = ""
+    charset: str = "cp437"
+    binkp_port: int = 0
+    binkp_host: str = "0.0.0.0"
+    binkp_tls_port: int = 0                         # zusätzlicher Port für BinkP über TLS (0 = aus)
+    links: List[Link] = field(default_factory=list)
+    areas: Dict[str, Dict[str, str]] = field(default_factory=dict)      # Echotag -> {"area": tag, "name": Name}
+    hub: bool = False
+    max_hops: int = 20
+    nodelist: str = "nodelist.*"                    # Dateimuster in data/ftn/nodelist (die neueste Datei gilt)
+    nodelist_strict: bool = False                   # Netmail an Knoten, die nicht in der Nodelist stehen, verbieten
+    nodelist_accept_inbound: bool = False           # NODELIST.nnn aus dem Eingang übernehmen (nur mit gültiger CRC)
+    tic_enabled: bool = False
+    tic_areas: Dict[str, Dict[str, str]] = field(default_factory=dict)   # TIC-Bereich -> {"area": Dateibereich, "name": Name}
+    freq_enabled: bool = False
+    freq_areas: List[str] = field(default_factory=list)                  # Dateibereiche, deren Dateien angefordert werden dürfen
+    freq_max_files: int = 10
+    freq_max_mb: int = 32
+    freq_daily: int = 50
+    freq_import_area: str = ""                      # Antworten auf eigene Anforderungen in diesen Dateibereich legen
+    name: str = ""                                  # Name eines weiteren Netzes ("" = Hauptnetz)
+    paused: set = field(default_factory=set)        # Echos abgeschalteter Links: Beiträge bleiben liegen
+    networks: List["FtnConfig"] = field(default_factory=list)            # weitere Netze mit eigener Adresse
+
+    @classmethod
+    def load(cls, path: Path) -> "FtnConfig":
+        path = Path(path)
+        if not path.exists():
+            return cls()
+        data = json.loads(path.read_text(encoding="utf-8"))
+        main = cls._from_data(data)
+        for entry in data.get("networks", []):
+            name = str(entry.get("name", "")).lower()
+            if not re.match(r"^[a-z0-9_\-]{1,16}$", name) or name in [n.name for n in main.networks]:
+                raise ValueError("networks: jedes Netz braucht einen eigenen Namen (a-z, 0-9, _ -): %r" % name)
+            # Zeichensatz, Origin und Grenzen gelten wie im Hauptnetz, wenn das Netz nichts Eigenes sagt
+            base = {k: data[k] for k in ("origin", "charset", "max_hops", "hub") if k in data}
+            net = cls._from_data(dict(base, **entry, enabled=True))
+            net.name = name
+            main.networks.append(net)
+        cls._check_networks(main)
+        return main
+
+    @staticmethod
+    def _check_networks(main: "FtnConfig") -> None:
+        """Netmail wird nach Zone, Echomail nach Echotag zugeordnet: beides darf nur einem Netz gehören."""
+        zones, tags, tic = {}, {}, {}
+        for cfg in [main] + main.networks:
+            label = cfg.name or "Hauptnetz"
+            if cfg.address is None:
+                continue
+            if main.networks and cfg.address.zone in zones:
+                raise ValueError("Zone %d kommt in „%s“ und „%s“ vor" % (cfg.address.zone, zones[cfg.address.zone], label))
+            zones[cfg.address.zone] = label
+            for found, seen, what in ((cfg.areas, tags, "Echo"), (cfg.tic_areas, tic, "TIC-Bereich")):
+                for tag in found:
+                    if tag in seen:
+                        raise ValueError("%s %s steht in „%s“ und „%s“" % (what, tag, seen[tag], label))
+                    seen[tag] = label
+
+    @classmethod
+    def _from_data(cls, data: Dict) -> "FtnConfig":
+        links = []
+        paused = set()
+        for l in data.get("links", []):
+            if not l.get("active", True):
+                Addr.parse(l["address"])                             # auch abgeschaltete müssen lesbar sein
+                paused.update(str(a).upper() for a in l.get("areas", []))
+                continue
+            links.append(Link(name=str(l.get("name", l["address"])), address=Addr.parse(l["address"]),
+                              host=str(l.get("host", "")), port=int(l.get("port", 24554)),
+                              tls=bool(l.get("tls", False)), tls_fingerprint=str(l.get("tls_fingerprint", "")),
+                              password=str(l.get("password", "")), packet_password=str(l.get("packet_password", "")),
+                              areas=[str(a).upper() for a in l.get("areas", [])],
+                              poll_minutes=int(l.get("poll_minutes", 0)), netmail=bool(l.get("netmail", False)),
+                              bundle=bool(l.get("bundle", False)),
+                              areafix_password=str(l.get("areafix_password", "")),
+                              areafix_allow=[str(a).upper() for a in l.get("areafix_allow", [])],
+                              route=[str(a) for a in l.get("route", [])],
+                              default_route=bool(l.get("default_route", False)),
+                              use_nodelist=bool(l.get("use_nodelist", False)),
+                              tic_password=str(l.get("tic_password", "")),
+                              tic_areas=[str(a).upper() for a in l.get("tic_areas", [])],
+                              filefix_password=str(l.get("filefix_password", "")),
+                              filefix_allow=[str(a).upper() for a in l.get("filefix_allow", [])],
+                              freq=bool(l.get("freq", False)), freq_password=str(l.get("freq_password", "")),
+                              uplink_password=str(l.get("uplink_password", ""))))
+        areas = {str(k).upper(): v for k, v in data.get("areas", {}).items()}
+        tic, freq = data.get("tic") or {}, data.get("freq") or {}
+        return cls(paused=paused, tic_enabled=bool(tic.get("enabled", False)),
+                   tic_areas={str(k).upper(): v for k, v in (tic.get("areas") or {}).items() if isinstance(v, dict)},
+                   freq_enabled=bool(freq.get("enabled", False)),
+                   freq_areas=[str(a) for a in freq.get("areas", [])],
+                   freq_max_files=max(1, min(100, int(freq.get("max_files", 10)))),
+                   freq_max_mb=max(1, min(512, int(freq.get("max_mb", 32)))),
+                   freq_daily=max(1, min(1000, int(freq.get("daily", 50)))),
+                   freq_import_area=str(freq.get("import_area", "")),
+                   enabled=bool(data.get("enabled", False)), address=Addr.parse(data["address"]),
+                   origin=str(data.get("origin", "")), charset=str(data.get("charset", "cp437")).lower(),
+                   binkp_port=int(data.get("binkp_port", 0)), binkp_host=str(data.get("binkp_host", "0.0.0.0")),
+                   binkp_tls_port=int(data.get("binkp_tls_port", 0)),
+                   links=links, areas=areas, hub=bool(data.get("hub", False)),
+                   max_hops=max(1, min(60, int(data.get("max_hops", 20)))),
+                   nodelist=str(data.get("nodelist", "nodelist.*")),
+                   nodelist_strict=bool(data.get("nodelist_strict", False)),
+                   nodelist_accept_inbound=bool(data.get("nodelist_accept_inbound", False)))
+
+
+def seen_by(addrs: List[Addr]) -> List[str]:
+    """SEEN-BY-Einträge: Net wird weggelassen, wenn sie dem vorigen Eintrag gleicht."""
+    return nodes_to_seenby({(x.net, x.node) for x in addrs})
+
+
+def nodes_to_seenby(nodes) -> List[str]:
+    out, last_net = [], None
+    for a in sorted(nodes):
+        out.append(str(a[1]) if a[0] == last_net else "%d/%d" % a)
+        last_net = a[0]
+    return out
+
+
+def parse_nodes(entries: List[str]) -> set:
+    """SEEN-BY/PATH-Einträge ("240/1 9999 250/3") -> {(net, node)}; ein Eintrag ohne Net erbt das vorige."""
+    out, net = set(), None
+    for e in entries[:MAX_NODES]:
+        try:
+            if "/" in e:
+                n, _, f = e.partition("/")
+                net = int(n)
+                node = int(f.split(".")[0])
+            elif net is not None:
+                node = int(e.split(".")[0])
+            else:
+                continue
+            out.add((net, node))
+        except ValueError:
+            continue
+    return out
+
+
+def toss_result() -> Dict[str, int]:
+    return {"packets": 0, "echo": 0, "netmail": 0, "dupes": 0, "bad": 0, "forwarded": 0, "routed": 0, "areafix": 0,
+            "nodelist": 0, "tic": 0, "freq": 0}
+
+
+# --- Manager --------------------------------------------------------------------
+class FtnManager:
+    """Ein Netz. Der Manager des Hauptnetzes hält die weiteren in `nets`; jedes hat eigene Adresse und eigene Ordner."""
+
+    def __init__(self, server, cfg: Optional[FtnConfig] = None):
+        self.server = server
+        main = cfg is None
+        self.cfg = FtnConfig.load(server.base_dir / "config" / "ftn.json") if main else cfg
+        self.name = self.cfg.name
+        root = server.base_dir / "data" / "ftn"
+        if not main:
+            root = root / "nets" / self.name
+        self.nets: List["FtnManager"] = []
+        self.foreign_tags: set = set()                 # Hauptnetz: Echos, die einem weiteren Netz gehören
+        self.foreign_zones: set = set()
+        self.inbound, self.outbound, self.bad = root / "inbound", root / "outbound", root / "bad"
+        for d in (self.inbound, self.outbound, self.bad):
+            d.mkdir(parents=True, exist_ok=True)
+        self.last: Dict[str, str] = {}                 # Link-Schlüssel -> letztes Ergebnis
+        self._due: Dict[str, float] = {}
+        self._lock = asyncio.Lock()
+        self._task: Optional[asyncio.Future] = None
+        self._binkp = None
+        self._binkp_tls = None
+        self._crash_tasks: set = set()
+        self._fwd: Dict[str, List[Tuple]] = {}         # Link-Schlüssel -> weitergeleitete Nachrichten
+        self.nodelist_dir = root / "nodelist"
+        self.nodelist_dir.mkdir(parents=True, exist_ok=True)
+        self.nodelist: Optional[Nodelist] = None
+        self._nl_key: Optional[Tuple] = None
+        self.subs_file = root / "subscriptions.json"
+        from .tic import FreqHandler, TicHandler
+        self.tic = TicHandler(self)
+        self.freq = FreqHandler(self)
+        for l in self.cfg.links:
+            l.base_areas = list(l.areas)
+        self._load_subs()
+
+    # --- Abonnements (AreaFix) ---
+    def _load_subs(self) -> None:
+        try:
+            subs = json.loads(self.subs_file.read_text(encoding="utf-8")) if self.subs_file.exists() else {}
+        except (OSError, ValueError):
+            log.error("FTN: %s ist unlesbar, Abos werden ignoriert", self.subs_file)
+            subs = {}
+        for l in self.cfg.links:
+            s = subs.get(l.key) or {}
+            drop = {str(x).upper() for x in s.get("remove", [])}
+            l.areas = [a for a in l.base_areas if a not in drop] + [
+                str(a).upper() for a in s.get("add", []) if str(a).upper() not in l.base_areas]
+            l.tic_add = [str(x).upper() for x in s.get("tic_add", [])]
+            l.tic_remove = [str(x).upper() for x in s.get("tic_remove", [])]
+
+    def set_subscriptions(self, link: Link, areas: List[str]) -> None:
+        link.areas = list(dict.fromkeys(areas))
+        try:
+            subs = json.loads(self.subs_file.read_text(encoding="utf-8")) if self.subs_file.exists() else {}
+        except (OSError, ValueError):
+            subs = {}
+        self._write_subs(subs, link)
+
+    def _write_subs(self, subs: Dict, link: Link) -> None:
+        subs[link.key] = {"add": [a for a in link.areas if a not in link.base_areas],
+                          "remove": [a for a in link.base_areas if a not in link.areas]}
+        for key, value in (("tic_add", link.tic_add), ("tic_remove", link.tic_remove)):
+            if value:
+                subs[link.key][key] = value
+        tmp = self.subs_file.with_suffix(".tmp")
+        tmp.write_text(json.dumps(subs, indent=2), encoding="utf-8")
+        os.replace(tmp, self.subs_file)
+
+    # --- Netze ---
+    def all(self) -> List["FtnManager"]:
+        return [self] + self.nets
+
+    def all_links(self) -> List[Link]:
+        return [l for m in self.all() for l in m.cfg.links]
+
+    def owner(self, link: Link) -> "FtnManager":
+        return next((m for m in self.all() if any(x is link for x in m.cfg.links)), self)
+
+    def manager_for(self, addr: Addr) -> Tuple["FtnManager", Optional[Link]]:
+        for m in self.all():
+            link = m.link_for(addr)
+            if link is not None:
+                return m, link
+        return self, None
+
+    def for_zone(self, zone: int) -> "FtnManager":
+        return next((m for m in self.nets if m.cfg.address.zone == zone), self)
+
+    def _owns_tag(self, tag: str) -> bool:
+        return tag in self.cfg.areas if self.name else tag not in self.foreign_tags
+
+    def _owns_zone(self, zone: int) -> bool:
+        return zone == self.cfg.address.zone if self.name else zone not in self.foreign_zones
+
+    # --- Hilfen ---
+    def link_for(self, addr: Addr) -> Optional[Link]:
+        for l in self.cfg.links:
+            if (l.address.zone, l.address.net, l.address.node) == (addr.zone, addr.net, addr.node):
+                return l
+        return None
+
+    def out_dir(self, link: Link) -> Path:
+        d = self.outbound / link.key
+        d.mkdir(parents=True, exist_ok=True)
+        return d
+
+    def outbound_files(self, link: Link, held: bool = False) -> List[Path]:
+        """Was an diesen Link geht. `held`: auch was „Hold“ ist, also nur abgeholt wird, wenn er uns anruft."""
+        dirs = [self.out_dir(link)] + ([self.out_dir(link) / "hold"] if held else [])
+        return sorted(p for d in dirs if d.is_dir() for p in d.iterdir() if p.is_file() and not p.is_symlink())
+
+    def direct_link(self, dest: Addr) -> Optional[Link]:
+        """Der Link, der selbst diese Adresse ist (und Netmail führt), sonst None."""
+        return next((l for l in self.cfg.links if l.netmail and
+                     (l.address.zone, l.address.net, l.address.node) == (dest.zone, dest.net, dest.node)), None)
+
+    def ensure_areas(self) -> None:
+        db = self.server.db
+        for tag, spec in self.cfg.areas.items():
+            local = str(spec.get("area") or tag.lower())
+            if not re.match(r"^[A-Za-z0-9_\-]{1,20}$", local):
+                log.error("FTN: ungültiger Bereichsname %r", local)
+                continue
+            area = db.area_by_tag(local)
+            if area is None:
+                db.create_area(local, str(spec.get("name") or tag), "FidoNet echo %s" % tag)
+                area = db.area_by_tag(local)
+            if area["echotag"].upper() != tag:
+                db.set_echotag(area["id"], tag)
+
+    async def start(self) -> None:
+        if not self.cfg.enabled or self.cfg.address is None:
+            return
+        self.ensure_areas()
+        if self.cfg.tic_enabled:
+            self.tic.ensure_areas()
+        self.reload_nodelist()
+        for net in self.cfg.networks:
+            sub = FtnManager(self.server, net)
+            self.nets.append(sub)
+            self.foreign_tags.update(net.areas)
+            self.foreign_zones.add(net.address.zone)
+        for sub in self.nets:
+            await sub.start()
+        if self.cfg.binkp_port and not self.name:
+            from . import binkp
+            self._binkp = await binkp.start_server(self)
+        if self.cfg.binkp_tls_port and not self.name:
+            from . import binkp
+            self._binkp_tls = await binkp.start_tls_server(self)
+        self._task = asyncio.ensure_future(self._loop())
+        log.info("FTN aktiv: %s, %d Link(s)", self.cfg.address, len(self.cfg.links))
+
+    async def stop(self) -> None:
+        for sub in self.nets:
+            await sub.stop()
+        if self._task:
+            self._task.cancel()
+        for task in list(self._crash_tasks):
+            task.cancel()
+        for srv in (self._binkp, self._binkp_tls):
+            if srv:
+                srv.close()
+                await srv.wait_closed()
+
+    async def _loop(self) -> None:
+        while True:
+            await asyncio.sleep(30)
+            try:
+                now = time.time()
+                self.reload_nodelist()
+                self.tic.hatch()
+                for link in self.cfg.links:
+                    if self.endpoint(link) and link.poll_minutes and now >= self._due.get(link.key, 0):
+                        self._due[link.key] = now + link.poll_minutes * 60
+                        await self.poll(link)
+                if any(self.inbound.iterdir()):
+                    await self.toss()
+            except asyncio.CancelledError:
+                raise
+            except Exception:
+                log.exception("FTN-Schleife")
+
+    # --- Nodelist ---
+    def reload_nodelist(self, force: bool = False) -> str:
+        """Lädt die neueste Datei aus data/ftn/nodelist, wenn sie neu oder geändert ist. Gibt eine Statuszeile zurück."""
+        path = find_latest(self.nodelist_dir, self.cfg.nodelist)
+        if path is None:
+            return "no nodelist file"
+        st = path.stat()
+        key = (path.name, st.st_mtime, st.st_size)
+        if key == self._nl_key and not force:
+            return "unchanged"
+        self._nl_key = key
+        try:
+            nl = Nodelist.load(path)
+        except (NodelistError, OSError) as exc:
+            log.error("Nodelist %s unbrauchbar: %s", path.name, exc)
+            return "error: %s" % exc
+        if nl.crc_ok is False:
+            log.warning("Nodelist %s: CRC stimmt nicht mit der Kopfzeile überein", path.name)
+        self.nodelist = nl
+        log.info("Nodelist geladen: %s, %d Knoten", path.name, len(nl))
+        return "loaded %s (%d nodes)" % (path.name, len(nl))
+
+    def endpoint(self, link: Link) -> Optional[Tuple[str, int]]:
+        """Wohin verbinden? Eingetragener Host, sonst (bei use_nodelist) Adresse und Port aus der Nodelist."""
+        if link.host:
+            return link.host, link.port
+        if link.use_nodelist and self.nodelist is not None:
+            node = self.nodelist.get(link.address.zone, link.address.net, link.address.node)
+            if node is not None and not node.down:
+                return node.inet()
+        return None
+
+    def _accept_nodelist(self, path: Path, res: Dict[str, int]) -> None:
+        """Eine per BinkP gelieferte NODELIST.nnn übernehmen - nur, wenn sie sich lesen lässt und die CRC stimmt."""
+        try:
+            nl = Nodelist.load(path)
+            if nl.crc_ok is not True:
+                raise NodelistError("CRC missing or wrong")
+        except (NodelistError, OSError) as exc:
+            log.warning("FTN: eingegangene Nodelist %s abgelehnt: %s", path.name, exc)
+            res["bad"] += 1
+            shutil.move(str(path), str(self.bad / ("%d_%s" % (time.time(), path.name))))
+            return
+        os.replace(path, self.nodelist_dir / path.name)
+        old = sorted((p for p in self.nodelist_dir.iterdir() if p.is_file()), key=lambda p: p.stat().st_mtime)
+        for p in old[:-4]:
+            p.unlink(missing_ok=True)                       # nur die letzten vier Listen behalten
+        res["nodelist"] += 1
+        self.server.audit("ftn: new nodelist %s (%d nodes)" % (path.name, len(nl)))
+        self.reload_nodelist(force=True)
+
+    def _accept_nodediff(self, path: Path, res: Dict[str, int]) -> None:
+        """Eine per BinkP gelieferte NODEDIFF.nnn auf die aktuelle Nodelist anwenden (nur mit stimmender CRC der neuen Liste)."""
+        try:
+            target, nl, again = nodediff.apply_file(self.nodelist_dir, self.cfg.nodelist, path)
+        except (NodelistError, OSError) as exc:
+            log.warning("FTN: eingegangene Nodediff %s abgelehnt: %s", path.name, exc)
+            res["bad"] += 1
+            shutil.move(str(path), str(self.bad / ("%d_%s" % (time.time(), path.name))))
+            return
+        path.unlink(missing_ok=True)
+        if not again:
+            res["nodelist"] += 1
+            self.server.audit("ftn: nodediff %s applied -> %s (%d nodes)" % (path.name, target.name, len(nl)))
+            self.reload_nodelist(force=True)
+
+    # --- Tosser ---
+    async def toss(self) -> Dict[str, int]:
+        async with self._lock:
+            res = self._toss()
+        for sub in self.nets:
+            for key, value in (await sub.toss()).items():
+                res[key] += value
+        return res
+
+    def _toss(self) -> Dict[str, int]:
+        res = toss_result()
+        try:
+            self._toss_files(res)
+        finally:
+            self._flush_forwarded()
+        if res["packets"] or res["bad"]:
+            log.info("toss: %s", res)
+            self.server.audit("ftn toss: %s" % res)
+        return res
+
+    def _flush_forwarded(self) -> None:
+        pending, self._fwd = self._fwd, {}
+        for link in self.cfg.links:
+            items = pending.get(link.key) or []
+            for i in range(0, len(items), 500):
+                self._write_outbound(link, items[i:i + 500])
+
+    def _toss_files(self, res: Dict[str, int]) -> None:
+        if self.cfg.tic_enabled:
+            self.tic.process(res)
+        for path in sorted(self.inbound.iterdir()):
+            if not path.is_file() or path.is_symlink() or path.name.endswith(".part"):
+                continue
+            if path.suffix.lower() == ".tic" and self.cfg.tic_enabled:
+                continue                                              # wartet noch auf seine Datei
+            if self.cfg.freq_enabled and self.freq.claim(path):
+                res["freq"] += 1
+                continue
+            if self.cfg.nodelist_accept_inbound and re.match(r"^nodelist\.(z\d\d|\d{3}|zip)$", path.name, re.I):
+                self._accept_nodelist(path, res)
+                continue
+            if self.cfg.nodelist_accept_inbound and re.match(r"^nodediff\.(z\d\d|\d{3}|zip)$", path.name, re.I):
+                self._accept_nodediff(path, res)
+                continue
+            try:
+                packets = self._unpack(path)
+                for name, data in packets:
+                    self._toss_packet(name, data, res)
+                path.unlink()
+            except (PacketError, zipfile.BadZipFile, ValueError) as exc:
+                if self.cfg.tic_enabled and path.suffix.lower() != ".req" and time.time() - path.stat().st_mtime < 7200:
+                    continue                                          # vielleicht gehört sie zu einer TIC, die noch kommt
+                log.warning("FTN: %s ist unbrauchbar: %s", path.name, exc)
+                res["bad"] += 1
+                shutil.move(str(path), str(self.bad / ("%d_%s" % (time.time(), path.name))))
+
+    @staticmethod
+    def _unpack(path: Path) -> List[Tuple[str, bytes]]:
+        data = path.read_bytes() if path.stat().st_size <= MAX_PACKET * 4 else b""
+        if not data:
+            raise PacketError("file too large")
+        if data[:2] == b"PK":                                       # ZIP-Bündel (ArcMail)
+            out, total = [], 0
+            with zipfile.ZipFile(path) as z:
+                for info in z.infolist():
+                    if info.filename.lower().endswith(".pkt") and not info.is_dir():
+                        total += info.file_size
+                        if info.file_size > MAX_PACKET or total > MAX_PACKET * 4:
+                            raise PacketError("bundle too large")
+                        out.append((os.path.basename(info.filename), z.read(info)))
+            return out
+        return [(path.name, data)]
+
+    def _toss_packet(self, name: str, data: bytes, res: Dict[str, int]) -> None:
+        db, cfg = self.server.db, self.cfg
+        orig, dest, pw, msgs = read_packet(data)
+        link = self.link_for(orig)
+        if link is None:
+            raise PacketError("packet from unknown node %s" % orig)
+        if link.packet_password and pw != link.packet_password:
+            raise PacketError("wrong packet password from %s" % orig)
+        if (dest.zone, dest.net, dest.node) != (cfg.address.zone, cfg.address.net, cfg.address.node):
+            raise PacketError("packet addressed to %s, not to us" % dest)
+        res["packets"] += 1
+        for m in msgs:
+            ident = m.msgid or "h:" + hashlib.sha1(("%s|%s|%s|%s" % (m.orig, m.frm, m.subject, "\n".join(m.body))).encode(
+                "utf-8", "replace")).hexdigest()
+            if m.area:
+                self._toss_echo(link, m, ident, res)
+            else:
+                self._toss_netmail(link, m, ident, res)
+
+    def _created(self, m: Msg) -> int:
+        return min(parse_ftn_date(m.date), int(time.time()))
+
+    def _toss_echo(self, link: Link, m: Msg, ident: str, res: Dict[str, int]) -> None:
+        db = self.server.db
+        area = db.area_by_echotag(m.area)
+        if area is None or m.area not in link.areas:
+            log.warning("FTN: Echo %s von %s nicht abonniert/verknüpft", m.area, link.address)
+            res["bad"] += 1
+            return
+        if "%d/%d" % (self.cfg.address.net, self.cfg.address.node) in m.path or db.msgid_seen(ident):
+            res["dupes"] += 1
+            return
+        db.remember_msgid(ident)
+        to = m.to if m.to.upper() != "ALL" else None
+        reply = None
+        if m.reply:
+            row = db.conn.execute("SELECT id FROM messages WHERE msgid=? AND area_id=?", (m.reply, area["id"])).fetchone()
+            reply = row[0] if row else None
+        db.post_message(area["id"], db.network_user_id(), m.subject[:72] or "(no subject)", "\n".join(m.body),
+                        reply_to=reply, from_name=(m.frm or "?")[:36], to_name=to, msgid=m.msgid or None,
+                        origin=m.origin_addr or str(m.orig), net_status="in", created=self._created(m))
+        res["echo"] += 1
+        if self.cfg.hub:
+            res["forwarded"] += self._forward_echo(link, m)
+
+    def _forward_echo(self, source: Link, m: Msg) -> int:
+        """Hub: Echomail an alle anderen Abonnenten weitergeben und SEEN-BY/PATH ergänzen."""
+        me = self.cfg.address
+        subscribers = [l for l in self.cfg.links if m.area in l.areas]
+        seen = parse_nodes(m.seenby) | parse_nodes(m.path) | {(me.net, me.node)}
+        seen |= {(l.address.net, l.address.node) for l in subscribers}
+        already = parse_nodes(m.seenby) | parse_nodes(m.path) | {(m.orig.net, m.orig.node)}
+        targets = [l for l in subscribers if l is not source and (l.address.net, l.address.node) not in already]
+        if not targets:
+            return 0
+        path = list(m.path)
+        if not path or path[-1] != "%d/%d" % (me.net, me.node):
+            path.append("%d/%d" % (me.net, me.node))
+        kl = []
+        if m.msgid:
+            kl.append("MSGID: " + m.msgid)
+        if m.reply:
+            kl.append("REPLY: " + m.reply)
+        kl.append("CHRS: %s" % ("UTF-8 4" if self.cfg.charset == "utf-8" else "CP437 2"))
+        text = format_message("\n".join(m.body), kl, nodes_to_seenby(seen), path, area=m.area)
+        for l in targets:
+            self._fwd.setdefault(l.key, []).append((m.orig, l.address, 0, m.to or "All", m.frm, m.subject, text))
+        return len(targets)
+
+    def _toss_netmail(self, link: Link, m: Msg, ident: str, res: Dict[str, int]) -> None:
+        db, cfg = self.server.db, self.cfg
+        local = (m.dest.zone, m.dest.net, m.dest.node) == (cfg.address.zone, cfg.address.net, cfg.address.node)
+        if not local and not (cfg.hub and link.netmail):
+            log.warning("FTN: Netmail für %s wird nicht weitergeleitet (kein Hub oder Link ohne netmail)", m.dest)
+            res["bad"] += 1
+            return
+        if db.msgid_seen(ident):
+            res["dupes"] += 1
+            return
+        db.remember_msgid(ident)
+        if not local:
+            return self._route_netmail(link, m, res)
+        if cfg.hub and m.to.strip().lower() in ("areafix", "areamgr", "areamanager"):
+            return self._areafix(link, m, res)
+        if cfg.hub and cfg.tic_enabled and m.to.strip().lower() in ("filefix", "allfix", "filemgr"):
+            return self._filefix(link, m, res)
+        target = db.get_user_by_handle(m.to.strip())
+        subject, body = m.subject[:60] or "(no subject)", "\n".join(m.body)
+        if target is None or target.get("system") or target["locked"]:
+            target = db.get_user_by_handle(self.server.config.sysop_name)
+            if target is None:
+                res["bad"] += 1
+                return
+            subject = ("[for %s] %s" % (m.to.strip()[:20], subject))[:60]
+        db.send_mail(db.network_user_id(), target["id"], subject, body,
+                     from_name="%s (%s)" % (m.frm[:30], m.orig), origin=str(m.orig), created=self._created(m))
+        res["netmail"] += 1
+
+    # --- Hub: Netmail-Routing ---
+    def route_link(self, dest: Addr, exclude: Optional[Link] = None) -> Optional[Link]:
+        """Welcher Link bekommt Netmail an `dest`? Direkt, dann längstes Muster, dann Standardroute."""
+        usable = [l for l in self.cfg.links if l.netmail]
+        for l in usable:
+            if (l.address.zone, l.address.net, l.address.node) == (dest.zone, dest.net, dest.node):
+                return None if l is exclude else l
+        text = "%d:%d/%d" % (dest.zone, dest.net, dest.node)
+        best, best_len = None, -1
+        for l in usable:
+            for pat in l.route:
+                if fnmatch.fnmatchcase(text, pat) and len(pat) > best_len:
+                    best, best_len = l, len(pat)
+        if best is None and self.nodelist is not None:
+            n = self.nodelist.get(dest.zone, dest.net, dest.node)
+            host = self.nodelist.get(dest.zone, dest.net, 0)
+            for cand in ([self.nodelist.hub_of(n)] if n else []) + [host]:
+                if cand is not None:
+                    hit = next((l for l in usable if (l.address.zone, l.address.net, l.address.node) ==
+                                (cand.zone, cand.net, cand.node)), None)
+                    if hit is not None:
+                        best = hit
+                        break
+        if best is None:
+            best = next((l for l in usable if l.default_route), None)
+        return None if best is exclude else best
+
+    def _route_netmail(self, source: Link, m: Msg, res: Dict[str, int]) -> None:
+        me = self.cfg.address
+        if len(m.vias) >= self.cfg.max_hops:
+            log.warning("FTN: Netmail von %s an %s hat zu viele Stationen (%d), verworfen", m.orig, m.dest, len(m.vias))
+            res["bad"] += 1
+            return
+        target = self.route_link(m.dest, exclude=source)
+        if target is None:
+            log.warning("FTN: keine Route für Netmail an %s (von %s)", m.dest, source.name)
+            res["bad"] += 1
+            return
+        kl = ["INTL %d:%d/%d %d:%d/%d" % (m.dest.zone, m.dest.net, m.dest.node, m.orig.zone, m.orig.net, m.orig.node)]
+        if m.orig.point:
+            kl.append("FMPT %d" % m.orig.point)
+        if m.dest.point:
+            kl.append("TOPT %d" % m.dest.point)
+        if m.msgid:
+            kl.append("MSGID: " + m.msgid)
+        if m.reply:
+            kl.append("REPLY: " + m.reply)
+        kl.append("CHRS: %s" % ("UTF-8 4" if self.cfg.charset == "utf-8" else "CP437 2"))
+        kl += ["Via " + v for v in m.vias]
+        kl.append("Via %s @%s Phosphor BBS" % (me, time.strftime("%Y%m%d.%H%M%S", time.gmtime())))
+        text = format_message("\n".join(m.body), kl, [], [])
+        self._fwd.setdefault(target.key, []).append((m.orig, m.dest, m.attr & 1, m.to, m.frm, m.subject, text))
+        res["routed"] += 1
+        self.server.audit("ftn route: netmail %s -> %s via %s" % (m.orig, m.dest, target.name))
+
+    # --- Hub: AreaFix ---
+    def _filefix(self, link: Link, m: Msg, res: Dict[str, int]) -> None:
+        """Wie AreaFix, für Dateibereiche (TIC): Passwort im Betreff, +BEREICH, -BEREICH, %LIST, %QUERY, %HELP."""
+        def reply(lines: List[str]) -> None:
+            self._areafix_reply(link, m.frm, lines, "FileFix")
+
+        if (m.orig.zone, m.orig.net, m.orig.node) != (link.address.zone, link.address.net, link.address.node):
+            log.warning("FTN: FileFix-Anfrage von %s über Link %s (falscher Absender)", m.orig, link.name)
+            res["bad"] += 1
+            return
+        pw = link.filefix_password
+        if not pw or not hmac.compare_digest(m.subject.strip().encode("utf-8", "replace"), pw.encode("utf-8")):
+            log.warning("FTN: FileFix von %s abgelehnt (Passwort falsch oder FileFix aus)", link.name)
+            res["bad"] += 1
+            if pw:
+                reply(["Request denied: wrong password."])
+            return
+
+        def allowed(tag: str) -> bool:
+            return tag in self.cfg.tic_areas and any(fnmatch.fnmatchcase(tag, p) for p in link.filefix_allow)
+
+        out = ["FileFix report for %s" % link.address, ""]
+        changed = False
+        for raw in m.body[:200]:
+            line = raw.strip()
+            if line.startswith("---") or line.startswith("* Origin"):
+                break
+            if not line:
+                continue
+            cmd = line.split()[0].upper()
+            if cmd == "%HELP":
+                out += ["Commands: %LIST  %QUERY  %HELP", "  %ALL  %-ALL    subscribe / unsubscribe all",
+                        "  %RESCAN ECHO [n]  resend the last n messages (default 50)","  +AREA or AREA  subscribe", "  -AREA          unsubscribe"]
+            elif cmd == "%LIST":
+                avail = sorted(t for t in self.cfg.tic_areas if allowed(t) or link.receives(t))
+                out += ["Available file areas (* = subscribed):"] + ["%s %s" % ("*" if link.receives(t) else " ", t) for t in avail]
+            elif cmd == "%QUERY":
+                out += ["Subscribed file areas:"] + ["  " + t for t in sorted(self.cfg.tic_areas) if link.receives(t)]
+            elif cmd.startswith("%"):
+                out.append("%s: unknown command" % cmd[:20])
+            else:
+                drop = cmd.startswith("-")
+                tag = cmd.lstrip("+-")[:40]
+                if drop:
+                    if tag in self.cfg.tic_areas and link.receives(tag):
+                        link.tic_add = [t for t in link.tic_add if t != tag]
+                        link.tic_remove = link.tic_remove + [tag] if tag not in link.tic_remove else link.tic_remove
+                        changed = True
+                        out.append("-%s: removed" % tag)
+                    else:
+                        out.append("-%s: not subscribed" % tag)
+                elif allowed(tag):
+                    link.tic_remove = [t for t in link.tic_remove if t != tag]
+                    if not link.receives(tag):
+                        link.tic_add = link.tic_add + [tag]
+                    changed = True
+                    out.append("+%s: subscribed" % tag)
+                else:
+                    out.append("+%s: not available" % tag)
+        if changed:
+            self.set_subscriptions(link, link.areas)
+            self.server.audit("ftn filefix: %s now receives %s" % (
+                link.name, ",".join(t for t in sorted(self.cfg.tic_areas) if link.receives(t)) or "(nothing)"))
+        reply(out)
+        res["areafix"] += 1
+
+    def _areafix_reply(self, link: Link, to_name: str, lines: List[str], robot: str = "AreaFix") -> None:
+        me = self.cfg.address
+        kl = ["INTL %d:%d/%d %d:%d/%d" % (link.address.zone, link.address.net, link.address.node, me.zone, me.net, me.node),
+              "MSGID: %s %s" % (me, os.urandom(4).hex()),
+              "CHRS: %s" % ("UTF-8 4" if self.cfg.charset == "utf-8" else "CP437 2")]
+        text = format_message("\n".join(lines), kl, [], [], tear=self._tear(),
+                              origin="%s (%s)" % (self.cfg.origin or self.server.config.bbs_name, me))
+        self._fwd.setdefault(link.key, []).append((me, link.address, 1, to_name[:35] or "Sysop", robot,
+                                                   robot + " reply", text))
+
+    def _echo_group(self, tag: str) -> str:
+        return str((self.cfg.areas.get(tag) or {}).get("group") or "").strip().upper()
+
+    def _areafix_allowed(self, link: Link, tag: str) -> bool:
+        """Muster gelten für den Echonamen; "@NAME" gilt für alle Echos der Gruppe NAME."""
+        if tag not in self.cfg.areas:
+            return False
+        group = self._echo_group(tag)
+        return any(bool(group) and group == p[1:] if p.startswith("@") else fnmatch.fnmatchcase(tag, p)
+                   for p in link.areafix_allow)
+
+    def _rescan(self, link: Link, tag: str, count: int) -> int:
+        """Die letzten `count` Nachrichten eines Echos noch einmal an genau diesen Link schicken."""
+        db, me = self.server.db, self.cfg.address
+        area = db.area_by_echotag(tag)
+        if area is None or count <= 0:
+            return 0
+        rows = db.conn.execute(
+            "SELECT m.*, COALESCE(m.from_name, u.handle) AS author FROM messages m JOIN users u ON u.id=m.from_id "
+            "WHERE m.area_id=? AND m.deleted=0 AND m.net_status!='pending' ORDER BY m.id DESC LIMIT ?",
+            (area["id"], count)).fetchall()                  # noch nicht Exportiertes holt der normale Lauf
+        nodes = [me, link.address]
+        for row in reversed(rows):
+            msgid = row["msgid"] or self._msgid(row["id"], row["created"])
+            kl = ["MSGID: " + msgid, "CHRS: %s" % ("UTF-8 4" if self.cfg.charset == "utf-8" else "CP437 2"),
+                  "RESCANNED %s" % me]
+            text = format_message(row["body"], kl, seen_by(nodes), ["%d/%d" % (me.net, me.node)], area=tag,
+                                  tear=self._tear(), origin="%s (%s)" % (
+                                      self.cfg.origin or self.server.config.bbs_name, row["origin"] or me))
+            self._fwd.setdefault(link.key, []).append((me, link.address, 0, row["to_name"] or "All", row["author"],
+                                                       row["subject"], text))
+        return len(rows)
+
+    def _areafix(self, link: Link, m: Msg, res: Dict[str, int]) -> None:
+        if (m.orig.zone, m.orig.net, m.orig.node) != (link.address.zone, link.address.net, link.address.node):
+            log.warning("FTN: AreaFix-Anfrage von %s über Link %s (falscher Absender)", m.orig, link.name)
+            res["bad"] += 1
+            return
+        pw = link.areafix_password
+        if not pw or not hmac.compare_digest(m.subject.strip().encode("utf-8", "replace"), pw.encode("utf-8")):
+            log.warning("FTN: AreaFix von %s abgelehnt (Passwort falsch oder AreaFix aus)", link.name)
+            res["bad"] += 1
+            if pw:
+                self._areafix_reply(link, m.frm, ["Request denied: wrong password."])
+            return
+        areas = list(link.areas)
+        out = ["AreaFix report for %s" % link.address, ""]
+        budget = 500                                        # Nachrichten je Anfrage für %RESCAN
+        for raw in m.body[:200]:
+            line = raw.strip()
+            if line.startswith("---") or line.startswith("* Origin"):
+                break
+            if not line:
+                continue
+            cmd = line.split()[0].upper()
+            if cmd == "%HELP":
+                out += ["Commands: %LIST  %QUERY  %HELP", "  +ECHO or ECHO  subscribe", "  -ECHO          unsubscribe",
+                        "  +@GROUP        subscribe a group", "  -@GROUP        unsubscribe a group"]
+            elif cmd == "%LIST":
+                avail = sorted(t for t in self.cfg.areas if self._areafix_allowed(link, t) or t in areas)
+                out += ["Available echoes (* = subscribed):"] + [
+                    ("%s %-24s %s" % ("*" if t in areas else " ", t,
+                                      "@" + self._echo_group(t) if self._echo_group(t) else "")).rstrip() for t in avail]
+            elif cmd == "%QUERY":
+                out += ["Subscribed echoes:"] + ["  " + t for t in sorted(areas)]
+            elif cmd in ("%ALL", "%+ALL"):
+                hit = sorted(t for t in self.cfg.areas if t not in areas and self._areafix_allowed(link, t))
+                areas += hit
+                out += ["%d subscribed" % len(hit)] + ["  +" + t for t in hit]
+            elif cmd == "%-ALL":
+                out.append("%d unsubscribed" % len(areas))
+                areas = []
+            elif cmd == "%RESCAN":
+                words = line.upper().split()[1:]
+                tag = words[0] if words else ""
+                if tag not in areas:
+                    out.append("%-24s not subscribed, no rescan" % tag[:24])
+                    continue
+                wanted = int(words[1]) if len(words) > 1 and words[1].isdigit() and len(words[1]) < 7 else 50
+                done = self._rescan(link, tag, min(wanted, budget))
+                budget -= done
+                out.append("%-24s %d messages rescanned" % (tag[:24], done))
+            elif cmd.startswith("%"):
+                out.append("%-24s unknown command" % cmd[:24])
+            elif cmd.lstrip("+-").startswith("@"):
+                group = cmd.lstrip("+-")[1:]
+                members = sorted(t for t in self.cfg.areas if group and self._echo_group(t) == group)
+                if cmd.startswith("-"):
+                    hit = [t for t in members if t in areas]
+                    areas = [t for t in areas if t not in hit]
+                    out.append("%-24s %d unsubscribed" % (("@" + group)[:24], len(hit)))
+                else:
+                    hit = [t for t in members if t not in areas and self._areafix_allowed(link, t)]
+                    areas += hit
+                    out.append("%-24s %d subscribed" % (("@" + group)[:24], len(hit)))
+                out += ["  %s%s" % ("-" if cmd.startswith("-") else "+", t) for t in hit]
+            elif cmd.startswith("-"):
+                tag = cmd[1:]
+                if tag in areas:
+                    areas.remove(tag)
+                    out.append("%-24s unsubscribed" % tag[:24])
+                else:
+                    out.append("%-24s was not subscribed" % tag[:24])
+            else:
+                tag = cmd.lstrip("+")
+                if tag in areas:
+                    out.append("%-24s already subscribed" % tag[:24])
+                elif self._areafix_allowed(link, tag):
+                    areas.append(tag)
+                    out.append("%-24s subscribed" % tag[:24])
+                else:
+                    out.append("%-24s not available" % tag[:24])
+        if areas != link.areas:
+            self.set_subscriptions(link, areas)
+            self.server.audit("ftn areafix: %s now subscribes to %s" % (link.name, ",".join(areas) or "(nothing)"))
+        self._areafix_reply(link, m.frm, out)
+        res["areafix"] += 1
+
+    # --- Scanner ---
+    def _msgid(self, row_id: int, created: int) -> str:
+        return "%s %08x" % (self.cfg.address, (int(created) * 4099 + row_id * 65537) & 0xFFFFFFFF)
+
+    def _tear(self) -> str:
+        return "Phosphor BBS"
+
+    def scan(self) -> int:
+        """Lokale Beiträge in Pakete für die Uplinks packen (alle Netze). Gibt die Zahl der Nachrichten zurück."""
+        return self._scan_own() + sum(sub.scan() for sub in self.nets)
+
+    def _scan_own(self) -> int:
+        db, cfg = self.server.db, self.cfg
+        me = cfg.address
+        count = 0
+        per_link: Dict[str, List[Tuple]] = {}
+        held: Dict[str, List[Tuple]] = {}
+        sent_ids: List[int] = []
+        orphan_ids: List[int] = []
+        for row in db.pending_export(5000):
+            if not self._owns_tag(row["echotag"].upper()):
+                continue
+            links = [l for l in cfg.links if row["echotag"].upper() in l.areas]
+            msgid = row["msgid"] or self._msgid(row["id"], row["created"])
+            if not links:
+                if row["echotag"].upper() in cfg.paused:
+                    continue
+                orphan_ids.append(row["id"])
+                continue
+            if not row["msgid"]:
+                db.conn.execute("UPDATE messages SET msgid=? WHERE id=?", (msgid, row["id"]))
+            for l in links:
+                kl = ["MSGID: " + msgid, "CHRS: %s" % ("UTF-8 4" if cfg.charset == "utf-8" else "CP437 2"),
+                      "PID: Phosphor BBS"]
+                if row["reply_to"]:
+                    parent = db.conn.execute("SELECT msgid FROM messages WHERE id=?", (row["reply_to"],)).fetchone()
+                    if parent and parent[0]:
+                        kl.append("REPLY: " + parent[0])
+                text = format_message(row["body"], kl, seen_by([me] + [x.address for x in links]),
+                                      ["%d/%d" % (me.net, me.node)],
+                                      area=row["echotag"].upper(), tear=self._tear(),
+                                      origin="%s (%s)" % (cfg.origin or self.server.config.bbs_name, me))
+                per_link.setdefault(l.key, []).append((me, l.address, 0, row["to_name"] or "All", row["author"],
+                                                       row["subject"], text))
+            sent_ids.append(row["id"])
+            count += 1
+        for net in db.pending_netmail():
+            try:
+                dest = Addr.parse(net["to_addr"])
+            except ValueError:
+                db.set_netmail_status(net["id"], "failed")
+                continue
+            if not self._owns_zone(dest.zone):
+                continue
+            flag = net.get("flag") or ""
+            link = (self.direct_link(dest) if flag == "direct"
+                    else self.route_link(dest) or next((l for l in cfg.links if l.netmail), None))
+            if link is None:
+                continue
+            msgid = self._msgid(net["id"] + 500000, net["created"])
+            kl = ["INTL %s %s" % (str(dest).split(".")[0], str(me).split(".")[0])]
+            if me.point:
+                kl.append("FMPT %d" % me.point)
+            if dest.point:
+                kl.append("TOPT %d" % dest.point)
+            kl += ["MSGID: " + msgid, "CHRS: CP437 2", "PID: Phosphor BBS"]
+            text = format_message(net["body"], kl, [], [], tear=self._tear(),
+                                  origin="%s (%s)" % (cfg.origin or self.server.config.bbs_name, me))
+            attr = 1 | {"crash": ATTR_CRASH, "hold": ATTR_HOLD}.get(flag, 0)
+            (held if flag == "hold" else per_link).setdefault(link.key, []).append(
+                (me, dest, attr, net["to_name"], net["from_handle"], net["subject"], text))
+            db.set_netmail_status(net["id"], "sent")
+            count += 1
+        for link in cfg.links:
+            items = per_link.get(link.key)
+            if not items:
+                continue
+            for i in range(0, len(items), 500):
+                self._write_outbound(link, items[i:i + 500])
+        for link in cfg.links:
+            items = held.get(link.key) or []
+            for i in range(0, len(items), 500):
+                self._write_outbound(link, items[i:i + 500], hold=True)
+        db.set_net_status(sent_ids, "sent")
+        db.set_net_status(orphan_ids, "local")                  # kein Link abonniert diesen Echo
+        if count:
+            self.server.audit("ftn scan: %d message(s) queued" % count)
+        return count
+
+    def _write_outbound(self, link: Link, items: List[Tuple], hold: bool = False) -> None:
+        pkt = write_packet(self.cfg.address, link.address, link.packet_password, items,
+                           "utf-8" if self.cfg.charset == "utf-8" else "cp437")
+        stem = "%08x" % (int(time.time() * 100) & 0xFFFFFFFF)
+        d = self.out_dir(link)
+        if hold:
+            d = d / "hold"
+            d.mkdir(exist_ok=True)
+        if link.bundle:
+            ext = ["mo", "tu", "we", "th", "fr", "sa", "su"][time.localtime().tm_wday]
+            name = "%04x%04x.%s0" % ((self.cfg.address.net - link.address.net) & 0xFFFF,
+                                     (self.cfg.address.node - link.address.node) & 0xFFFF, ext)
+            n = 0
+            while (d / name).exists():
+                n += 1
+                name = name[:-1] + str(n % 10)
+            with zipfile.ZipFile(d / name, "w", zipfile.ZIP_DEFLATED) as z:
+                z.writestr(stem + ".pkt", pkt)
+        else:
+            (d / (stem + ".pkt")).write_bytes(pkt)
+
+    def send_now(self, dest: Addr, flag: str) -> None:
+        """Gleich packen; bei „crash“ den zuständigen Link sofort anrufen."""
+        self._scan_own()
+        if flag != "crash":
+            return
+        link = self.route_link(dest) or next((l for l in self.cfg.links if l.netmail), None)
+        if link is not None and self.endpoint(link) is not None:
+            task = asyncio.ensure_future(self.poll(link))
+            self._crash_tasks.add(task)
+            task.add_done_callback(self._crash_tasks.discard)
+
+    # --- Verbindung ---
+    async def poll(self, link: Link) -> str:
+        from . import binkp
+        owner = self.owner(link)
+        if owner is not self:
+            return await owner.poll(link)
+        if self.endpoint(link) is None:
+            return "no host configured"
+        async with self._lock:
+            self._scan_own()
+            try:
+                self.tic.hatch()
+                result = await binkp.call(self, link)
+                text = "ok: sent %d, received %d" % (len(result.sent), len(result.received))
+            except Exception as exc:
+                log.warning("FTN: Anruf bei %s fehlgeschlagen: %s", link.name, exc)
+                text = "failed: %s" % exc
+            self.last[link.key] = "%s %s" % (time.strftime("%Y-%m-%d %H:%M"), text)
+        await self.toss()
+        return text
+
+    def status(self) -> List[Dict[str, Any]]:
+        rows = [{"name": (self.name + ": " if self.name else "") + l.name, "address": str(l.address),
+                 "host": l.host or ("(nodelist)" if l.use_nodelist else ""), "areas": l.areas,
+                 "queued": len(self.outbound_files(l)), "last": self.last.get(l.key, "-")} for l in self.cfg.links]
+        return rows + [row for sub in self.nets for row in sub.status()]
+
+
+# --- Menüaktionen ---------------------------------------------------------------
+from .menus import action                                       # noqa: E402
+from .terminal import esc                                       # noqa: E402
+
+
+@action("netmail")
+async def netmail(s, arg: str) -> None:
+    from . import messages
+    mgr = getattr(s.server, "ftn", None)
+    if mgr is None or not mgr.cfg.enabled or not any(l.netmail for l in mgr.all_links()):
+        return await s.say("ftn.netmail.off")
+    if await messages._msg_limit_hit(s):
+        return
+    to_name = (await s.prompt("ftn.netmail.to", 35)).strip()
+    if not to_name:
+        return
+    try:
+        dest = Addr.parse((await s.prompt("ftn.netmail.addr", 30)).strip())
+    except ValueError:
+        return await s.say("ftn.netmail.badaddr")
+    mgr = mgr.for_zone(dest.zone)
+    nl = mgr.nodelist
+    if nl is not None:
+        node = nl.get(dest.zone, dest.net, dest.node)
+        if node is None:
+            if mgr.cfg.nodelist_strict:
+                return await s.say("nodelist.unknown")
+            if not await s.confirm("nodelist.unknown.ask", default=False):
+                return await s.say("msg.cancelled")
+        else:
+            await s.say("nodelist.dest", name=esc(node.name), sysop=esc(node.sysop), loc=esc(node.location))
+            if node.down and not await s.confirm("nodelist.down.ask", default=False):
+                return await s.say("msg.cancelled")
+    subject = (await s.prompt("msg.subject", 60)).strip()
+    if not subject:
+        return await s.say("msg.cancelled")
+    body = await messages.edit_text(s, private=True)
+    if not body:
+        return await s.say("msg.cancelled")
+    flag = ""
+    if s.user["level"] >= 200:                                  # Sofortanruf und Zurückhalten sind Sache des Sysops
+        choice = (await s.prompt("ftn.netmail.flag", 1)).strip().upper()
+        flag = {"C": "crash", "H": "hold", "D": "direct"}.get(choice, "")
+        if flag == "direct" and mgr.direct_link(dest) is None:
+            await s.say("ftn.netmail.nodirect")
+            flag = ""
+    s.server.db.add_netmail_out(s.user["id"], to_name, str(dest), subject[:71], body, flag)
+    s.server.db.add_usage(s.user["id"], s.day, msgs=1)
+    s.server.audit("%s queued netmail to %s @ %s" % (s.user["handle"], to_name, dest))
+    if flag:
+        mgr.send_now(dest, flag)
+    await s.say("ftn.netmail.queued")
+    await s.pause()
+
+
+def _node_lines(n) -> str:
+    return ("|14%s|07  %s\n    |11%s|07, %s\n    |08%s %s%s|07\n" % (
+        n.address, esc(n.name), esc(n.sysop), esc(n.location), esc(n.phone), esc(",".join(n.flags)[:50]),
+        "  [%s]" % n.kind if n.kind else ""))
+
+
+@action("nodelist")
+async def nodelist_search(s, arg: str) -> None:
+    mgr = getattr(s.server, "ftn", None)
+    nl = mgr.nodelist if mgr is not None else None
+    if nl is None:
+        await s.say("nodelist.off")
+        return await s.pause()
+    await s.say("nodelist.title", title=esc(nl.title or nl.path), n=len(nl))
+    text = (await s.prompt("nodelist.search", 40)).strip()
+    if not text:
+        return
+    found = nl.search(text, 15)
+    if not found:
+        await s.say("nodelist.none")
+        return await s.pause()
+    for n in found:
+        await s.term.send(_node_lines(n))
+    if len(found) == 15:
+        await s.say("nodelist.more")
+    await s.pause()
+
+
+def _install_admin() -> None:
+    from .admin import admin
+
+    @admin("adm_ftn")
+    async def adm_ftn(s, arg: str) -> None:
+        mgr = getattr(s.server, "ftn", None)
+        while True:
+            await s.say("adm.ftn.title")
+            if mgr is None or not mgr.cfg.enabled:
+                await s.say("adm.ftn.off")
+                return await s.pause()
+            await s.term.send("|07%s  AKA |15%s|07\n\n" % (esc(s.t("adm.ftn.address")), ", ".join(str(m.cfg.address) for m in mgr.all())))
+            nl = mgr.nodelist
+            await s.term.send("|11%s |15%s|07\n\n" % (esc(s.t("adm.ftn.nodelist")), esc(
+                "%s, %d nodes%s" % (nl.path or "?", len(nl), "" if nl.crc_ok is not False else ", CRC mismatch")
+                if nl else "-")))
+            for st in mgr.status():
+                await s.term.send("|14%s|07 %s  %s\n    |08%s  queued: %d  last: %s|07\n" % (
+                    esc(st["name"][:20]), st["address"], esc(st["host"] or "(inbound only)"),
+                    esc(",".join(st["areas"])[:40]), st["queued"], esc(st["last"][:40])))
+            await s.say("adm.ftn.cmds", nl=False)
+            key = await s.term.read_key()
+            await s.term.send("|07\n")
+            k = key.upper() if len(key) == 1 else key
+            if k in ("Q", "ESC", "ENTER"):
+                return
+            if k == "S":
+                await s.say("adm.ftn.scanned", n=mgr.scan())
+            elif k == "T":
+                await s.say("adm.ftn.tossed", r=esc(str(await mgr.toss())))
+            elif k == "N":
+                await s.say("adm.ftn.result", r=esc(mgr.reload_nodelist(force=True)))
+            elif k == "R":
+                links = [l for m in mgr.all() if m.cfg.freq_enabled for l in m.cfg.links]
+                if not links:
+                    await s.say("adm.freq.off")
+                    continue
+                for n, l in enumerate(links, 1):
+                    await s.term.send("|14%2d |15%s|07 %s\n" % (n, esc(l.name[:24]), l.address))
+                pick = (await s.prompt("adm.freq.link", 3)).strip()
+                if not pick.isdigit() or not 1 <= int(pick) <= len(links):
+                    continue
+                raw = (await s.prompt("adm.freq.names", 200)).strip()
+                names = [x for x in re.split(r"[,\s]+", raw) if x]
+                pw = (await s.prompt("adm.freq.pw", 40)).strip()
+                try:
+                    mgr.owner(links[int(pick) - 1]).freq.request(links[int(pick) - 1], names, pw)
+                except ValueError as exc:
+                    await s.say("adm.freq.bad", why=esc(str(exc)))
+                    continue
+                await s.say("adm.freq.queued")
+            elif k == "P":
+                for link in mgr.all_links():
+                    if mgr.owner(link).endpoint(link):
+                        await s.say("adm.ftn.polling", name=esc(link.name))
+                        await s.say("adm.ftn.result", r=esc(await mgr.poll(link)))
+                s.server.audit("%s polled FTN links" % s.user["handle"])
+
+
+_install_admin()

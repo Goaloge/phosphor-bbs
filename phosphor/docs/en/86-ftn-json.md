@@ -1,0 +1,52 @@
+# Reference: ftn.json
+
+## Top level
+
+| Field | Default | Meaning |
+|---|---|---|
+| `enabled` | false | enable FidoNet |
+| `address` | – | own address, e.g. `2:240/9999` (required) |
+| `origin` | empty | text of the origin line |
+| `charset` | cp437 | character set of messages |
+| `binkp_port` | 0 | port for incoming calls, 0 = none |
+| `binkp_host` | 0.0.0.0 | listen address for it |
+| `links` | [] | the other systems, see below |
+| `areas` | {} | echo tag → `{"area": tag, "name": name}` |
+| `hub` | false | hub operation |
+| `max_hops` | 20 | drop netmail with more Via lines (1–60) |
+| `nodelist` | nodelist.* | file pattern of the nodelist |
+| `nodelist_strict` | false | forbid netmail to unknown nodes |
+| `nodelist_accept_inbound` | false | accept delivered nodelists (CRC checked) |
+| `tic` | – | `enabled`, `areas` |
+| `freq` | – | `enabled`, `areas`, `max_files` (10), `max_mb` (32), `daily` (50), `import_area` |
+| `networks` | [] | further networks with own `name`, `address`, `links`, `areas` |
+
+## Per link (`links`)
+
+| Field | Default | Meaning |
+|---|---|---|
+| `name` | address | display name |
+| `address` | – | their address (required) |
+| `host` | empty | host name to call |
+| `port` | 24554 | BinkP port |
+| `password` | empty | session password |
+| `packet_password` | empty | packet password |
+| `areas` | [] | echoes this link receives |
+| `poll_minutes` | 0 | polling interval, 0 = never |
+| `netmail` | false | may send and receive netmail |
+| `bundle` | false | send packets as ZIP bundles |
+| `active` | true | `false`: paused |
+| `areafix_password` | empty | empty = AreaFix off |
+| `areafix_allow` | [] | echo patterns it may subscribe |
+| `uplink_password` | empty | our AreaFix password there |
+| `route` | [] | route netmail for these patterns through it |
+| `default_route` | false | netmail without a better route |
+| `use_nodelist` | false | take host and port from the nodelist |
+| `tic_password` | empty | empty = no TIC |
+| `tic_areas` | [] | allowed TIC areas, `*` = all |
+| `filefix_password` | empty | empty = FileFix off |
+| `filefix_allow` | [] | patterns it may subscribe itself |
+| `freq` | false | may request files |
+| `freq_password` | empty | password for it |
+
+See the network chapter for examples. Passwords are stored in clear text; protect the file.

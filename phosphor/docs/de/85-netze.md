@@ -1,0 +1,31 @@
+# FidoNet: mehrere Netze
+
+Die Angaben oben in `ftn.json` sind das Hauptnetz. Weitere Netze stehen unter `networks`, jedes mit eigenem Namen, eigener Adresse, eigenen Links und Echos:
+
+```json
+{
+  "enabled": true, "address": "2:240/9999", "binkp_port": 24554,
+  "links": [ ... ], "areas": { ... },
+  "networks": [
+    { "name": "fsxnet", "address": "21:1/100",
+      "links": [ { "name": "fsx-Uplink", "address": "21:1/1", "host": "...", "password": "...", "packet_password": "...", "areas": ["FSX_GEN"], "netmail": true } ],
+      "areas": { "FSX_GEN": { "area": "fsx_gen", "name": "fsxNet General" } } }
+  ]
+}
+```
+
+- Jedes Netz braucht eine **eigene Zone**, und ein Echo- oder TIC-Name darf nur in einem Netz stehen. Sonst startet die BBS mit einer Fehlermeldung nicht, und die Oberfläche speichert die Datei nicht.
+- `origin`, `charset`, `max_hops` und `hub` gelten vom Hauptnetz, solange das Netz nichts Eigenes angibt. `tic`, `freq` und `nodelist` stellt jedes Netz für sich ein.
+- Ein BinkP-Port bedient alle Netze (`binkp_port` nur im Hauptnetz). Das Hauptnetz muss eingeschaltet sein.
+- Ordner eines weiteren Netzes: `data/ftn/nets/<name>/` (Eingang, Ausgang, Nodelist, Abos).
+- Netmail geht anhand der Zone der Zieladresse ins passende Netz.
+
+## Verschlüsselt: BinkP über TLS
+
+Ohne TLS gehen Post und Dateien lesbar über die Leitung. Sind beide Seiten dafür eingerichtet, läuft BinkP verschlüsselt.
+
+**Angerufen werden:** Zertifikat erzeugen (`python3 -m phosphor cert`), dann in `ftn.json` `"binkp_tls_port": 24553` setzen (oder in der Oberfläche „BinkP-TLS-Port“) und die BBS neu starten. Der normale `binkp_port` bleibt daneben bestehen. Beim Start steht der Fingerabdruck im Protokoll; gib ihn deiner Gegenstelle auf einem anderen Weg.
+
+**Anrufen:** beim Link `"tls": true`, als `port` den TLS-Port der Gegenstelle und bei einem selbst erzeugten Zertifikat `"tls_fingerprint": "…"` eintragen. Ohne Fingerabdruck wird nur ein Zertifikat einer anerkannten Zertifizierungsstelle akzeptiert. Stimmt die Prüfung nicht, wird nichts gesendet, auch nicht das Passwort.
+
+**Hinweise:** Es ist TLS von Anfang an auf einem eigenen Port, kein Umschalten mitten in der Sitzung. Einen allgemein festgelegten Port gibt es nicht, sprich ihn ab. Getestet ist Phosphor mit Phosphor, andere Mailer nicht. Nach `python3 -m phosphor cert` mit neuem Zertifikat ändert sich der Fingerabdruck.

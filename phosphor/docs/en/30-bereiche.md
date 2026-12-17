@@ -1,0 +1,40 @@
+# Message areas, folders and lists
+
+## Reading, replying, forwarding
+
+Below each message:
+
+- `R` replies publicly on the board.
+- `M` replies privately to the author's mailbox. This only works for local messages; for FidoNet and other networks use netmail.
+- `F` forwards a copy to another board you may post in. The copy names author, board and date and counts towards the message limit. If the target board is networked, it goes out too.
+
+## Setting read pointers
+
+`Z` in the message menu. The BBS remembers per board how far you have read.
+
+- `A` marks everything read.
+- `D` asks for a date (YYYY-MM-DD); everything from that day counts as new again.
+- Then choose one board, or press Enter for all.
+
+Pointers follow the order of messages on the board, so older messages that arrived from a network after the first match show up too.
+
+## Folders for message and file areas
+
+Both bases are trees: **folders** contain subfolders (any depth) and areas.
+
+- **Callers** see a numbered list: folders first (`[+] Name` with totals and new entries), then areas. A number opens a folder or reads an area, the path is shown above, **Enter** goes up one level.
+- **Order:** subfolders first, then areas, in the configured order. New entries go to the end.
+- **Folder rights:** level, groups and access expression apply to **everything below**. An area is visible only if it and all folders above it allow it, including search, newscan, QWK and NNTP. Sysops see everything.
+- Normal users only see folders that contain something visible to them.
+- Folders exist separately for messages and files; existing areas stay on the top level after an update. Only empty folders can be deleted.
+- Folders can also be managed in the BBS sysop menu (`S` → `M` messages, `F` files): number opens, `O` new folder, `N` new area, `E` edit folder, `U1`/`D1` reorder, `M1` move, Enter up.
+
+## Framed lists and lightbar lists
+
+With ANSI, board, message and file lists sit in a frame with a scroll bar (from 40 × 14 and in lightbar mode). Header art: `screens/head_messages.ans` and `head_files.ans`. Frame colours are the theme texts `list.frame` and `list.title`.
+
+- **Move:** arrows, page keys, Home/End; number plus Enter jumps and opens. The footer shows the position.
+- **Open and back:** Enter or right arrow opens; Q, Esc or left arrow goes back.
+- **File lists:** space marks files; `D`, `A`, `Z`, `V` apply to the marked files, otherwise the line under the bar. Sysops: `K` delete, `E` edit, `M` move.
+
+Without ANSI, in line mode, hotkeys-only mode or windows below 8 lines you get the classic numbered lists.

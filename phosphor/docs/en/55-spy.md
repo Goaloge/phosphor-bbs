@@ -1,0 +1,3 @@
+# Watching and helping (spy mode)
+
+Sysop menu `N` → `S` → node: watch live; `T` takes over the keyboard (the caller is told), Ctrl-C returns it. Not possible before login, on other sysops or during transfers. At most two watchers per node. Passwords only show as `*`. Spying also ends when the caller hangs up, and control returns if the sysop disconnects. The screen may be incomplete until the caller redraws. Every session is audit-logged with sysop, node, user and duration, never the keystrokes. Not included: recording to a file and takeover from the web dashboard. The caller is **not** told about mere watching: say so in your terms of use, or disable with `spy_enabled` (`spy_takeover` disables only the takeover).

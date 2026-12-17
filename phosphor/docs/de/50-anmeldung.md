@@ -1,0 +1,33 @@
+# Anmeldung und neue Benutzer
+
+Alles hier stellst du in der GUI unter „Benutzer & Anmeldung“ ein (oder in `config/bbs.json`).
+
+- **Registrierung sperren:** `allow_new_users: false`. Wer `NEW` tippt, sieht die Anzeige `screens/closed.ans` (Datei im Theme anlegen), sonst den Standardtext.
+- **Systempasswort** (`system_password`): wird vor jeder Telnet-/TLS-/Web-Anmeldung verlangt, nicht bei SSH. Drei Versuche, Fehlversuche zählen für die IP-Sperre. **Passwort für neue Benutzer** (`newuser_password`): nur für die Registrierung. Beide stehen im Klartext in `bbs.json`.
+- **Menü vor der Anmeldung** (`matrix_login`): Anmelden, Neuer Benutzer oder Ende.
+- **Passwort-Richtlinie:** `pw_require_upper` (Groß- und Kleinbuchstaben), `pw_require_digit`, `pw_require_symbol`, dazu `min_password`. Sie gilt bei Registrierung und Passwortwechsel. `pw_max_age_days` lässt Passwörter ablaufen: Beim nächsten Anmelden muss ein neues gewählt werden (drei Versuche, sonst wird aufgelegt, das alte darf nicht wiederverwendet werden). Vom Sysop gesetzte oder per `passwd` zurückgesetzte Passwörter gelten sofort als abgelaufen, sobald der Ablauf eingeschaltet ist.
+- **Fragen bei der Registrierung:** `reg_fields` aus `real_name, email, location, address, phone, birthdate, gender`, `reg_required` für Pflichtfelder (drei Versuche, sonst Abbruch). E-Mail, Telefon, Geburtsdatum (`JJJJ-MM-TT` oder `TT.MM.JJJJ`) und Geschlecht (m/f/x) werden geprüft. Dieselben Felder erscheinen beim Bearbeiten des Profils. `min_age` verlangt das Geburtsdatum und weist Jüngere ab.
+- **Eigene Fragen:** bis zu drei mit `reg_question1` bis `reg_question3` (Oberfläche → Einstellungen), höchstens 70 Zeichen, zum Beispiel `Woher kennst du uns?`. Ein `*` davor macht die Antwort zur Pflicht, leer heißt aus. Antworten (bis 60 Zeichen) stehen in der Benutzerverwaltung im BBS und in der Meldung an den Sysop. Sie werden nur bei der Registrierung gefragt und mit dem Konto gelöscht.
+- **Gesperrte Namen und E-Mail-Adressen:** `config/banned_names.txt` und `config/banned_emails.txt` (Muster mit `*` und `?`, ein Muster pro Zeile, `#` für Kommentare). Bearbeiten in der GUI unter Werkzeuge. Ein einzelnes `*` wird ignoriert, damit sich niemand versehentlich komplett aussperrt. Gilt für die Selbstregistrierung und die E-Mail im Profil, nicht für Konten, die der Sysop anlegt.
+- **E-Mail-Bestätigung** (`email_verify`, standardmäßig aus; braucht das SMTP-Relay `relay_host` und `relay_from` aus dem Abschnitt „E-Mail“, sonst bleibt sie wirkungslos):
+  - Die E-Mail-Adresse wird bei der Registrierung zum Pflichtfeld. Das neue Konto bekommt nur `verify_level` (Standard 5) und danach einen sechsstelligen Code per Mail. Wer ihn eingibt, erhält `new_user_level`. Mit Enter lässt sich das aufschieben, im Profil (`B`) holt man es nach. Bis dahin erinnert die BBS bei jeder Anmeldung.
+  - Der Code gilt `verify_minutes` (30), verfällt nach 5 falschen Eingaben und wird nur als Hash gespeichert, nie ins Log geschrieben. Neue Codes (`R` bei der Eingabe oder Profil `B`) gibt es höchstens `verify_daily` (5) pro Konto und Tag, mit 60 Sekunden Wartezeit dazwischen. Fehlgeschlagene Versuche zählen mit.
+  - Befördert wird nur ein Konto, das noch genau die Startstufe hat. Wer schon höher steht (vom Sysop angehoben), behält seine Stufe. Ändert ein Benutzer seine Adresse, gilt sie wieder als unbestätigt, die Stufe bleibt aber.
+  - Bestehende Konten gelten nach dem Update als bestätigt, damit niemand ausgesperrt wird. Der Sysop setzt den Haken in der GUI am Benutzer („E-Mail bestätigt“) von Hand. Das Profil zeigt den Status.
+  - Die Mail kommt in der Sprache des Kontos und mit der Box als Absender. Die Adresse prüft die BBS streng (kein Zeilenumbruch, keine zweite Adresse), bevor sie etwas sendet.
+  - Der Besitz der Adresse wird nur durch den Code belegt. Das Relay-Passwort steht im Klartext in `bbs.json`.
+- **Mitteilungen:** `notify_sysop_new_user` schickt bis zu fünf Sysops eine Post mit Name, E-Mail, Ort und Herkunft, `welcome_mail` begrüßt den neuen Benutzer. Absender ist der Name der Box.
+- **Mehrfach-Anmeldung:** `max_logins_per_user` (0 = unbegrenzt). Sysops sind ausgenommen, auch über SSH gilt die Grenze.
+- **Fehlversuche:** Nach einem Anruf mit falschen Passwörtern warnt die BBS beim nächsten erfolgreichen Anmelden („N fehlgeschlagene Anmeldeversuche“).
+- **Unsichtbar:** Sysops schalten sich im Profil mit `V` für normale Benutzer in der Online-Liste unsichtbar. Andere Sysops sehen sie mit „(unsichtbar)“.
+- **Zusatzfelder am Konto:** Adresse, Telefon, Geburtsdatum, Geschlecht und eine Sysop-Notiz (nur in der GUI sichtbar). Beim Löschen eines Kontos werden sie entfernt.
+
+## Passwort vergessen
+
+Mit `password_reset` = an (dazu `email_verify`, `relay_host`, `relay_from`) gibt der Anrufer bei der Passwortfrage `?` ein, bekommt einen Code an seine Adresse und setzt ein neues Passwort.
+
+- Nur Konten mit bestätigter Adresse; Sysops (ab Stufe 200) nie. Für sie bleibt `python3 -m phosphor passwd NAME`.
+- Die Anzeige ist für jeden Namen gleich, auch für erfundene.
+- Es gelten Wartezeit, Tageslimit und Ablaufzeit der E-Mail-Bestätigung.
+- Konten aus der Zeit vor der Bestätigungsfunktion gelten als bestätigt, ihre Adresse wurde nie geprüft.
+- Wer das Postfach eines Benutzers lesen kann, kann damit auch sein BBS-Konto übernehmen.

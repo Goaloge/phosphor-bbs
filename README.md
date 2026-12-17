@@ -1,0 +1,131 @@
+# Phosphor BBS
+
+Eine **Mailbox (BBS) für Telnet** in reinem Python, inspiriert von Mystic BBS. Mit Nachrichtenbereichen, Dateien, Doors, FidoNet, Steuer-Oberfläche und eingebautem Handbuch, auf Deutsch und Englisch. Läuft ohne Pflicht-Abhängigkeiten ab Python 3.9, auch auf dem Raspberry Pi.
+
+*English: a classic telnet BBS written in pure Python (3.9+), with a German and English user interface and manual. Download a package from [Releases](../../releases) and run `python3 -m phosphor init`.*
+
+![Hauptmenü](docs/screenshots/02-hauptmenue.png)
+
+## Inhalt
+
+- [Funktionen](#funktionen)
+- [Bilder](#bilder)
+- [Installation](#installation)
+- [Erste Schritte](#erste-schritte)
+- [Zusatzprogramme](#zusatzprogramme)
+- [Sicherheit](#sicherheit)
+- [Stand und Grenzen](#stand-und-grenzen)
+- [Dokumentation](#dokumentation)
+- [Lizenz](#lizenz)
+
+## Funktionen
+
+| Bereich | Was geht |
+|---|---|
+| Zugang | Telnet, Telnet über TLS, SSH (mit `asyncssh`), Web-Terminal; UTF-8, CP437 oder ASCII |
+| Anrufer | Lightbar-Menüs und Hotkeys, Registrierung mit eigenen Fragen, Profil, Time Bank, Umfragen, One-Liner, BBS-Liste, Top-Listen |
+| Nachrichten | Bereiche, private Post, Vollbild-Editor mit Zitieren, Entwürfen und Rechtschreibprüfung, Suche, Offline-Mail (QWK/QWKE) |
+| Dateien | Xmodem, Ymodem, Zmodem, Warteschlange, `FILE_ID.DIZ`, Massupload, Archive ansehen und entpacken, ANSI-Galerie |
+| Chat | Räume, privat, Sysop-Ruf, Zusehen und Übernehmen durch den Sysop |
+| Doors | Drop-Files, eigene Programme, DOS-Spiele über DOSBox-X |
+| Netze | FidoNet (Echomail, Netmail, BinkP, Hub, AreaFix, TIC, Nodelist), QWK-Netz |
+| Dienste | NNTP, POP3, SMTP-Empfang, FTP (auch anonym), ausgehendes Telnet |
+| Verwaltung | Steuer-Oberfläche, Sysop-Menü, Gruppen und Zugriffs-Ausdrücke, Ratios, Sicherung, Protokolle |
+| Gestaltung | Themes, ANSI-Editor, Menü-Werkstatt, Plugins |
+
+## Bilder
+
+| Anmeldung | Nachrichtenmenü |
+|---|---|
+| ![Anmeldung](docs/screenshots/01-login.png) | ![Nachrichtenmenü](docs/screenshots/03-nachrichtenmenue.png) |
+| **Nachricht lesen** | **Vollbild-Editor** |
+| ![Nachricht](docs/screenshots/04-nachricht.png) | ![Editor](docs/screenshots/05-editor.png) |
+| **Dateibereich** | **Top-Listen** |
+| ![Dateien](docs/screenshots/06-dateien.png) | ![Top-Listen](docs/screenshots/07-toplisten.png) |
+| **Steuer-Oberfläche** | **ANSI-Editor** |
+| ![Oberfläche](docs/screenshots/09-oberflaeche.png) | ![ANSI-Editor](docs/screenshots/10-ansi-editor.png) |
+
+## Installation
+
+Du brauchst **Python 3.9 oder neuer**. Lade das passende Paket unter [Releases](../../releases):
+
+| System | Paket |
+|---|---|
+| Raspberry Pi OS, Debian, Ubuntu | `phosphor-bbs_VERSION_all.deb` |
+| Andere Linux-Systeme | `phosphor-bbs-VERSION-linux.tar.gz` |
+| macOS | `phosphor-bbs-VERSION-macos.zip` |
+| Windows | `phosphor-bbs-VERSION-windows.zip` |
+
+### Raspberry Pi, Debian, Ubuntu
+
+```bash
+sudo apt install ./phosphor-bbs_*_all.deb
+```
+
+```bash
+phosphor init --dir ~/bbs
+```
+
+```bash
+phosphor run --dir ~/bbs
+```
+
+### macOS, Linux (Archiv), Windows
+
+Entpacken, ein Terminal im Ordner öffnen:
+
+```bash
+python3 -m phosphor init --dir instance
+```
+
+```bash
+python3 -m phosphor run --dir instance
+```
+
+Unter Windows heißt der Befehl `py` statt `python3`. Die Steuer-Oberfläche startest du per Doppelklick: `Phosphor starten.command` (macOS), `Phosphor starten.bat` (Windows) oder `phosphor-gui.sh` (Linux).
+
+### Docker
+
+```bash
+docker build -t phosphor-bbs .
+```
+
+## Erste Schritte
+
+1. `init` fragt das Sysop-Passwort ab und legt die Instanz an.
+2. `run` startet die BBS auf Port 2323.
+3. Verbinde dich mit `telnet localhost 2323` oder einem Terminalprogramm wie SyncTERM.
+
+Alles Weitere steht im Handbuch: in der BBS mit `H`, in der Steuer-Oberfläche unter Hilfe, oder mit `python3 -m phosphor wiki`.
+
+## Zusatzprogramme
+
+Alle freiwillig:
+
+| Programm | Wofür |
+|---|---|
+| `asyncssh` (Python) | SSH-Zugang |
+| `lrzsz` | Zmodem |
+| 7-Zip | ARJ, LHA, 7z, RAR (`python3 -m phosphor archivers` zeigt, was geht) |
+| DOSBox-X | DOS-Doors |
+
+Spiele und Fremdsoftware liegen nicht bei.
+
+## Sicherheit
+
+Klassisches Telnet ist **unverschlüsselt**, Passwörter laufen im Klartext. Für das Internet SSH oder TLS einschalten und die Seite „Sicherheit“ im Handbuch lesen.
+
+## Stand und Grenzen
+
+Ein Hobbyprojekt in Entwicklung. Entwickelt und erprobt auf macOS. **Windows, Linux und Raspberry Pi sind noch wenig erprobt**, ebenso das Zusammenspiel mit fremder FidoNet-Software. Fehlermeldungen sind willkommen.
+
+## Dokumentation
+
+- Handbuch (eingebaut): [Deutsch](phosphor/docs/de), [English](phosphor/docs/en)
+- [Technische Übersicht](docs/README-technik.md)
+- [Änderungen je Version](phosphor/docs/de/CHANGELOG.md)
+- [Konzept](KONZEPT.md)
+
+## Lizenz
+
+[MIT](LICENSE). Du darfst die Software nutzen, ändern und weitergeben, ohne Gewähr.

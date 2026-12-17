@@ -1,0 +1,61 @@
+<!-- anrufer -->
+# Caller's guide
+
+## Connecting and logging in
+1. Connect by Telnet, TLS, SSH or the web terminal. SyncTERM is recommended.
+2. Pick your language. Character set and colours are usually detected, otherwise you are asked (UTF-8, CP437 or ASCII).
+3. Enter your handle and password. New users type `NEW`.
+
+After login the BBS shows new messages, mail, files and polls. A **required poll** must be answered first.
+
+## Operating the BBS
+- Choose a menu item with its **key** or with the **arrow keys** and Enter.
+- `?` redraws the screen.
+- In long lists: arrows, page up/down, home/end, or a number and Enter. `Q`, Esc or left arrow goes back.
+- At "press a key" any key will do.
+
+## Main menu
+- `M` messages, `E` private mail, `F` files, `C` chat, `G` doors and games
+- `O` one-liner wall: short sayings for everyone
+- `W` who is online, `L` last callers, `T` top lists
+- `N` short message to someone who is online
+- `V` polls, `B` BBS list, `R` rules, `H` this help
+- `P` your profile, `Q` log off
+
+## Messages
+- `A` browse areas. While reading you can page, reply, write, list (`L`), jump to a number (`J`) and delete your own posts (`D`).
+- `N` reads all new messages area by area.
+- `K` quick scan: all new messages as a list. A number reads, `M` marks all read. If you read a newer one before an older one, it stays marked new.
+- `B` chooses which areas are scanned. New areas are included automatically.
+- `F` full-text search in subject, body and sender.
+- `D` / `U` / `S`: download offline mail (QWK), upload replies, choose areas.
+- `T` FidoNet netmail (private mail into the net; an interrupted text is only offered again when writing mail), `L` search the nodelist, `I` internet e-mail (only if set up).
+
+## The editor
+With ANSI a full-screen editor opens. It wraps lines itself. **Esc** shows the commands: save, abort, quote, delete line. Without ANSI you get the line editor: `/S` saves, `/A` aborts, `/L` lists, `/D 3` deletes line 3.
+
+If the connection drops while you write, the BBS offers the text again next time.
+
+## Private mail
+A number reads, `W` writes, `S` shows sent mail. Sent mail can be retracted while unread.
+
+## Files
+- `A` areas, `N` new files, `S` search, `M` all files as a master list
+- `L` download the complete list as `FILES.TXT`
+- `B` download queue: `A` in any list adds files, here they are fetched in one go.
+- In file lists: space marks, `D` downloads, `V` previews text, `Z` shows archive contents.
+
+**Transfer:** Zmodem is most convenient, Ymodem and Xmodem work too. An upload usually becomes visible only after the sysop approves it.
+
+## Chat
+`/who` who is there, `/rooms` rooms, `/join room`, `/me does something`, `/msg name text` private, `/page` calls the sysop (possibly only at certain hours), `/quit` leaves.
+
+## Your profile
+- `I` view data, `E` edit, `P` password, `L` language
+- `S` signature appended to your messages
+- `Z` tagline: a random line under your messages
+- `T` time bank: save unused minutes
+- `M` menu mode (lightbar, hotkeys only, key + Enter)
+- `G` screen size, `R` default transfer protocol, `D` change theme
+- `X` ignore a sender: you no longer see their messages and mail
+- `B` confirm your e-mail address

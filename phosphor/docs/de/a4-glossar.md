@@ -1,0 +1,21 @@
+# Glossar
+
+- **ACS:** Zugriffs-Ausdruck, z. B. `s20 g:vips`.
+- **ANSI:** Steuerzeichen für Farben und Cursor; auch die damit gemalten Bilder.
+- **AreaFix / FileFix:** Abo-Verwaltung für FidoNet-Bretter bzw. -Dateibereiche per Netmail.
+- **Auto-Hatch:** eigene neue Dateien gehen von selbst per TIC ins Netz.
+- **BinkP:** Übertragungsprotokoll im FidoNet.
+- **CP437:** klassischer DOS-Zeichensatz.
+- **Crash / Hold / Direct:** Netmail sofort, zum Abholen oder ohne Routing zustellen.
+- **Door:** externes Programm innerhalb der BBS.
+- **Echo-Gruppe:** Bretter, die man per `@NAME` gemeinsam freigibt und bestellt.
+- **Echomail / Netmail:** öffentliche Netz-Bretter / private Netz-Post.
+- **Entwurf:** aufgehobener Text eines unterbrochenen Schreibens.
+- **Ereignis:** Programm, das die BBS zu festen Zeiten startet.
+- **FILE_ID.DIZ:** Kurzbeschreibung in einem Archiv.
+- **Handle:** Benutzername.
+- **Menü-Timer:** Befehl, den ein Menü nach einer Ruhepause selbst ausführt.
+- **QWK:** Format für Offline-Mail.
+- **Sysop:** Betreiber der Mailbox (Stufe 200+).
+- **Tagline:** Spruch unter einer Nachricht.
+- **TIC:** Begleitdatei zur Dateiverteilung im FidoNet.

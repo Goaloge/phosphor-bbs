@@ -1,0 +1,407 @@
+{
+  "main": {
+    "title": "menu.main.title",
+    "items": [
+      {
+        "key": "M",
+        "text": "menu.main.messages",
+        "action": "goto:messages"
+      },
+      {
+        "key": "E",
+        "text": "menu.main.mail",
+        "action": "mail"
+      },
+      {
+        "key": "O",
+        "text": "menu.main.oneliners",
+        "action": "oneliners"
+      },
+      {
+        "key": "F",
+        "text": "menu.main.files",
+        "action": "goto:files"
+      },
+      {
+        "key": "C",
+        "text": "menu.main.chat",
+        "action": "chat"
+      },
+      {
+        "key": "G",
+        "text": "menu.main.doors",
+        "action": "doors"
+      },
+      {
+        "key": "A",
+        "text": "menu.main.gallery",
+        "action": "gallery"
+      },
+      {
+        "key": "W",
+        "text": "menu.main.who",
+        "action": "who"
+      },
+      {
+        "key": "N",
+        "text": "menu.main.nodemsg",
+        "action": "node_msg"
+      },
+      {
+        "key": "L",
+        "text": "menu.main.callers",
+        "action": "callers"
+      },
+      {
+        "key": "V",
+        "text": "menu.main.poll",
+        "action": "poll"
+      },
+      {
+        "key": "B",
+        "text": "menu.main.bbslist",
+        "action": "bbslist"
+      },
+      {
+        "key": "T",
+        "text": "menu.main.toplists",
+        "action": "toplists"
+      },
+      {
+        "key": "H",
+        "text": "menu.main.help",
+        "action": "help_manual"
+      },
+      {
+        "key": "P",
+        "text": "menu.main.profile",
+        "action": "goto:profile"
+      },
+      {
+        "key": "S",
+        "text": "menu.main.sysop",
+        "action": "goto:sysop",
+        "level": 200
+      },
+      {
+        "key": "R",
+        "text": "menu.main.rules",
+        "action": "show:rules"
+      },
+      {
+        "key": "Q",
+        "text": "menu.main.logout",
+        "action": "logout"
+      }
+    ]
+  },
+  "profile": {
+    "title": "menu.profile.title",
+    "items": [
+      {
+        "key": "I",
+        "text": "menu.profile.info",
+        "action": "profile_info"
+      },
+      {
+        "key": "E",
+        "text": "menu.profile.edit",
+        "action": "edit_profile"
+      },
+      {
+        "key": "L",
+        "text": "menu.profile.lang",
+        "action": "toggle_lang"
+      },
+      {
+        "key": "P",
+        "text": "menu.profile.password",
+        "action": "change_password"
+      },
+      {
+        "key": "S",
+        "text": "menu.profile.signature",
+        "action": "edit_signature"
+      },
+      {
+        "key": "Z",
+        "text": "menu.profile.tagline",
+        "action": "set_tagline"
+      },
+      {
+        "key": "T",
+        "text": "menu.profile.timebank",
+        "action": "timebank"
+      },
+      {
+        "key": "V",
+        "text": "menu.profile.invisible",
+        "action": "toggle_invisible",
+        "level": 200
+      },
+      {
+        "key": "M",
+        "text": "menu.profile.menumode",
+        "action": "set_menu_mode"
+      },
+      {
+        "key": "G",
+        "text": "menu.profile.screen",
+        "action": "set_screen_size"
+      },
+      {
+        "key": "R",
+        "text": "menu.profile.protocol",
+        "action": "set_protocol"
+      },
+      {
+        "key": "D",
+        "text": "menu.profile.theme",
+        "action": "set_theme"
+      },
+      {
+        "key": "X",
+        "text": "menu.profile.twits",
+        "action": "twit_list"
+      },
+      {
+        "key": "B",
+        "text": "menu.profile.verify",
+        "action": "verify_email"
+      },
+      {
+        "key": "Q",
+        "text": "menu.back",
+        "action": "back"
+      }
+    ]
+  },
+  "sysop": {
+    "title": "menu.sysop.title",
+    "items": [
+      {
+        "key": "U",
+        "text": "menu.sysop.users",
+        "action": "adm_users",
+        "level": 200
+      },
+      {
+        "key": "M",
+        "text": "menu.sysop.mareas",
+        "action": "adm_areas:m",
+        "level": 200
+      },
+      {
+        "key": "F",
+        "text": "menu.sysop.fareas",
+        "action": "adm_areas:f",
+        "level": 200
+      },
+      {
+        "key": "P",
+        "text": "menu.sysop.pending",
+        "action": "file_approve",
+        "level": 200
+      },
+      {
+        "key": "N",
+        "text": "menu.sysop.nodes",
+        "action": "adm_nodes",
+        "level": 200
+      },
+      {
+        "key": "C",
+        "text": "menu.sysop.config",
+        "action": "adm_config",
+        "level": 200
+      },
+      {
+        "key": "T",
+        "text": "menu.sysop.stats",
+        "action": "adm_stats",
+        "level": 200
+      },
+      {
+        "key": "L",
+        "text": "menu.sysop.log",
+        "action": "adm_log",
+        "level": 200
+      },
+      {
+        "key": "B",
+        "text": "menu.sysop.system",
+        "action": "adm_system",
+        "level": 200
+      },
+      {
+        "key": "X",
+        "text": "menu.sysop.plugins",
+        "action": "adm_plugins",
+        "level": 200
+      },
+      {
+        "key": "W",
+        "text": "menu.sysop.network",
+        "action": "adm_ftn",
+        "level": 200
+      },
+      {
+        "key": "G",
+        "text": "menu.sysop.groups",
+        "action": "adm_groups",
+        "level": 200
+      },
+      {
+        "key": "A",
+        "text": "menu.sysop.acs",
+        "action": "adm_acs",
+        "level": 200
+      },
+      {
+        "key": "I",
+        "text": "menu.sysop.iplists",
+        "action": "adm_iplists",
+        "level": 200
+      },
+      {
+        "key": "J",
+        "text": "menu.sysop.import",
+        "action": "file_import",
+        "level": 200
+      },
+      {
+        "key": "E",
+        "text": "menu.sysop.massupload",
+        "action": "file_massupload",
+        "level": 200
+      },
+      {
+        "key": "V",
+        "text": "menu.sysop.polls",
+        "action": "adm_polls",
+        "level": 200
+      },
+      {
+        "key": "K",
+        "text": "menu.sysop.bbslist",
+        "action": "adm_bbslist",
+        "level": 200
+      },
+      {
+        "key": "Q",
+        "text": "menu.back",
+        "action": "back"
+      }
+    ]
+  },
+  "messages": {
+    "title": "menu.messages.title",
+    "items": [
+      {
+        "key": "A",
+        "text": "menu.messages.areas",
+        "action": "msg_areas"
+      },
+      {
+        "key": "N",
+        "text": "menu.messages.scan",
+        "action": "msg_newscan"
+      },
+      {
+        "key": "K",
+        "text": "menu.messages.quick",
+        "action": "msg_quickscan"
+      },
+      {
+        "key": "B",
+        "text": "menu.messages.scanareas",
+        "action": "msg_scan_areas"
+      },
+      {
+        "key": "Z",
+        "text": "menu.messages.pointers",
+        "action": "msg_pointers"
+      },
+      {
+        "key": "D",
+        "text": "menu.messages.qwkdown",
+        "action": "qwk_download"
+      },
+      {
+        "key": "U",
+        "text": "menu.messages.qwkup",
+        "action": "qwk_upload"
+      },
+      {
+        "key": "S",
+        "text": "menu.messages.qwkareas",
+        "action": "qwk_areas"
+      },
+      {
+        "key": "T",
+        "text": "menu.messages.netmail",
+        "action": "netmail"
+      },
+      {
+        "key": "I",
+        "text": "menu.messages.email",
+        "action": "email_send"
+      },
+      {
+        "key": "L",
+        "text": "menu.messages.nodelist",
+        "action": "nodelist"
+      },
+      {
+        "key": "F",
+        "text": "menu.messages.search",
+        "action": "msg_search"
+      },
+      {
+        "key": "Q",
+        "text": "menu.back",
+        "action": "back"
+      }
+    ]
+  },
+  "files": {
+    "title": "menu.files.title",
+    "items": [
+      {
+        "key": "A",
+        "text": "menu.files.areas",
+        "action": "file_areas"
+      },
+      {
+        "key": "N",
+        "text": "menu.files.scan",
+        "action": "file_newscan"
+      },
+      {
+        "key": "S",
+        "text": "menu.files.search",
+        "action": "file_search"
+      },
+      {
+        "key": "M",
+        "text": "menu.files.master",
+        "action": "file_master"
+      },
+      {
+        "key": "B",
+        "text": "menu.files.queue",
+        "action": "file_queue"
+      },
+      {
+        "key": "L",
+        "text": "menu.files.list",
+        "action": "file_list_get"
+      },
+      {
+        "key": "Q",
+        "text": "menu.back",
+        "action": "back"
+      }
+    ]
+  }
+}

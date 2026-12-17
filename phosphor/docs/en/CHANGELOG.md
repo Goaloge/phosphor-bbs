@@ -1,0 +1,133 @@
+# Changes by version
+
+## 0.31.0 (2026-12-17)
+- Warning about a missing unpacker (log and overview), `Entpacker installieren.bat` for Windows
+
+## 0.30.0 (2026-12-17)
+- ARJ, LHA, 7z, RAR: an available unpacker is chosen automatically (7-Zip, bsdtar), `archivers` command, 7-Zip in the install script, `descriptions` fills in missing ones
+
+## 0.29.0 (2026-12-17)
+- DNS blocklists, anonymous FTP, STARTTLS for POP3 and NNTP, QWKE, BinkP resume, mouse in menus, spell check
+
+## 0.28.0 (2026-12-17)
+- Exempt single users from the idle limit (user editor `N`)
+
+## 0.27.0 (2026-12-17)
+- Write the top lists to a screen file (`toplists`)
+
+## 0.26.0 (2026-12-17)
+- Reset the password by e-mail (`password_reset`, off by default)
+
+## 0.25.0 (2026-12-17)
+- Import echo lists (`import-echos`, FIDONET.NA and FILEBONE.NA)
+
+## 0.24.0 (2026-12-17)
+- Outbound telnet as a menu action (`telnet:host:port`)
+
+## 0.23.0 (2026-12-17)
+- Download queue: “download and hang up” (`H`)
+
+## 0.22.0 (2026-12-17)
+- Read text files inside ZIP archives
+
+## 0.21.0 (2026-12-17)
+- Up to five drafts; keep as draft on purpose (ESC `M`, `/e`)
+
+## 0.20.0 (2026-12-17)
+- AreaFix: `%ALL`, `%-ALL` and `%RESCAN`
+
+## 0.19.0 (2026-12-17)
+- Themes can bring their own ANSI picture for the games menu
+
+## 0.18.0 (2026-12-17)
+- ANSI gallery with SAUCE details (main menu `A`)
+
+## 0.17.0 (2026-12-17)
+- Set read pointers: all read, or new again from a date (message menu `Z`)
+- Forward messages (`F`) and reply privately (`M`)
+- Editor: reflow paragraphs, cut and paste lines, jump and delete by word
+
+## 0.16.0 (2026-12-17)
+- Own registration questions (`reg_question1` to `3`)
+- Doors also get `CHAIN.TXT`
+
+## 0.15.1 (2026-12-17)
+- Manual: own page "Optional packages: SSH and ZModem"
+
+## 0.15.0 (2026-12-17)
+- New: `Zusatzpakete installieren.command` sets up asyncssh and lrzsz
+- ZModem is also found when Homebrew's folders are not in the search path
+
+## 0.14.0 (2026-12-17)
+- Netmail flags Crash, Hold and Direct for the sysop
+- Fixed: an interrupted netmail text could be offered for a public board
+- Manual: outdated "not included" notes corrected, FidoNet intro and glossary extended
+
+## 0.13.0 (2026-12-17)
+- Echo groups: AreaFix permission and ordering of whole groups (`@NAME`)
+
+## 0.12.1 (2026-12-17)
+- Internal: the scheduler can be created without an instance folder again (test `test_scheduler_due`)
+
+## 0.12.0 (2026-12-17)
+- Auto-hatch: new files of a TIC area go to the links by themselves
+
+## 0.11.0 (2026-12-17)
+- BinkP over TLS (own port, checked by authority or fingerprint)
+
+## 0.10.0 (2026-12-17)
+- Events: your own programs at set times (`config/events.json`)
+
+## 0.9.2 (2026-12-17)
+- Fixed: the example plugin `hello` was unreachable since 0.2.0 because the manual uses the same key; it is now on `I`
+
+## 0.9.1 (2026-12-17)
+- Drafts from private mail are no longer offered for public boards
+
+## 0.9.0 (2026-12-17)
+- Menu timers: a menu runs commands by itself after an idle period
+
+## 0.8.0 (2026-12-17)
+- Drafts: the text of an interrupted message is kept
+
+## 0.7.0 (2026-12-17)
+- Taglines: a random line under your messages (profile `Z`), list editable in the panel
+
+## 0.6.0 (2026-12-17)
+- Node messages: a short message to users who are online (main menu `N`)
+
+## 0.5.1 (2026-12-17)
+- Manual: search and language buttons stay put while scrolling, clean search snippets, narrow windows
+
+## 0.5.0 (2026-12-17)
+- Every topic has its own page, grouped into sections
+- New walkthroughs: message areas, file collection, menu workshop, DOS games, FidoNet start
+
+## 0.4.0 (2026-12-17)
+- English chapters brought up to the German ones
+- New: how-tos with examples and a field reference for `ftn.json`
+
+## 0.3.0 (2026-12-17)
+- The manual is available in German and English and can be switched (panel, BBS, command line, HTML export)
+- New menu command reference: every command with argument and description
+- Settings, menu and command line references in both languages
+
+## 0.2.0 (2026-12-17)
+**New for callers**
+- Manual inside the BBS (main menu `H`)
+- Newscan selection and quick scan
+- Automatic terminal detection, theme switching
+- Ignore senders
+- Top lists and the complete file list `FILES.TXT`
+
+**New for the sysop**
+- Manual in the control panel and via `python3 -m phosphor wiki`
+- Mail to everyone, required polls, hours for paging the sysop
+- Doors including save games are in the backup
+
+**When updating**
+- Restart the BBS; the database is converted automatically. Back up first.
+- Your own `menus.json` does not get new items by itself.
+
+## 0.1.0
+First release: Telnet/TLS/SSH/web, messages, files, chat, doors, FidoNet, QWK, gateways, control panel.
