@@ -1,5 +1,8 @@
 # Changes by version
 
+## 0.42.0 (2026-12-18)
+- New: **domain per network** (`domain` in `ftn.json`, field "Domain" under FidoNet → Server). With a domain the BBS reports itself in BinkP as `21:1/100@fsxnet`. Empty: as before
+
 ## 0.41.0 (2026-12-18)
 - New: **log settings** (`log_level`, `log_max_kb`, `log_keep`), **BinkP times** (`binkp_timeout`, `binkp_session_minutes`), **BBS location** (`bbs_location`, variable `|BL`)
 - New: the overview shows for each port whether it answers on this computer

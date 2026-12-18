@@ -126,7 +126,7 @@ class Session:
             raise BinkpError("remote answered as %s, expected %s" % (remote[:60], link.address))
         self.result.remote = remote
         self._nuls()
-        self.send_cmd(M_ADR, str(self.mgr.cfg.address))
+        self.send_cmd(M_ADR, self.mgr.cfg.adr())
         pw = link.password or "-"
         if self.challenge and link.password:
             pw = "CRAM-MD5-" + hmac.new(link.password.encode(), bytes.fromhex(self.challenge), hashlib.md5).hexdigest()
@@ -142,7 +142,7 @@ class Session:
         self.challenge = secrets.token_hex(16)
         self._nuls()
         self.send_cmd(M_NUL, "OPT CRAM-MD5-" + self.challenge)
-        self.send_cmd(M_ADR, " ".join(str(m.cfg.address) for m in self.mgr.all()))
+        self.send_cmd(M_ADR, " ".join(m.cfg.adr() for m in self.mgr.all()))
         await self.w.drain()
         remote, pw = "", None
         while remote == "" or pw is None:

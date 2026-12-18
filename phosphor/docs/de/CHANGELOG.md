@@ -1,5 +1,8 @@
 # Änderungen nach Version
 
+## 0.42.0 (2026-12-18)
+- Neu: **Domain je Netz** (`domain` in `ftn.json`, Feld „Domain“ unter FidoNet → Server). Mit Domain meldet sich die BBS bei BinkP als `21:1/100@fsxnet`. Leer: wie bisher
+
 ## 0.41.0 (2026-12-18)
 - Neu: **Protokoll einstellbar** (`log_level`, `log_max_kb`, `log_keep`), **BinkP-Zeiten einstellbar** (`binkp_timeout`, `binkp_session_minutes`), **Ort der BBS** (`bbs_location`, Variable `|BL`)
 - Neu: Die Übersicht zeigt je Port, ob er auf diesem Rechner antwortet

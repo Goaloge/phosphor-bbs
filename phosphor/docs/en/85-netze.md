@@ -20,7 +20,7 @@ The top level of `ftn.json` is the main network; more go under `networks`:
 }
 ```
 
-Each network needs its **own zone** and unique echo and TIC names. One BinkP port serves all. Folders: `data/ftn/nets/<name>/`.
+Each network needs its **own zone** and unique echo and TIC names. One BinkP port serves all. **Domain (since 0.42.0):** some uplinks expect the address with a domain, for example `21:1/100@fsxnet`. Set it per network (panel: FidoNet → Server, field "Domain", or `"domain"` in `ftn.json`): lower-case letters, digits, `_`, `.` and `-`. Empty means no domain, as before. It is not inherited from the main network. Addresses the other side sends with a domain were accepted before. Folders: `data/ftn/nets/<name>/`.
 
 ## Encrypted: BinkP over TLS
 

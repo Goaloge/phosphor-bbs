@@ -15,6 +15,7 @@ Die Angaben oben in `ftn.json` sind das Hauptnetz. Weitere Netze stehen unter `n
 ```
 
 - Jedes Netz braucht eine **eigene Zone**, und ein Echo- oder TIC-Name darf nur in einem Netz stehen. Sonst startet die BBS mit einer Fehlermeldung nicht, und die Oberfläche speichert die Datei nicht.
+- **Domain (ab 0.42.0):** Manche Uplinks erwarten die Adresse mit Domain, zum Beispiel `21:1/100@fsxnet`. Trage sie je Netz ein (Oberfläche: FidoNet → Server, Feld „Domain“, oder `"domain"` in `ftn.json`). Erlaubt sind Kleinbuchstaben, Ziffern, `_`, `.` und `-`. Leer heißt: ohne Domain melden, wie bisher. Die Domain wird nicht vom Hauptnetz geerbt. Adressen, die die Gegenstelle mit Domain schickt, wurden schon vorher angenommen.
 - `origin`, `charset`, `max_hops` und `hub` gelten vom Hauptnetz, solange das Netz nichts Eigenes angibt. `tic`, `freq` und `nodelist` stellt jedes Netz für sich ein.
 - Ein BinkP-Port bedient alle Netze (`binkp_port` nur im Hauptnetz). Das Hauptnetz muss eingeschaltet sein.
 - Ordner eines weiteren Netzes: `data/ftn/nets/<name>/` (Eingang, Ausgang, Nodelist, Abos).

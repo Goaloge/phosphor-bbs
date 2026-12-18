@@ -7,6 +7,7 @@
 | `enabled` | false | enable FidoNet |
 | `address` | – | own address, e.g. `2:240/9999` (required) |
 | `origin` | empty | text of the origin line |
+| `domain` | empty | domain of the network (since 0.42.0), e.g. `fsxnet`: BinkP reports the address as `21:1/100@fsxnet`. Per network, not inherited from the main network |
 | `charset` | cp437 | character set of messages |
 | `binkp_port` | 0 | port for incoming calls, 0 = none |
 | `binkp_host` | 0.0.0.0 | listen address for it |

@@ -666,7 +666,8 @@ function viewFtn(part) {
     net.links = net.links || [];
     const main = n === 0;
     const rows = [field("Eigene Adresse", inp(net, "address", {ph:"2:240/9999"}), "Bekommst du vom Netz. Jedes Netz braucht eine eigene Zone."),
-                  field("Origin-Text", inp(net, "origin", {ph: main ? "" : "wie Hauptnetz"}), "Steht unter jedem Beitrag.")];
+                  field("Origin-Text", inp(net, "origin", {ph: main ? "" : "wie Hauptnetz"}), "Steht unter jedem Beitrag."),
+                  field("Domain", inp(net, "domain", {ph:"fsxnet"}), "Optional. Manche Uplinks erwarten die Adresse mit Domain, zum Beispiel 21:1/100@fsxnet. Leer = ohne Domain.")];
     if (!main) rows.unshift(field("Kurzname des Netzes", inp(net, "name", {ph:"fsxnet"}), "a–z, 0–9, _ und -. Benennt auch den Datenordner."));
     else rows.push(field("BinkP-Port", inp(net, "binkp_port", {type:"number", ph:"24554"}), "Ein Port für alle Netze. 0 = niemand kann uns anrufen."),
               field("BinkP-TLS-Port", inp(net, "binkp_tls_port", {type:"number", ph:"0"}), "Zusätzlich verschlüsselt, braucht ein TLS-Zertifikat. 0 = aus."));

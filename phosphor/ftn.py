@@ -326,8 +326,13 @@ class FtnConfig:
     freq_daily: int = 50
     freq_import_area: str = ""                      # Antworten auf eigene Anforderungen in diesen Dateibereich legen
     name: str = ""                                  # Name eines weiteren Netzes ("" = Hauptnetz)
+    domain: str = ""                                # Domain des Netzes (z. B. "fsxnet"); leer = Adresse ohne Domain melden
     paused: set = field(default_factory=set)        # Echos abgeschalteter Links: Beiträge bleiben liegen
     networks: List["FtnConfig"] = field(default_factory=list)            # weitere Netze mit eigener Adresse
+
+    def adr(self) -> str:
+        """Eigene Adresse, wie sie der BinkP-Gegenstelle gemeldet wird: mit `@domain`, wenn eine eingetragen ist."""
+        return "%s@%s" % (self.address, self.domain) if self.domain else str(self.address)
 
     @classmethod
     def load(cls, path: Path) -> "FtnConfig":
@@ -406,11 +411,23 @@ class FtnConfig:
                    origin=str(data.get("origin", "")), charset=str(data.get("charset", "cp437")).lower(),
                    binkp_port=int(data.get("binkp_port", 0)), binkp_host=str(data.get("binkp_host", "0.0.0.0")),
                    binkp_tls_port=int(data.get("binkp_tls_port", 0)),
+                   domain=_clean_domain(data.get("domain", "")),
                    links=links, areas=areas, hub=bool(data.get("hub", False)),
                    max_hops=max(1, min(60, int(data.get("max_hops", 20)))),
                    nodelist=str(data.get("nodelist", "nodelist.*")),
                    nodelist_strict=bool(data.get("nodelist_strict", False)),
                    nodelist_accept_inbound=bool(data.get("nodelist_accept_inbound", False)))
+
+
+DOMAIN_RE = re.compile(r"^[a-z0-9][a-z0-9_.\-]{0,31}$")
+
+
+def _clean_domain(value) -> str:
+    """Domain eines Netzes: kleingeschrieben, höchstens 32 Zeichen aus a-z, 0-9, `_`, `.` und `-`; leer ist erlaubt."""
+    text = str(value or "").strip().lstrip("@").lower()
+    if text and not DOMAIN_RE.match(text):
+        raise ValueError("domain: nur a-z, 0-9, _ . - erlaubt (höchstens 32 Zeichen): %r" % str(value)[:40])
+    return text
 
 
 def origin_text(cfg: "FtnConfig", bbs_name: str, tag: str = "") -> str:
