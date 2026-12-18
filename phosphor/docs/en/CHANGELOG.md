@@ -1,5 +1,9 @@
 # Changes by version
 
+## 0.35.0 (2026-12-18)
+- Setup assistant `phosphor setup` and double-click files for Windows, macOS, Linux; “Phosphor BBS” shortcut (desktop, Start menu, application menu), start at boot as a service
+- `phosphor remote`: open the control panel of a BBS on the Raspberry Pi on your own computer through an SSH tunnel
+
 ## 0.34.0 (2026-12-18)
 - Two multiplayer doors are bundled and added by `init`: Radio Silence (F) and Spurlos (S)
 

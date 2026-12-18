@@ -63,26 +63,20 @@ sudo apt install ./phosphor-bbs_*_all.deb
 ```
 
 ```bash
-phosphor init --dir ~/bbs
+phosphor setup
 ```
 
-```bash
-phosphor run --dir ~/bbs
-```
+Der Assistent legt die BBS an (Vorschlag `~/bbs`), bietet Zusatzpakete und den Start beim Hochfahren an und setzt „Phosphor BBS“ ins Anwendungsmenü. Läuft der Pi ohne Bildschirm, öffnest du seine Steuer-Oberfläche **auf deinem Rechner** mit `python3 -m phosphor remote pi@ADRESSE` (SSH-Tunnel) oder der Datei `Phosphor Pi verbinden`.
 
 ### macOS, Linux (Archiv), Windows
 
-Entpacken, ein Terminal im Ordner öffnen:
+Entpacken und die Datei **`Phosphor installieren`** doppelklicken (`.bat` unter Windows, `.command` unter macOS, `phosphor-installieren.sh` unter Linux). Sie legt die BBS an und erzeugt die Verknüpfung „Phosphor BBS“ für die Steuer-Oberfläche. Ohne Doppelklick:
 
 ```bash
-python3 -m phosphor init --dir instance
+python3 -m phosphor setup
 ```
 
-```bash
-python3 -m phosphor run --dir instance
-```
-
-Unter Windows heißt der Befehl `py` statt `python3`. Die Steuer-Oberfläche startest du per Doppelklick: `Phosphor starten.command` (macOS), `Phosphor starten.bat` (Windows) oder `phosphor-gui.sh` (Linux).
+Unter Windows heißt der Befehl `py` statt `python3`. Die Steuer-Oberfläche startest du später mit der Verknüpfung oder per Doppelklick auf `Phosphor starten.command` (macOS), `Phosphor starten.bat` (Windows) bzw. `phosphor-gui.sh` (Linux). Einzelheiten: [Installieren und die Steuer-Oberfläche starten](phosphor/docs/de/15-installer.md).
 
 ### Docker
 
@@ -92,7 +86,7 @@ docker build -t phosphor-bbs .
 
 ## Erste Schritte
 
-1. `init` fragt das Sysop-Passwort ab und legt die Instanz an.
+1. `setup` (oder `init`) fragt das Sysop-Passwort ab und legt die Instanz an.
 2. `run` startet die BBS auf Port 2323.
 3. Verbinde dich mit `telnet localhost 2323` oder einem Terminalprogramm wie SyncTERM.
 

@@ -1,5 +1,9 @@
 # Änderungen nach Version
 
+## 0.35.0 (2026-12-18)
+- Einrichtungsassistent `phosphor setup` und Doppelklick-Dateien für Windows, macOS, Linux; Verknüpfung „Phosphor BBS“ (Desktop, Startmenü, Anwendungsmenü), Start beim Hochfahren als Dienst
+- `phosphor remote`: Steuer-Oberfläche einer BBS auf dem Raspberry Pi per SSH-Tunnel auf dem eigenen Rechner öffnen
+
 ## 0.34.0 (2026-12-18)
 - Zwei Mehrspieler-Doors werden mitgeliefert und bei `init` eingetragen: Funkstille (F) und Spurlos (S)
 

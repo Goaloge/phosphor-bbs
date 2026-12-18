@@ -16,9 +16,9 @@ DIST = ROOT / "dist"
 VERSION = re.search(r'^version = "([^"]+)"', (ROOT / "pyproject.toml").read_text(), re.M).group(1)
 COMMON = ["phosphor", "LICENSE", "README.md", "KONZEPT.md", "pyproject.toml", "docs"]
 EXTRA = {
-    "windows": ["Phosphor starten.bat", "Entpacker installieren.bat"],
-    "macos": ["Phosphor starten.command", "Zusatzpakete installieren.command", "tools/build_mac_app.sh", "tools/mac_app"],
-    "linux": ["phosphor-gui.sh", "Zusatzpakete installieren.command"],
+    "windows": ["Phosphor installieren.bat", "Phosphor starten.bat", "Phosphor Pi verbinden.bat", "Entpacker installieren.bat"],
+    "macos": ["Phosphor installieren.command", "Phosphor starten.command", "Phosphor Pi verbinden.command", "Zusatzpakete installieren.command", "tools/build_mac_app.sh", "tools/mac_app"],
+    "linux": ["phosphor-installieren.sh", "phosphor-gui.sh", "phosphor-pi-verbinden.sh", "Zusatzpakete installieren.command"],
 }
 EXECUTABLE = (".command", ".sh")
 PRIVATE = "phosphor/themes/gehirn/"          # bleibt in der eigenen Mailbox
@@ -89,6 +89,9 @@ def deb():
                "Description: Telnet-BBS in reinem Python\n Mailbox mit Nachrichten, Dateien, Doors und FidoNet.\n" % VERSION)
     data = [("./usr/lib/python3/dist-packages/%s" % rel, f.read_bytes(), 0o644) for f, rel in files(["phosphor"])]
     data.append(("./usr/bin/phosphor", b'#!/bin/sh\nexec /usr/bin/python3 -m phosphor "$@"\n', 0o755))
+    launcher = ("[Desktop Entry]\nType=Application\nName=Phosphor BBS\nComment=Steuer-Oberfläche der BBS\n"
+                "Exec=phosphor launch\nTerminal=false\nCategories=Network;\n")
+    data.append(("./usr/share/applications/phosphor-bbs.desktop", launcher.encode(), 0o644))
     data.append(("./usr/share/doc/phosphor-bbs/README.md", (ROOT / "README.md").read_bytes(), 0o644))
     data.append(("./usr/share/doc/phosphor-bbs/copyright", (ROOT / "LICENSE").read_bytes(), 0o644))
     out = DIST / ("phosphor-bbs_%s_all.deb" % VERSION)

@@ -488,6 +488,21 @@ def cmd_app(args) -> int:
     return app.run(Path(args.dir).resolve(), args.port)
 
 
+def cmd_setup(args) -> int:
+    from . import setup
+    return setup.run(args)
+
+
+def cmd_launch(args) -> int:
+    from . import setup
+    return setup.launch(args)
+
+
+def cmd_remote(args) -> int:
+    from . import remote
+    return remote.run(args)
+
+
 def cmd_wiki(args) -> int:
     from . import manual
     if args.export:
@@ -584,6 +599,13 @@ def build_parser() -> argparse.ArgumentParser:
     pg.add_argument("--dir", default="instance")
     pg.add_argument("--port", type=int, default=0, help="Port der Oberfläche (0 = frei wählen)")
     pg.add_argument("--no-browser", action="store_true", help="Browser nicht automatisch öffnen")
+    ps = sub.add_parser("setup", help="Einrichtungsassistent: BBS anlegen, Zusatzpakete, Verknüpfung, Start beim Hochfahren")
+    ps.add_argument("--dir", default="", help="Ordner der BBS (ohne Angabe: Rückfrage, Vorschlag ~/bbs)")
+    sub.add_parser("launch", help="Menüeintrag: Steuer-Oberfläche der BBS in ~/bbs öffnen (beim ersten Mal Einrichtung)")
+    prm = sub.add_parser("remote", help="Steuer-Oberfläche einer BBS auf einem anderen Rechner (z. B. Raspberry Pi) per SSH öffnen")
+    prm.add_argument("target", nargs="?", default="", help="benutzer@adresse")
+    prm.add_argument("--dir", default="~/bbs", help="Ordner der BBS auf dem anderen Rechner")
+    prm.add_argument("--port", type=int, default=0)
     pm2 = sub.add_parser("wiki", help="Handbuch lesen oder als HTML ausgeben")
     pm2.add_argument("page", nargs="?", default="", help="Kennung der Seite; ohne Angabe die Liste")
     pm2.add_argument("--export", default="", help="ganzes Handbuch als HTML in diesen Ordner")
@@ -593,7 +615,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv=None) -> int:
     args = build_parser().parse_args(argv)
-    return {"wiki": cmd_wiki, "init": cmd_init, "local": cmd_local, "gui": cmd_gui, "app": cmd_app, "run": cmd_run, "backup": cmd_backup, "cert": cmd_cert,
+    return {"wiki": cmd_wiki, "init": cmd_init, "local": cmd_local, "gui": cmd_gui, "setup": cmd_setup, "launch": cmd_launch, "remote": cmd_remote, "app": cmd_app, "run": cmd_run, "backup": cmd_backup, "cert": cmd_cert,
             "restore": cmd_restore, "passwd": cmd_passwd, "nodediff": cmd_nodediff, "purge": cmd_purge, "menucheck": cmd_menucheck, "import-files": cmd_import_files,
             "files-relocate": cmd_files_relocate, "files-check": cmd_files_check, "mass-upload": cmd_mass_upload, "unpack": cmd_unpack, "qwk-poll": cmd_qwk_poll, "import-echos": cmd_import_echos, "toplists": cmd_toplists, "archivers": cmd_archivers, "descriptions": cmd_descriptions}[args.cmd](args)
 
