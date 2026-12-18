@@ -340,6 +340,7 @@ class FtnConfig:
     freq_import_area: str = ""                      # Antworten auf eigene Anforderungen in diesen Dateibereich legen
     name: str = ""                                  # Name eines weiteren Netzes ("" = Hauptnetz)
     domain: str = ""                                # Domain des Netzes (z. B. "fsxnet"); leer = Adresse ohne Domain melden
+    title: str = ""                                 # Anzeigename des Netzes (Ordner im Nachrichtenbaum), z. B. "RetroNet"; leer = der Kurzname
     unknown_echoes: str = "auto"                    # Post für Echos ohne Brett: hold = aufheben, drop = verwerfen, auto = aufheben, aus großen Bündeln verwerfen
     auto_boards: bool = False                       # Bretter für neue Echos von meinen Uplinks selbst anlegen
     auto_patterns: List[str] = field(default_factory=lambda: ["*"])   # nur Echos, die zu einem dieser Muster passen
@@ -431,6 +432,7 @@ class FtnConfig:
                    binkp_port=int(data.get("binkp_port", 0)), binkp_host=str(data.get("binkp_host", "0.0.0.0")),
                    binkp_tls_port=int(data.get("binkp_tls_port", 0)),
                    domain=_clean_domain(data.get("domain", "")),
+                   title="".join(c for c in str(data.get("title", "")) if c.isprintable()).strip()[:40],
                    unknown_echoes=_clean_unknown(data.get("unknown_echoes", "auto")),
                    auto_boards=bool(data.get("auto_boards", False)),
                    auto_patterns=[str(p).strip().upper()[:60] for p in (data.get("auto_patterns") or ["*"]) if str(p).strip()][:50] or ["*"],
@@ -552,6 +554,11 @@ class FtnManager:
         self._fwd: Dict[str, List[Tuple]] = {}         # Link-Schlüssel -> weitergeleitete Nachrichten
         self.nodelist_dir = root / "nodelist"
         self.nodelist_dir.mkdir(parents=True, exist_ok=True)
+        if not main:
+            try:
+                (root / ".links").write_text(" ".join(sorted(l.key for l in self.cfg.links)), encoding="utf-8")   # damit eine Umbenennung das Netz wiederfindet
+            except OSError:
+                pass
         self.nodelist: Optional[Nodelist] = None
         self._nl_key: Optional[Tuple] = None
         self.subs_file = root / "subscriptions.json"
@@ -597,12 +604,32 @@ class FtnManager:
                 return cand
         raise ValueError("kein freies Kürzel für %s" % tag)
 
+    def folder_name(self) -> str:
+        """Name des Ordners im Nachrichten- und Dateibaum: der Anzeigename, sonst der Kurzname, beim Hauptnetz die Domain."""
+        return (self.cfg.title or self.cfg.name or self.cfg.domain or "FidoNet")[:40]
+
+    def _sync_folder(self) -> None:
+        """Der Ordner des Netzes im Nachrichten- und Dateibaum heißt wie der Anzeigename (sonst der Kurzname). Ändert sich der Name,
+        wird der Ordner mit seinen Brettern umbenannt; wie er bisher hieß, steht in `.folder` im Datenordner des Netzes."""
+        mark = self.nodelist_dir.parent / ".folder"
+        want = self.folder_name()
+        try:
+            prev = mark.read_text(encoding="utf-8").strip() or self.name
+        except OSError:
+            prev = self.name                                     # ältere Datenordner: der Ordner hieß wie das Netz
+        if prev != want:
+            self.server.ftn._rename_folder(prev, want)
+        try:
+            mark.write_text(want, encoding="utf-8")
+        except OSError:
+            pass
+
     def _auto_folder(self, kind: str, area_id: int) -> None:
         """Den neuen Bereich in den Ordner „<Netzname>“ legen (wird bei Bedarf angelegt)."""
         if not self.cfg.auto_folder:
             return
         db = self.server.db
-        name = (self.cfg.name or self.cfg.domain or "FidoNet")[:40]
+        name = self.folder_name()
         row = db.conn.execute("SELECT id FROM folders WHERE kind=? AND parent_id IS NULL AND name=?", (kind, name)).fetchone()
         folder = row[0] if row else db.create_folder(kind, None, name, "FidoNet")
         db.move_area(kind, area_id, folder)
@@ -649,8 +676,9 @@ class FtnManager:
     def _auto_board(self, link: Link, tag: str) -> bool:
         """Für ein neues Echo von einem eigenen Uplink ein Brett anlegen und beim Uplink eintragen. True, wenn danach alles da ist."""
         cfg, db = self.cfg, self.server.db
-        if not cfg.auto_boards or self._retrying or not self._auto_allowed(link, tag):
+        if not cfg.auto_boards or not self._auto_allowed(link, tag):
             return False                                    # nur Gegenstellen, die wir selbst anrufen, nie Downlinks
+        # Auch beim erneuten Prüfen zurückgehaltener Post: Wer das automatische Anlegen einschaltet, will, dass Wartendes ein Brett bekommt.
         if tag not in cfg.areas:
             existing = db.area_by_echotag(tag)
             if existing is not None:                         # Brett gibt es schon (von Hand), nur bekannt machen
@@ -784,6 +812,52 @@ class FtnManager:
             if area["echotag"].upper() != tag:
                 db.set_echotag(area["id"], tag)
 
+    def _rename_folder(self, old: str, new: str) -> None:
+        db = self.server.db
+        for kind in ("m", "f"):
+            row = db.conn.execute("SELECT id FROM folders WHERE kind=? AND parent_id IS NULL AND name=?", (kind, old)).fetchone()
+            clash = db.conn.execute("SELECT 1 FROM folders WHERE kind=? AND parent_id IS NULL AND name=?", (kind, new)).fetchone()
+            if row and not clash:
+                db.update_folder(row[0], name=new)
+
+    def _follow_renamed_nets(self) -> None:
+        """Wurde ein weiteres Netz umbenannt, ziehen Daten (Abos, automatische Bretter, Nodelist) und der Ordner im Nachrichtenbaum mit.
+        Erkannt wird das Netz an seinen Uplinks: Dieselbe Adresse im alten Datenordner (Abos oder Merkdatei `.links`) gehört demselben Netz."""
+        base = self.server.base_dir / "data" / "ftn" / "nets"
+        if not base.is_dir():
+            return
+        active = {n.name for n in self.cfg.networks}
+        db = self.server.db
+        for net in self.cfg.networks:
+            new = base / net.name
+            if new.is_dir() and any(f.is_file() for f in new.rglob("*")):
+                continue                                         # das Netz hat schon Daten unter seinem Namen
+            mine = {l.key for l in net.links}
+            for old in sorted(p for p in base.iterdir() if p.is_dir() and p.name not in active):
+                keys = set()
+                for fname in ("subscriptions.json", ".links"):
+                    try:
+                        raw = (old / fname).read_text(encoding="utf-8")
+                        keys |= set(json.loads(raw)) if fname.endswith(".json") else set(raw.split())
+                    except (OSError, ValueError, TypeError):
+                        pass
+                if not (mine & keys):
+                    continue
+                try:
+                    if new.is_dir():
+                        shutil.rmtree(new)                       # nur leere Ordner, ohne Dateien
+                    old.rename(new)
+                except OSError:
+                    log.exception("FTN: Datenordner %s konnte nicht nach %s verschoben werden", old.name, new.name)
+                    break
+                log.info("FTN: Netz umbenannt, Daten von %s nach %s verschoben", old.name, net.name)
+                if not (new / ".folder").exists():
+                    try:
+                        (new / ".folder").write_text(old.name, encoding="utf-8")      # so hieß der Ordner im Nachrichtenbaum bisher
+                    except OSError:
+                        pass
+                break
+
     async def start(self) -> None:
         if not self.cfg.enabled or self.cfg.address is None:
             return
@@ -791,8 +865,11 @@ class FtnManager:
         if self.cfg.tic_enabled:
             self.tic.ensure_areas()
         self.reload_nodelist()
+        if not self.name:
+            self._follow_renamed_nets()
         for net in self.cfg.networks:
             sub = FtnManager(self.server, net)
+            sub._sync_folder()
             self.nets.append(sub)
             self.foreign_tags.update(net.areas)
             self.foreign_zones.add(net.address.zone)
@@ -1051,7 +1128,8 @@ class FtnManager:
     def _held_signature(self) -> str:
         """Ändert sich, sobald sich Bretter oder abonnierte Echos ändern: dann lohnt ein neuer Versuch."""
         rows = self.server.db.conn.execute("SELECT echotag FROM msg_areas WHERE echotag!='' ORDER BY echotag").fetchall()
-        parts = [",".join(r[0].upper() for r in rows)]
+        parts = [",".join(r[0].upper() for r in rows),
+                 "auto=%d|%s" % (bool(self.cfg.auto_boards), ",".join(self.cfg.auto_patterns))]    # Einschalten oder Muster ändern: neuer Versuch
         parts += ["%s=%s" % (l.address, ",".join(sorted(l.areas))) for l in sorted(self.cfg.links, key=lambda l: str(l.address))]
         return hashlib.sha1("|".join(parts).encode()).hexdigest()
 

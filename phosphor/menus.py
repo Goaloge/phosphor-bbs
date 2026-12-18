@@ -37,6 +37,12 @@ async def _back(s, arg: str) -> str:
     return "back"
 
 
+@action("editcmd")
+async def _editcmd(s, arg: str) -> None:
+    """Punkt im Befehlsfenster des Editors (Menü `edit`, Esc): `editcmd:save`. Nur dort wirksam, sonst ohne Folgen."""
+    return None
+
+
 ACTIONS["return"] = _back
 
 
@@ -270,6 +276,59 @@ async def _draw_art(s, menu: Dict[str, Any], art: str, items, sel: int) -> None:
     py = menu.get("prompt_y")
     out.append(s.term.goto(1, py if isinstance(py, int) and py >= 1 else s.term.height))
     await s.term.send("".join(out), s.ctx())
+
+
+def art_size(art: str) -> Tuple[int, int]:
+    """Breite und Höhe eines Bildes (Pipe-Text): sichtbare Zeichen der breitesten Zeile, Anzahl der Zeilen."""
+    lines = art.replace("|CL", "").replace("|RS", "").replace("|CR", "\n").rstrip("\n ").split("\n")
+    return max([len(re.sub(r"\|[0-9]{2}|\|[A-Z]{2}", "", l.rstrip("\r"))) for l in lines] + [1]), len(lines)
+
+
+async def popup(s, menu_id: str):
+    """Ein Menü als Fenster über dem laufenden Bildschirm (zum Beispiel Esc im Editor). Das Bild `screen` des Menüs wird mittig
+    gezeichnet, ohne den Bildschirm zu löschen, die Punkte stehen an ihrer Stelle im Bild. Pfeile und Enter oder die Taste wählen,
+    Esc schließt. Liefert den gewählten Punkt, None (mit Esc geschlossen) oder False (kein Menü, kein Bild, zu kleines Fenster:
+    dann gilt der Rückfall des Aufrufers)."""
+    menu = s.theme.menus().get(menu_id)
+    art = _art(s, menu) if menu else None
+    if not art:
+        return False
+    w, h = art_size(art)
+    cols, rows = s.term.columns, s.term.height
+    if w > cols or h > rows:
+        return False
+    ox, oy = (cols - w) // 2, max(0, (rows - h) // 2)
+    items = [i for i in _visible(s, menu) if _pos(i)]
+    if not items:
+        return False
+    moved = [{**i, "x": i["x"] + ox, "y": i["y"] + oy} for i in items]
+    lines = art.replace("|CL", "").replace("|RS", "").replace("|CR", "\n").rstrip("\n ").split("\n")
+    out = ["|16|07"]
+    for n, line in enumerate(lines):
+        out.append(s.term.goto(ox + 1, oy + 1 + n) + line.rstrip("\r") + "|16|07")
+    sel = 0
+
+    async def paint(selected: int) -> None:
+        text = "".join(_art_label(s, it, n == selected and _lightbar(s), True) for n, it in enumerate(moved))
+        await s.term.send(text + s.term.goto(1, s.term.height), s.ctx())
+
+    await s.term.send("".join(out), s.ctx())
+    await paint(sel)
+    while True:
+        key = await s.term.read_key()
+        if key == "ESC":
+            return None
+        if key in ("UP", "DOWN", "LEFT", "RIGHT"):
+            new = _neighbour(moved, sel, key)
+            if new != sel:
+                sel = new
+                await paint(sel)
+        elif key == "ENTER" and _lightbar(s):
+            return items[sel]
+        elif len(key) == 1:
+            hit = [n for n, i in enumerate(items) if str(i["key"]).upper() == key.upper()]
+            if hit:
+                return items[hit[0]]
 
 
 async def _draw(s, menu_id: str, menu: Dict[str, Any], items, sel: int) -> int:

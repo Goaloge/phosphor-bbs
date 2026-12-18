@@ -94,6 +94,7 @@
   "msg.jump": "|11Nachrichtennummer: ",
   "msg.subject": "|11Betreff: ",
   "msg.quote": "|11Original zitieren? |08[J/n]|11 ",
+  "msg.quote.attr": "Am {date} schrieb {name}:",
   "msg.saved": "|10Nachricht gespeichert.",
   "msg.cancelled": "|14Abgebrochen.",
   "msg.deleted": "|10Nachricht gelöscht.",
@@ -793,5 +794,15 @@
   "fse.spell.none": "Keine Wortliste eingerichtet.",
   "fse.spell.ok": "Keine unbekannten Wörter gefunden.",
   "fse.spell.found": "Unbekannt: {word}  (Strg-P: weiter)",
-  "menu.doors.title": "Doors / Spiele"
+  "menu.doors.title": "Doors / Spiele",
+  "menu.edit.title": "Editor-Befehle",
+  "menu.edit.save": "Speichern",
+  "menu.edit.park": "Als Entwurf ablegen",
+  "menu.edit.abort": "Abbrechen (verwerfen)",
+  "menu.edit.spell": "Rechtschreibung",
+  "menu.edit.delline": "Zeile löschen",
+  "menu.edit.cut": "Zeile ausschneiden",
+  "menu.edit.paste": "Ausgeschnittenes einfügen",
+  "menu.edit.reflow": "Absatz umbrechen",
+  "menu.edit.back": "Zurück zum Text"
 }

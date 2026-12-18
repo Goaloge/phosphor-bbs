@@ -1,5 +1,19 @@
 # Änderungen nach Version
 
+## 0.57.0 (2026-12-19)
+- Neu: **ESC im Editor öffnet ein ANSI-Fenster** mit den Befehlen (Speichern, Als Entwurf ablegen, Abbrechen, Rechtschreibung, Zeile löschen/ausschneiden/einfügen, Absatz umbrechen) statt der Befehlszeile. Das Bild `edit_menu` und das Menü `edit` lassen sich im Panel ändern; neue Aktion `editcmd:<Befehl>`. Ohne Bild bleibt die Befehlszeile.
+- Neu: **Der Kopf über dem Text ist ein Bild** (`edit_head`, bis acht Zeilen): `|SU` = Betreff, `|WH` = Brett oder Empfänger. Gilt für Nachrichten, private Post, Netmail und Rundmail.
+- Neu: **Anzeigename je Netz** (`title`, Panel: Netzwerk → Netz → Anzeigename): so heißt der Ordner im Nachrichten- und Dateibaum, mit Groß- und Kleinschreibung. Wird er geändert, zieht der Ordner mit allen Brettern um.
+- Theme „gehirn“: Kopf und Befehlsfenster im Stil des Themes.
+
+## 0.56.0 (2026-12-19)
+- Neu: **Ein Brett öffnet mit der Betreffliste.** Mit Lightbar zeigt ein Brett erst alle Nachrichten mit Nummer, Betreff, Absender und Datum, der Balken steht auf der ersten ungelesenen. Enter öffnet die Nachricht, Q führt zurück in die Liste. Ohne Lightbar bleibt alles wie bisher
+- Neu: **Antworten zitieren das Original schon im Text, wie bei E-Mail.** „Am … schrieb Name:“, darunter die Vorlage mit `> ` davor (ohne Signatur, Tearline, Origin-Zeile und Tagline, höchstens 40 Zeilen) und eine Leerzeile zum Weiterschreiben. Gilt für Nachrichten und private Post, im Vollbild- und im Zeileneditor. Das Zitatfenster (Strg-Q) gibt es nur noch, wenn nichts zu zitieren ist
+- Neu: **Wird ein weiteres Netz umbenannt, ziehen seine Daten und der Ordner im Nachrichtenbaum mit.** Erkannt wird das Netz an seinen Uplinks. Vorher blieben Abos, automatisch angelegte Bretter und Nodelist beim alten Namen liegen, und der Ordner behielt den alten Namen
+
+## 0.55.3 (2026-12-18)
+- Behoben: **Zurückgehaltene Post bekam kein Brett, obwohl das automatische Anlegen an war.** Beim erneuten Prüfen wartender Post wurden nie Bretter angelegt, nur bei neu eintreffender Post. Post, die vor dem Einschalten angekommen war (bei Fidonet 29 Pakete), blieb dadurch für immer liegen. Jetzt legt auch die erneute Prüfung Bretter an (mit Mustern und Tageslimit), und das Einschalten oder Ändern der Muster löst sie aus
+
 ## 0.55.2 (2026-12-18)
 - SSH: Zusätzlich zu Ed25519 bietet die BBS jetzt RSA- und ECDSA-Hostschlüssel und CBC-Chiffren an, damit ältere Terminalprogramme (SyncTERM) per SSH verbinden können
 

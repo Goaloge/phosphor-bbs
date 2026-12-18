@@ -506,7 +506,7 @@ class MenuStoreTests(unittest.TestCase):
 
     def test_lists_the_built_in_menus(self):
         data = self.store.menus()
-        self.assertEqual([m["id"] for m in data["menus"]], ["doors", "files", "main", "messages", "profile", "sysop"])
+        self.assertEqual([m["id"] for m in data["menus"]], ["doors", "edit", "files", "main", "messages", "profile", "sysop"])
         self.assertTrue(all(m["source"] == "builtin" for m in data["menus"]))
         self.assertEqual(data["languages"], ["de", "en"])
         self.assertIn("goto", data["actions"])

@@ -94,6 +94,7 @@
   "msg.jump": "|11Message number: ",
   "msg.subject": "|11Subject: ",
   "msg.quote": "|11Quote the original? |08[Y/n]|11 ",
+  "msg.quote.attr": "On {date}, {name} wrote:",
   "msg.saved": "|10Message saved.",
   "msg.cancelled": "|14Cancelled.",
   "msg.deleted": "|10Message deleted.",
@@ -793,5 +794,15 @@
   "fse.spell.none": "No word list installed.",
   "fse.spell.ok": "No unknown words found.",
   "fse.spell.found": "Unknown: {word}  (Ctrl-P: next)",
-  "menu.doors.title": "Doors / Games"
+  "menu.doors.title": "Doors / Games",
+  "menu.edit.title": "Editor commands",
+  "menu.edit.save": "Save",
+  "menu.edit.park": "Park as draft",
+  "menu.edit.abort": "Abort (discard)",
+  "menu.edit.spell": "Spell check",
+  "menu.edit.delline": "Delete line",
+  "menu.edit.cut": "Cut line",
+  "menu.edit.paste": "Paste cut lines",
+  "menu.edit.reflow": "Reflow paragraph",
+  "menu.edit.back": "Back to the text"
 }

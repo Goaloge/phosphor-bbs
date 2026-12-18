@@ -46,7 +46,7 @@ Die FidoNet-Funktionen sind nur zwischen Phosphor-Instanzen getestet, nicht gege
 
 ### Bretter automatisch anlegen
 
-Wer wie bei Mystic alle Echos eines Hubs lesen will, schaltet unter **Netzwerk → Netze und Uplinks → Weitere Einstellungen** „Bretter für neue Echos automatisch anlegen“ ein. Danach legt die BBS für jedes neue Echo, das von einem deiner Uplinks kommt, selbst ein Brett an und trägt es beim Uplink ein.
+Wer wie bei Mystic alle Echos eines Hubs lesen will, schaltet unter **Netzwerk → Netze und Uplinks → Weitere Einstellungen** „Bretter für neue Echos automatisch anlegen“ ein. Danach legt die BBS für jedes neue Echo, das von einem deiner Uplinks kommt, selbst ein Brett an und trägt es beim Uplink ein. Das gilt auch für Post, die schon wartet („Zurückgehaltene Post“): Schaltest du den Schalter später ein, bekommen die wartenden Echos beim nächsten Durchlauf ihr Brett und die Nachrichten werden einsortiert. Das Tageslimit und die Muster gelten dabei genauso.
 
 | Einstellung | Bedeutung |
 |---|---|

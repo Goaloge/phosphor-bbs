@@ -87,12 +87,16 @@ async def _msg_limit_hit(s) -> bool:
 
 # --- Zeileneditor --------------------------------------------------------
 async def edit_text(s, subject: str = "", reply: Optional[Dict[str, Any]] = None,
-                    private: bool = False) -> Optional[str]:
+                    private: bool = False, where: str = "") -> Optional[str]:
     """Nachrichtentext erfassen: Vollbild-Editor, sonst der Zeileneditor (/S speichern, /A abbrechen, /L zeigen, /D n löschen)."""
     original = reply["body"] if reply else None
     db, uid = s.server.db, s.user["id"]
     old = await _offer_draft(s, private)
     initial = old["body"] if old else ""
+    if reply and not old and fsedit.usable(s):          # Vollbild-Editor: das Zitat steht schon im Text, wie bei E-Mail
+        block = quote_block(s, reply, min(LINE_LEN, s.term.width - 1))
+        if block:
+            initial, original = "\n".join(block) + "\n", None       # Zitat, Leerzeile, darunter schreibt man
     state = {"id": old["id"] if old else None, "parked": False}
 
     def keep(text: str) -> None:
@@ -104,11 +108,11 @@ async def edit_text(s, subject: str = "", reply: Optional[Dict[str, Any]] = None
         state["parked"] = True
 
     if fsedit.usable(s):
-        body = await fsedit.edit(s, subject, original, MAX_LINES, MAX_BODY, LINE_LEN, initial, keep, park)
+        body = await fsedit.edit(s, subject, original, MAX_LINES, MAX_BODY, LINE_LEN, initial, keep, park, where)
     else:
         lines: List[str] = initial.split("\n")[:MAX_LINES] if initial else []
         try:
-            body = await _line_editor(s, original, lines, park)
+            body = await _line_editor(s, original, lines, park, reply)
         except (Disconnected, asyncio.CancelledError):
             keep("\n".join(lines))
             raise
@@ -133,10 +137,10 @@ async def _offer_draft(s, private: bool) -> Optional[Dict[str, Any]]:
     return found[int(raw) - 1] if raw.isdigit() and 1 <= int(raw) <= len(found) else None
 
 
-async def _line_editor(s, original: Optional[str], lines: List[str], park=None) -> Optional[str]:
+async def _line_editor(s, original: Optional[str], lines: List[str], park=None, reply: Optional[Dict[str, Any]] = None) -> Optional[str]:
     """Zeileneditor; arbeitet direkt auf `lines`, damit der Stand bei einem Abbruch greifbar bleibt."""
     if not lines and original and await s.confirm("msg.quote"):
-        lines += ["> " + line[:LINE_LEN - 2] for line in original.split("\n")[:8]]
+        lines += [x[:LINE_LEN] for x in quote_block(s, reply, LINE_LEN)] if reply else ["> " + line[:LINE_LEN - 2] for line in original.split("\n")[:8]]
     await s.say("edit.help", n=MAX_LINES)
     for i, line in enumerate(lines, 1):
         await s.term.send("|08%02d|07> %s\n" % (i, esc(line)))
@@ -196,6 +200,34 @@ def can_post(s, area: Dict[str, Any]) -> bool:
     return s.level >= area["write_level"] and s.server.db.acs_ok(area.get("post_acs", ""), s.user["id"], s.level)
 
 
+QUOTE_MAX = 40                                      # so viele Zeilen der Vorlage kommen höchstens ins Zitat
+_QUOTE_END = re.compile(r"^(---(\s|$)|-- $|\s*\* Origin:|SEEN-BY:|\x01)")
+
+
+def quotable(body: str) -> str:
+    """Der Teil einer Nachricht, den man zitiert: ohne Signatur, Tearline, Origin-Zeile, SEEN-BY und Tagline."""
+    lines: List[str] = []
+    for line in body.split("\n"):
+        if _QUOTE_END.match(line):
+            break
+        lines.append(line)
+    while lines and not lines[-1].strip():
+        lines.pop()
+    if len(lines) > 1 and lines[-1].startswith("... ") and not lines[-2].strip():        # unsere Tagline am Ende
+        lines.pop()
+    return "\n".join(lines).rstrip()
+
+
+def quote_block(s, msg: Dict[str, Any], width: int = LINE_LEN) -> List[str]:
+    """Antwort-Vorspann wie bei E-Mail: eine Zeile „… schrieb:“, das Zitat mit „> “ davor und eine Leerzeile zum Weiterschreiben."""
+    body = quotable(msg.get("body") or "")
+    if not body.strip():
+        return []
+    who = clean_text(str(msg.get("from_handle") or msg.get("from_name") or "?"))[:36]
+    quoted = fsedit.quote_lines(body, width)[:QUOTE_MAX]
+    return [s.t("msg.quote.attr", name=who, date=_ts(msg["created"])), *quoted, ""]
+
+
 def reply_subject(subject: str) -> str:
     """Betreff einer Antwort: genau ein "Re: " davor."""
     return ("Re: " + re.sub(r"^(\s*re\s*:\s*)+", "", subject, flags=re.I))[:60]
@@ -215,7 +247,7 @@ async def write_message(s, area: Dict[str, Any], reply: Optional[Dict[str, Any]]
     if not subject:
         await s.say("msg.cancelled")
         return False
-    body = await edit_text(s, subject[:60], reply)
+    body = await edit_text(s, subject[:60], reply, where=area["name"])
     if not body:
         await s.say("msg.cancelled")
         return False
@@ -234,7 +266,17 @@ async def read_area(s, area: Dict[str, Any], scan: bool = False) -> None:
     last = db.lastread(uid, area["id"])
     pos = next((i for i, mid in enumerate(ids) if mid > last), max(0, len(ids) - 1))
     s.activity = "messages"
+    listing = not scan and listview.enabled(s)         # Lightbar: erst die Liste der Betreffzeilen, dann die gewählte Nachricht
     while True:
+        if listing and ids:
+            last = db.lastread(uid, area["id"])
+            chosen = await _list_messages(s, area, ids, last, pos)
+            if chosen is not None and chosen < 0:
+                return                                   # Q oder Esc in der Liste: zurück zu den Brettern
+            if chosen is not None:
+                pos = chosen
+            else:
+                listing = False                          # keine Lightbar-Liste möglich: wie bisher gleich lesen
         if not ids:
             await s.say("msg.empty")
             if can_post(s, area) and await s.confirm("msg.write.ask"):
@@ -284,7 +326,7 @@ async def read_area(s, area: Dict[str, Any], scan: bool = False) -> None:
                     ids = db.message_ids(area["id"], s.user["id"])
             elif k == "L":
                 chosen = await _list_messages(s, area, ids, last, pos)
-                if chosen is not None:                           # Lightbar-Liste: Enter öffnet die Nachricht
+                if chosen is not None and chosen >= 0:           # Lightbar-Liste: Enter öffnet die Nachricht
                     pos = chosen
                     break
             elif k == "J":
@@ -301,24 +343,29 @@ async def read_area(s, area: Dict[str, Any], scan: bool = False) -> None:
                     await s.say("msg.deleted")
                     break
             elif k in ("Q", "ESC"):
+                if listing:
+                    break                                      # zurück in die Liste
                 return
 
 
 async def _list_messages(s, area: Dict[str, Any], ids: List[int], last: int, pos: int = 0) -> Optional[int]:
-    """Nachrichtenliste. Mit Lightbar (scrollbar, Enter öffnet) liefert sie die gewählte Nummer, sonst None."""
-    rows = []
+    """Nachrichtenliste. Mit Lightbar (scrollbar, Enter öffnet) liefert sie die gewählte Stelle in `ids`, -1 bei Q oder Esc,
+    ohne Lightbar zeigt sie die Liste als Text und liefert None."""
+    rows, where = [], []                                 # where[i]: Stelle der Zeile i in ids (gelöschte Nachrichten fehlen)
     for n, mid in enumerate(ids, 1):
         m = s.server.db.get_message(mid)
         if m:
             mark = "|10*" if mid > last and m["from_id"] != s.user["id"] else " "
             rows.append("%s|07%3d |15%s|11%s|08%s" % (
                 mark, n, _col(m["subject"], 32), _col(m["from_handle"], 15), _ts(m["created"])))
-    if rows and len(rows) == len(ids) and listview.enabled(s):
+            where.append(n - 1)
+    if rows and listview.enabled(s):
         head = "|09══[ |15%s|09 ]══|07\n%s\n" % (esc(area["name"]), s.t("msg.list.header"))
+        start = max(0, min(len(rows) - 1, next((i for i, w in enumerate(where) if w >= pos), len(rows) - 1)))
         ev, at = await listview.pick(s, len(rows), lambda i: [rows[i]], header=head, hint=s.t("msg.list.hint"),
-                                     start=pos, layout=listview.Layout("head_messages", esc(area["name"]), s.t("msg.list.header")))
+                                     start=start, layout=listview.Layout("head_messages", esc(area["name"]), s.t("msg.list.header")))
         await s.term.send("|CL")
-        return at if ev == "enter" else None
+        return where[at] if ev == "enter" else -1
     await s.say("msg.list.header")
     await _paged_raw(s, rows, max(5, s.term.height - 5))
     return None
@@ -552,7 +599,7 @@ async def write_mail(s, reply: Optional[Dict[str, Any]] = None) -> None:
         subject = (await s.prompt("msg.subject", 60)).strip()
     if not subject:
         return await s.say("msg.cancelled")
-    body = await edit_text(s, subject[:60], reply, private=True)
+    body = await edit_text(s, subject[:60], reply, private=True, where=target["handle"])
     if not body:
         return await s.say("msg.cancelled")
     body += _extras(s)

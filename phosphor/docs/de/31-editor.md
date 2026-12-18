@@ -1,6 +1,15 @@
 # Nachrichten schreiben: der Editor
 
-Mit ANSI und einem Fenster ab 40 × 12 Zeichen öffnen Nachrichten und private Post einen Vollbild-Editor mit Wortumbruch. Pfeile, Pos1, Ende und Bild auf/ab bewegen den Cursor. **ESC** zeigt die Befehle (S speichern, A abbrechen, Q zitieren, D Zeile löschen, K ausschneiden, E einfügen, U umbrechen); direkt gehen Strg-Z, Strg-A, Strg-Q und Strg-Y sowie `/s` und `/a` auf eigener Zeile. Beim Antworten öffnet Strg-Q das Zitatfenster mit dem Original: Enter übernimmt die markierte Zeile, `A` alles, ESC schließt. Manche Programme (Browser-Terminal, Terminal mit Flusskontrolle) fangen Strg-Tasten ab, dann hilft ESC. Ohne ANSI oder mit `fse_enabled` = aus gilt der Zeileneditor.
+Mit ANSI und einem Fenster ab 40 × 12 Zeichen öffnen Nachrichten und private Post einen Vollbild-Editor mit Wortumbruch. Pfeile, Pos1, Ende und Bild auf/ab bewegen den Cursor. **ESC** zeigt die Befehle (S speichern, A abbrechen, Q zitieren, D Zeile löschen, K ausschneiden, E einfügen, U umbrechen); direkt gehen Strg-Z, Strg-A, Strg-Q und Strg-Y sowie `/s` und `/a` auf eigener Zeile. Beim Antworten steht das Original schon als Zitat im Text, wie bei E-Mail: eine Zeile „Am 2026-12-19 14:05 schrieb Name:“, darunter die Vorlage mit `> ` davor (höchstens 40 Zeilen, ohne Signatur, Tearline, Origin-Zeile und Tagline) und eine Leerzeile, auf der du weiterschreibst. Was du nicht brauchst, löschst du mit Strg-K. Im Zeileneditor fragt die BBS „Original zitieren?“ und fügt dasselbe Zitat ein. Manche Programme (Browser-Terminal, Terminal mit Flusskontrolle) fangen Strg-Tasten ab, dann hilft ESC. Ohne ANSI oder mit `fse_enabled` = aus gilt der Zeileneditor.
+
+## Kopf und Befehlsfenster als Vorlagen (ab 0.57.0)
+
+Zwei Bilder bestimmen, wie der Editor aussieht, und beide lassen sich im ANSI-Editor des Panels ändern (Name `edit_head` und `edit_menu`):
+
+- **Kopf über dem Text** (`edit_head`): Bis zu acht Zeilen. `|SU` wird durch den Betreff ersetzt, `|WH` durch das Brett oder den Empfänger. Der Text beginnt unter dem Bild. Fehlt das Bild, steht dort wie früher Betreff und eine Linie.
+- **Befehlsfenster bei ESC** (`edit_menu` mit dem Menü `edit`): ESC öffnet ein Fenster über dem Text statt der Befehlszeile. Pfeile und Enter wählen, die Taste am Punkt auch, ESC schließt es. Die Punkte stehen im Menü `edit` (Menü-Werkstatt) an ihrer Stelle im Bild und rufen die Aktion `editcmd:<Befehl>` auf: `save`, `park`, `abort`, `spell`, `delline`, `cut`, `paste`, `reflow` (leer = zurück zum Text). Texte, Farben und Tasten ändern sich dort wie in jedem Menü. Ist das Fenster zu groß für das Terminal oder gibt es kein Bild, erscheint wieder die Befehlszeile unten.
+
+Das Theme „gehirn“ bringt beide Bilder passend zum Rest mit.
 
 ## Absätze, Zeilen, Wörter
 

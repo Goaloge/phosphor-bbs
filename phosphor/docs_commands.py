@@ -12,6 +12,8 @@ GROUPS = [
         "back": ("", "Verlässt das aktuelle Menü und kehrt zum vorherigen zurück. Am Ende einer Befehlskette beendet es die Kette.",
                  "Leaves the current menu and returns to the previous one. In a command chain it ends the chain."),
         "return": ("", "Gleiche Wirkung wie `back`; Gegenstück zu `gosub`.", "Same effect as `back`; the counterpart of `gosub`."),
+        "editcmd": ("befehl", "Nur im Menü `edit`, das ESC im Editor als Fenster öffnet: führt einen Editor-Befehl aus (`save`, `park`, `abort`, `spell`, `delline`, `cut`, `paste`, `reflow`; leer = zurück zum Text). Außerhalb des Editors ohne Wirkung.",
+                    "Only in the `edit` menu that ESC opens as a window in the editor: runs an editor command (`save`, `park`, `abort`, `spell`, `delline`, `cut`, `paste`, `reflow`; empty = back to the text). Has no effect outside the editor."),
         "logout": ("", "Legt auf. Vorher erscheint die Abschiedsanzeige `goodbye`.", "Hangs up. The `goodbye` screen is shown first."),
         "show": ("name[,nopause]", "Zeigt die Anzeigedatei `screens/name.<sprache>.ans`, sonst `screens/name.ans`, und wartet auf eine Taste. Mit `,nopause` entfällt das Warten. Der Name darf nur aus Buchstaben, Ziffern, `_` und `-` bestehen. Fehlt die Datei, sieht der Anrufer eine Meldung.",
                  "Displays the screen file `screens/name.<language>.ans`, or `screens/name.ans`, and waits for a key. `,nopause` skips the wait. The name may only contain letters, digits, `_` and `-`. If the file is missing, the caller sees a message."),

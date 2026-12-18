@@ -1,5 +1,19 @@
 # Changes by version
 
+## 0.57.0 (2026-12-19)
+- New: **ESC in the editor opens an ANSI window** with the commands (save, park as draft, abort, spell check, delete/cut/paste line, reflow paragraph) instead of the command line. The `edit_menu` picture and the `edit` menu can be changed in the panel; new action `editcmd:<command>`. Without a picture the command line stays.
+- New: **The header above the text is a picture** (`edit_head`, up to eight lines): `|SU` = subject, `|WH` = board or recipient. It applies to messages, private mail, netmail and broadcasts.
+- New: **Display name per network** (`title`, panel: Network → network → Display name): this is what the folder in the message and file tree is called, with capitals. When it changes, the folder moves along with all its boards.
+- "gehirn" theme: header and command window in the theme's style.
+
+## 0.56.0 (2026-12-19)
+- New: **A board opens with the subject list.** With the lightbar a board first shows all messages with number, subject, sender and date, the bar on the first unread one. Enter opens the message, Q leads back to the list. Without the lightbar everything stays as before
+- New: **Replies quote the original in the text, as in email.** "On …, Name wrote:", below it the original with `> ` in front (without signature, tearline, origin line and tagline, at most 40 lines) and a blank line to continue on. Applies to messages and private mail, in the full-screen and the line editor. The quote window (Ctrl-Q) only exists when there is nothing to quote
+- New: **When another network is renamed, its data and the folder in the message tree follow.** The network is recognised by its uplinks. Before, subscriptions, automatically created boards and the nodelist stayed under the old name and the folder kept the old name
+
+## 0.55.3 (2026-12-18)
+- Fixed: **held mail did not get a board although automatic creation was on.** When re-checking waiting mail no boards were ever created, only for newly arriving mail. Mail that had arrived before the option was switched on (29 packets in Fidonet) therefore stayed for good. Now the re-check creates boards too (with patterns and daily limit), and switching the option on or changing the patterns triggers it
+
 ## 0.55.2 (2026-12-18)
 - SSH: besides Ed25519 the BBS now also offers RSA and ECDSA host keys and CBC ciphers so that older terminal programs (SyncTERM) can connect over SSH
 

@@ -107,7 +107,7 @@ class TelnetTests(Base):
         m = self.db.get_mail(self.db.inbox(self.sysop)[0]["id"], self.sysop)
         self.assertEqual(m["body"], "Zeile eins!\nzwei |15 bleibt")
 
-    async def test_reply_with_quote_window_and_abort(self):
+    async def test_reply_has_the_quote_in_the_text_like_an_email(self):
         self.db.send_mail(self.sysop, self.alice, "Frage", "erste Zeile\nzweite Zeile")
         c = await self.ansi_login("alice")
         c.send("E")
@@ -116,15 +116,12 @@ class TelnetTests(Base):
         await c.expect("[R]eply")
         c.send("r")
         await c.expect("Re: Frage")
-        await c.expect("^Q quote")
-        await self.keys(c, "\x11")                       # Zitatfenster
-        await c.expect("Original")
-        await self.keys(c, ESC + "[B", "\r\0", ESC)      # zweite Zeile übernehmen, Fenster zu
+        await c.expect("ESC commands")
         await asyncio.sleep(0.3)
-        await self.keys(c, "ok", ESC, "s")
+        await self.keys(c, "ok", ESC, "s")               # der Cursor steht hinter dem Zitat, auf der Leerzeile
         await c.expect("Mail sent")
         m = self.db.get_mail(self.db.inbox(self.sysop)[0]["id"], self.sysop)
-        self.assertEqual(m["body"], "> zweite Zeile\nok")
+        self.assertRegex(m["body"], r"^On \d{4}-\d\d-\d\d \d\d:\d\d, sysop wrote:\n> erste Zeile\n> zweite Zeile\n\nok$")
 
 
 class LineEditorStillThere(Base):

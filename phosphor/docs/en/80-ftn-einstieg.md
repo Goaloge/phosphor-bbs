@@ -46,7 +46,7 @@ FidoNet functions are tested only between Phosphor instances, not against binkd,
 
 ### Creating boards automatically
 
-If you want to read all echoes of a hub, as in Mystic, switch on "Create boards for new echoes automatically" under **Network → Networks and uplinks → More settings**. From then on the BBS creates a board for every new echo that comes from one of your uplinks and subscribes it at the uplink.
+If you want to read all echoes of a hub, as in Mystic, switch on "Create boards for new echoes automatically" under **Network → Networks and uplinks → More settings**. From then on the BBS creates a board for every new echo that comes from one of your uplinks and subscribes it at the uplink. This also covers mail that is already waiting ("Held mail"): if you switch the option on later, the waiting echoes get their board on the next run and the messages are filed. The daily limit and the patterns apply as well.
 
 | Setting | Meaning |
 |---|---|

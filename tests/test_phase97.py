@@ -111,16 +111,27 @@ class AutoOnTests(AutoBase):
         self.assertEqual((res["echo"], res["held"]), (2, 1))
         self.assertIsNone(self.server.db.area_by_echotag("RU.MILITARY"))
 
-    async def test_held_mail_is_not_dragged_in_by_a_retry(self):
+    async def test_held_mail_gets_its_board_when_auto_is_switched_on_later(self):
         self.m.cfg.auto_boards = False
         self.drop("a.mo0", pk("LATE.ECHO", 2))
         await self.m.toss()
         self.assertEqual(self.m._held_tags.get("LATE.ECHO"), 2)
+        await self.m.toss()                                                  # Anlegen aus: nichts ändert sich, die Post wartet
+        self.assertIsNone(self.server.db.area_by_echotag("LATE.ECHO"))
         self.m.cfg.auto_boards = True
-        self.drop("b.mo0", pk("LATE.ECHO", 1, 20))
-        res = await self.m.toss()                                            # neue Post legt das Brett an, danach wird nachgeholt
+        res = await self.m.toss()                                            # ohne neue Post: Einschalten reicht, das Wartende bekommt sein Brett
         self.assertIsNotNone(self.server.db.area_by_echotag("LATE.ECHO"))
-        self.assertGreaterEqual(res["echo"], 1)
+        self.assertEqual(res["echo"], 2)
+        self.assertEqual(self.m._held_tags, {})
+
+    async def test_a_retry_respects_patterns_and_the_daily_limit(self):
+        self.m.cfg.auto_boards = False
+        self.drop("a.mo0", pk("UNIX.GER", 1), pk("RU.MILITARY", 1, 5), pk("WINDOWS.GER", 1, 9))
+        await self.m.toss()
+        self.m.cfg.auto_boards, self.m.cfg.auto_patterns, self.m.cfg.auto_daily = True, ["*.GER"], 1
+        await self.m.toss()
+        self.assertEqual(sum(1 for t in ("UNIX.GER", "WINDOWS.GER") if self.server.db.area_by_echotag(t)), 1)   # Tageslimit 1
+        self.assertIsNone(self.server.db.area_by_echotag("RU.MILITARY"))                                        # Muster
 
 
 class AutoOffAndGuardsTests(AutoBase):

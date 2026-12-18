@@ -1,6 +1,15 @@
 # Writing messages: the editor
 
-With ANSI and at least 40 × 12 characters, messages and mail open a word-wrapping editor. Arrows, Home, End and page keys move the cursor. **ESC** shows the commands (S save, A abort, Q quote, D delete line, K cut, E paste, U reflow); Ctrl-Z, Ctrl-A, Ctrl-Q, Ctrl-Y and `/s`, `/a` on their own line work directly. When replying, Ctrl-Q opens the quote window: Enter takes the marked line, `A` all, ESC closes. Some clients swallow Ctrl keys; use ESC then. Without ANSI or with `fse_enabled` off you get the line editor.
+With ANSI and at least 40 × 12 characters, messages and mail open a word-wrapping editor. Arrows, Home, End and page keys move the cursor. **ESC** shows the commands (S save, A abort, Q quote, D delete line, K cut, E paste, U reflow); Ctrl-Z, Ctrl-A, Ctrl-Q, Ctrl-Y and `/s`, `/a` on their own line work directly. When replying, the original is already in the text as a quote, as in email: a line "On 2026-12-19 14:05, Name wrote:", below it the original with `> ` in front (at most 40 lines, without signature, tearline, origin line and tagline) and a blank line to continue on. Delete what you do not need with Ctrl-K. The line editor asks "Quote the original?" and inserts the same quote. Some clients swallow Ctrl keys; use ESC then. Without ANSI or with `fse_enabled` off you get the line editor.
+
+## Header and command window as templates (since 0.57.0)
+
+Two pictures decide how the editor looks, and both can be changed in the panel's ANSI editor (names `edit_head` and `edit_menu`):
+
+- **Header above the text** (`edit_head`): up to eight lines. `|SU` is replaced by the subject, `|WH` by the board or the recipient. The text starts below the picture. Without the picture you get the old subject line and a rule.
+- **Command window on ESC** (`edit_menu` with the `edit` menu): ESC opens a window over the text instead of the command line. Arrows and Enter choose, so does the key at an item, ESC closes it. The items sit in the `edit` menu (menu workshop) at their place in the picture and call the action `editcmd:<command>`: `save`, `park`, `abort`, `spell`, `delline`, `cut`, `paste`, `reflow` (empty = back to the text). Texts, colours and keys change there like in any menu. If the window is too big for the terminal or there is no picture, the command line at the bottom comes back.
+
+The "gehirn" theme ships both pictures in its own style.
 
 ## Paragraphs, lines, words
 

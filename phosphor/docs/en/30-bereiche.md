@@ -34,6 +34,7 @@ Both bases are trees: **folders** contain subfolders (any depth) and areas.
 With ANSI, board, message and file lists sit in a frame with a scroll bar (from 40 × 14 and in lightbar mode). Header art: `screens/head_messages.ans` and `head_files.ans`. Frame colours are the theme texts `list.frame` and `list.title`.
 
 - **Move:** arrows, page keys, Home/End; number plus Enter jumps and opens. The footer shows the position.
+- **Opening a board = subject list:** with the lightbar a board first shows the list of all messages with number, subject, sender and date (`*` = unread). The bar stands on the first unread message. Enter opens it, Q while reading leads back to the list, Q in the list back to the boards. Without the lightbar (hotkeys, line mode, no ANSI) you read the first unread message right away as before; `L` shows the list there too.
 - **Open and back:** Enter or right arrow opens; Q, Esc or left arrow goes back.
 - **File lists:** space marks files; `D`, `A`, `Z`, `V` apply to the marked files, otherwise the line under the bar. Sysops: `K` delete, `E` edit, `M` move.
 

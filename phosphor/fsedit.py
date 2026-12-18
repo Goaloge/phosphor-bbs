@@ -11,7 +11,7 @@ import re
 import textwrap
 from typing import List, Optional
 
-from . import spell
+from . import listview, menus, spell
 from .telnet import Disconnected
 from .terminal import esc
 
@@ -236,8 +236,8 @@ class Buffer:
 
 
 class Editor:
-    def __init__(self, s, subject: str, original: Optional[str], max_lines: int, max_body: int, line_len: int):
-        self.s, self.subject, self.max_lines, self.max_body = s, subject, max_lines, max_body
+    def __init__(self, s, subject: str, original: Optional[str], max_lines: int, max_body: int, line_len: int, where: str = ""):
+        self.s, self.subject, self.max_lines, self.max_body, self.where = s, subject, max_lines, max_body, where
         width = min(line_len, s.term.width - 1)
         self.buf = Buffer(width, max_lines)
         self.quote = quote_lines(original, width) if original else []
@@ -247,11 +247,26 @@ class Editor:
         self.cut: List[str] = []
         self.on_park = None
         self.cutting = False               # direkt aufeinander folgende Schnitte sammeln
+        self.head = self._head_lines()
+        self.first = len(self.head) + 1    # Bildschirmzeile der ersten Textzeile
 
     # --- Bildschirm ------------------------------------------------------
+    def _head_lines(self) -> List[str]:
+        """Kopf über dem Text: das Bild `edit_head` des Themes (|SU = Betreff, |WH = Bereich oder Empfänger), sonst Betreff und Linie."""
+        s = self.s
+        theme = getattr(s, "theme", None)
+        art = theme.screen("edit_head", s.lang, s.term.columns) if theme else None
+        if art:
+            text = art.replace("|CL", "").replace("|RS", "").replace("|CR", "\n").rstrip("\n ").replace("|SU", esc(self.subject)).replace("|WH", esc(self.where))
+            lines = [x.rstrip("\r") for x in text.split("\n")][:max(1, min(8, s.term.height // 3))]
+            return [listview.clip(x, s.term.width - 1) for x in lines] or [""]
+        width = s.term.width - 1
+        head = "%s: %s" % (s.t("msg.hdr.subject"), self.subject)
+        return ["|11" + esc(head[:width]), "|08" + "─" * width]
+
     def _rows(self) -> int:
         """Zeilen für den Text (ohne Kopf, Statuszeile und Zitatfenster)."""
-        return max(3, self.s.term.height - 3 - self._quote_rows())
+        return max(3, self.s.term.height - self.first - self._quote_rows())
 
     def _quote_rows(self) -> int:
         return min(8, max(3, self.s.term.height // 3)) + 1 if self.quoting else 0
@@ -262,7 +277,7 @@ class Editor:
     def _line(self, i: int) -> str:
         text = self.buf.lines[i] if i < len(self.buf.lines) else ""
         color = "|03" if text.startswith(">") else "|07"
-        return self._at(1, 3 + i - self.top) + color + esc(text) + "\x1b[K"
+        return self._at(1, self.first + i - self.top) + color + esc(text) + "\x1b[K"
 
     def _status(self) -> str:
         t = self.s.t
@@ -274,8 +289,8 @@ class Editor:
 
     def _cursor(self) -> str:
         if self.quoting:
-            return self._at(1, 4 + self._rows() + self.qpos - self.qtop)
-        return self._at(self.buf.col + 1, 3 + self.buf.row - self.top)
+            return self._at(1, self.first + 1 + self._rows() + self.qpos - self.qtop)
+        return self._at(self.buf.col + 1, self.first + self.buf.row - self.top)
 
     def _scroll(self) -> bool:
         old, rows = self.top, self._rows()
@@ -289,19 +304,18 @@ class Editor:
         """Alles neu zeichnen."""
         self._scroll()
         width, rows = self.s.term.width - 1, self._rows()
-        head = "%s: %s" % (self.s.t("msg.hdr.subject"), self.subject)
-        out = ["\x1b[0m\x1b[2J", self._at(1, 1) + "|11" + esc(head[:width]), self._at(1, 2) + "|08" + "─" * width]
+        out = ["\x1b[0m\x1b[2J"] + [self._at(1, 1 + n) + line + "|16|07" for n, line in enumerate(self.head)]
         out += [self._line(self.top + i) for i in range(rows)]
         if self.quoting:
             height = self._quote_rows() - 1
             self.qtop = min(max(self.qtop, self.qpos - height + 1), self.qpos)
             title = " %s " % self.s.t("fse.quote.title")
-            out.append(self._at(1, 3 + rows) + "|08──|11" + esc(title[:width - 2]) + "|08" + "─" * max(0, width - 2 - len(title)))
+            out.append(self._at(1, self.first + rows) + "|08──|11" + esc(title[:width - 2]) + "|08" + "─" * max(0, width - 2 - len(title)))
             for n in range(height):
                 i = self.qtop + n
                 text = esc(self.quote[i]) if i < len(self.quote) else ""
                 color = "|17|15" if i == self.qpos else "|03"
-                out.append(self._at(1, 4 + rows + n) + color + text + "|16|07\x1b[K")
+                out.append(self._at(1, self.first + 1 + rows + n) + color + text + "|16|07\x1b[K")
         out.append(self._status() + self._cursor())
         await self.s.term.send("".join(out))
 
@@ -314,7 +328,11 @@ class Editor:
 
     # --- Eingabe ---------------------------------------------------------
     async def command(self) -> str:
-        """ESC: Befehlszeile. Liefert save, abort, quote, delline oder ""."""
+        """ESC: Befehlsfenster (Menü `edit` mit dem Bild `edit_menu`), sonst eine Befehlszeile. Liefert save, abort, quote, delline … oder ""."""
+        item = await menus.popup(self.s, "edit")
+        if item is not False:                                   # Fenster war da: der gewählte Punkt, bei Esc nichts
+            name = str((item or {}).get("action", "")).partition(":")[2]
+            return name if name in ("save", "abort", "delline", "cut", "paste", "reflow", "park", "spell", "quote") and (name != "quote" or self.quote) else ""
         keys = "fse.menu.reply" if self.quote else "fse.menu"
         width = self.s.term.width - 1
         await self.s.term.send(self._at(1, self.s.term.height) + "|20|15" + esc(self.s.t(keys)[:width].ljust(width)) + "|16|07")
@@ -441,13 +459,13 @@ class Editor:
 
 
 async def edit(s, subject: str, original: Optional[str], max_lines: int, max_body: int, line_len: int,
-               initial: str = "", on_drop=None, on_park=None) -> Optional[str]:
+               initial: str = "", on_drop=None, on_park=None, where: str = "") -> Optional[str]:
     """Text bearbeiten; None, wenn abgebrochen wurde. `initial` füllt den Editor vor, `on_drop(text)` bekommt den
     Stand, wenn die Sitzung mitten im Schreiben abbricht."""
     stream = s.term.stream
     stream.ctrl_keys = True
     try:
-        editor = Editor(s, subject, original, max_lines, max_body, line_len)
+        editor = Editor(s, subject, original, max_lines, max_body, line_len, where)
         editor.on_park = on_park
         if initial:
             editor.buf.load(initial)

@@ -19,6 +19,7 @@ Die Angaben oben in `ftn.json` sind das Hauptnetz. Weitere Netze stehen unter `n
 - `origin`, `charset`, `max_hops` und `hub` gelten vom Hauptnetz, solange das Netz nichts Eigenes angibt. `tic`, `freq` und `nodelist` stellt jedes Netz für sich ein.
 - Ein BinkP-Port bedient alle Netze (`binkp_port` nur im Hauptnetz). Das Hauptnetz muss eingeschaltet sein.
 - Ordner eines weiteren Netzes: `data/ftn/nets/<name>/` (Eingang, Ausgang, Nodelist, Abos).
+- **Anzeigename (ab 0.57.0):** `title` im Netz-Eintrag, zum Beispiel `"title": "RetroNet"`. So heißt der Ordner im Nachrichten- und Dateibaum, mit Groß- und Kleinschreibung (höchstens 40 Zeichen). Leer = der Kurzname. Trägst du ihn später nach oder änderst ihn, wird der vorhandene Ordner mit allen Brettern umbenannt. Oberfläche: Netzwerk → Netz → Anzeigename.
 - Netmail geht anhand der Zone der Zieladresse ins passende Netz.
 
 ## Verschlüsselt: BinkP über TLS

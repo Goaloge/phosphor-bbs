@@ -429,5 +429,84 @@
         "action": "back"
       }
     ]
+  },
+  "edit": {
+    "title": "menu.edit.title",
+    "screen": "edit_menu",
+    "art_labels": true,
+    "items": [
+      {
+        "key": "S",
+        "text": "menu.edit.save",
+        "action": "editcmd:save",
+        "x": 3,
+        "y": 4,
+        "width": 30
+      },
+      {
+        "key": "M",
+        "text": "menu.edit.park",
+        "action": "editcmd:park",
+        "x": 3,
+        "y": 5,
+        "width": 30
+      },
+      {
+        "key": "A",
+        "text": "menu.edit.abort",
+        "action": "editcmd:abort",
+        "x": 3,
+        "y": 6,
+        "width": 30
+      },
+      {
+        "key": "P",
+        "text": "menu.edit.spell",
+        "action": "editcmd:spell",
+        "x": 3,
+        "y": 7,
+        "width": 30
+      },
+      {
+        "key": "D",
+        "text": "menu.edit.delline",
+        "action": "editcmd:delline",
+        "x": 3,
+        "y": 8,
+        "width": 30
+      },
+      {
+        "key": "K",
+        "text": "menu.edit.cut",
+        "action": "editcmd:cut",
+        "x": 3,
+        "y": 9,
+        "width": 30
+      },
+      {
+        "key": "E",
+        "text": "menu.edit.paste",
+        "action": "editcmd:paste",
+        "x": 3,
+        "y": 10,
+        "width": 30
+      },
+      {
+        "key": "U",
+        "text": "menu.edit.reflow",
+        "action": "editcmd:reflow",
+        "x": 3,
+        "y": 11,
+        "width": 30
+      },
+      {
+        "key": "Z",
+        "text": "menu.edit.back",
+        "action": "editcmd:",
+        "x": 3,
+        "y": 12,
+        "width": 30
+      }
+    ]
   }
 }
