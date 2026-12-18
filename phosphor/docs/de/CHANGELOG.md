@@ -1,5 +1,8 @@
 # Änderungen nach Version
 
+## 0.35.3 (2026-12-18)
+- Behoben: Auf Python 3.12/3.13 (Raspberry Pi OS Trixie) wurde der Anrufer getrennt, wenn ein Door beendet war ("read() called while another coroutine is already waiting"). Abgebrochene Eingaben geben den Lesezugriff jetzt vollständig frei
+
 ## 0.35.2 (2026-12-18)
 - Steuer-Oberfläche erkennt eine als systemd-Dienst laufende BBS (kein Portkonflikt-Fehlalarm mehr) und steuert sie mit `sudo -n systemctl`; der Einrichtungsassistent legt dafür auf Wunsch eine eng begrenzte sudo-Regel an
 

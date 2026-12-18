@@ -396,6 +396,8 @@ async def _run_door(s, door: Dict[str, Any]) -> int:
         in_task.cancel()
         out_task.cancel()
         wait_task.cancel()
+        # Abgebrochene Aufgaben zu Ende laufen lassen, damit sie den Lesezugriff auf den Anrufer freigeben
+        await asyncio.gather(in_task, out_task, wait_task, return_exceptions=True)
         if proc.returncode is None:
             try:
                 proc.kill()

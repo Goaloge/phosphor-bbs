@@ -173,6 +173,9 @@ class TelnetStream:
                 self._rbuf, self._rpos = task.result(), 0        # nichts verlieren, wenn gerade Daten kamen
             else:
                 task.cancel()
+                # Erst warten, bis der abgebrochene Lesevorgang den StreamReader freigegeben hat; sonst scheitert die
+                # nächste Eingabe (Python 3.12/3.13) mit "read() called while another coroutine is already waiting".
+                await asyncio.gather(task, return_exceptions=True)
             raise
         finally:
             self._wake = None

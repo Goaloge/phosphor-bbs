@@ -1,5 +1,8 @@
 # Changes by version
 
+## 0.35.3 (2026-12-18)
+- Fixed: on Python 3.12/3.13 (Raspberry Pi OS Trixie) the caller was disconnected after a door ended ("read() called while another coroutine is already waiting"). Cancelled reads now release the connection completely
+
 ## 0.35.2 (2026-12-18)
 - The control panel recognises a BBS running as a systemd service (no more false port-conflict error) and controls it with `sudo -n systemctl`; the setup assistant adds a narrowly scoped sudo rule for it on request
 
