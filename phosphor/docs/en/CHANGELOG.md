@@ -1,5 +1,8 @@
 # Changes by version
 
+## 0.51.1 (2026-12-18)
+- Fixed: **filed files from the hub were deleted too early.** Files in `other` (for example `.tic` and ZIPs while TIC is off) were deleted after 30 days, counted from the timestamp the hub gives the file, not from the day it arrived. Old files from a hub were gone at once. Now the day the BBS filed them counts
+
 ## 0.51.0 (2026-12-18)
 - New: **create file areas for new TIC areas automatically** (switch per network, like for boards). If your uplink sends a file for an unknown TIC area, the BBS creates the file area and subscribes it at the uplink. Only with the right TIC password, only for uplinks you call yourself, and only for areas matching the patterns
 - New: **folder per network.** Automatically created boards and file areas go into a folder named after the network (for example "Fidonet") and appear grouped below it in the message and file menus. Can be switched off

@@ -1,5 +1,8 @@
 # Änderungen nach Version
 
+## 0.51.1 (2026-12-18)
+- Behoben: **Abgelegte Dateien des Hubs wurden zu früh gelöscht.** Dateien in `other` (zum Beispiel `.tic` und ZIPs, solange TIC aus ist) wurden nach 30 Tagen gelöscht, gerechnet vom Zeitstempel, den der Hub der Datei mitgibt, nicht vom Tag des Eingangs. Alte Dateien eines Hubs waren so sofort wieder weg. Jetzt zählt der Tag, an dem die BBS sie abgelegt hat
+
 ## 0.51.0 (2026-12-18)
 - Neu: **Dateibereiche für neue TIC-Bereiche automatisch anlegen** (Schalter je Netz, wie bei den Brettern). Kommt von deinem Uplink eine Datei für einen unbekannten TIC-Bereich, legt die BBS den Dateibereich an und trägt ihn beim Uplink ein. Nur mit richtigem TIC-Passwort, nur für Uplinks, die du selbst anrufst, und nur für Bereiche, die zu den Mustern passen
 - Neu: **Ordner je Netz.** Automatisch angelegte Bretter und Dateibereiche kommen in einen Ordner mit dem Namen des Netzes (zum Beispiel „Fidonet“) und stehen im Nachrichten- und im Dateimenü gesammelt darunter. Abschaltbar

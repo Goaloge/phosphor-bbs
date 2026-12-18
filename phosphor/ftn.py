@@ -997,6 +997,13 @@ class FtnManager:
                 shutil.move(str(path), str(self.bad / ("%d_%s" % (time.time(), path.name))))
 
     @staticmethod
+    def _filed_at(path: Path) -> float:
+        """Wann die Datei bei uns abgelegt wurde. Das steht als `<Sekunden>_` vor dem Namen; der Änderungszeitpunkt taugt nicht,
+        weil BinkP ihn auf den Zeitpunkt des Absenders setzt (alte Dateien des Hubs wären sonst sofort wieder weg)."""
+        m = re.match(r"^(\d{9,11})_", path.name)
+        return float(m.group(1)) if m else path.stat().st_mtime
+
+    @staticmethod
     def _is_zip(path: Path) -> bool:
         with open(path, "rb") as f:
             return f.read(2) == b"PK"
@@ -1121,7 +1128,7 @@ class FtnManager:
         for d in (self.held, self.other):
             for p in d.iterdir():
                 try:
-                    if p.is_file() and not p.name.startswith(".") and p.name not in ("index.json", "dropped.json") and p.stat().st_mtime < limit:
+                    if p.is_file() and not p.name.startswith(".") and p.name not in ("index.json", "dropped.json") and self._filed_at(p) < limit:
                         p.unlink()
                 except OSError:
                     pass
