@@ -22,14 +22,18 @@
 3. Start with **one test echo** and map each echo to a local area.
 
 ## First call
-Sysop menu `W`: poll and check for errors; `bbs.log` has details. Then write a test message in the test echo.
+In the panel: **FidoNet → Server**, at the uplink **"Jetzt abrufen"** (also next to "Liste anfordern" under **Echomail**). The call is made by the running BBS, so it must be running, and the link must be saved and the BBS restarted afterwards. Next to the button you see when it last called and what came out (for example `ok: sent 0, received 3` or the reason for the failure); this also covers the automatic calls at the "Abrufen alle … Minuten" interval.
+
+Or in the sysop menu `W` with `P`: poll and check for errors; `bbs.log` has details. Then write a test message in the test echo.
 
 ## If nothing arrives
 | Symptom | Cause |
 |---|---|
 | no connection | host, port, firewall |
 | password rejected | session password |
-| packets in `data/ftn/bad` | packet password or unknown echo |
+| packets in `data/ftn/bad` | wrong packet password, unknown sender or broken packet |
+| "Zurückgehaltene Post" notice on the Echomail page | The hub sends echoes you have no board for yet. The mail waits in `data/ftn/held` (see below) |
+| files in `data/ftn/other` | `.tic` files and nodelists the hub sends along while TIC is off on your side |
 
 ## Also possible
 - **Encrypted connection** (BinkP over TLS): page on several networks.
@@ -39,3 +43,16 @@ Sysop menu `W`: poll and check for errors; `bbs.log` has details. Then write a t
 
 ## Important
 FidoNet functions are tested only between Phosphor instances, not against binkd, Mystic or Synchronet. Tell your uplink and start carefully.
+
+### Creating boards automatically
+
+If you want to read all echoes of a hub, as in Mystic, switch on "Create boards for new echoes automatically" under **FidoNet → network → More settings**. From then on the BBS creates a board for every new echo that comes from one of your uplinks and subscribes it at the uplink.
+
+| Setting | Meaning |
+|---|---|
+| Only create these echoes automatically | Patterns with `*` and `?`, separated by spaces, for example `*.GER FSX_*`. Empty = all |
+| Maximum new boards per day | Safeguard against a flood, default 500 |
+
+Boards are named like the echo (short code in lower case, at most 20 characters). Messages that were discarded before you switched it on do not come back; ask the uplink for `%RESCAN` via AreaFix for that. If you do not want an echo after all, delete the board on the Echomail page and unsubscribe it at the uplink.
+
+To get started: **"Look back 2 days"** (or 7) at the uplink makes the BBS ask for the last days of all subscribed echoes again via AreaFix `%RESCAN D=n`. The answer arrives with the next call, and thanks to the switch all boards are created at once, with their messages.

@@ -660,7 +660,8 @@ function viewFtn(part) {
           field("TIC-Bereiche dieser Gegenstelle", list(link, "tic_areas", {ph:"* oder UTIL NODELIST"})),
           field("FREQ-Passwort", pw(link, "freq_password"), "Leer = ohne Passwort")),
         chk(link, "freq", "Darf Dateien bei dir anfordern (FREQ)")),
-      el("div", {class:"row"}, btn("Uplink löschen", () => removeAsk("Uplink „" + (link.name || link.address || "?") + "“ löschen?", () => net.links.splice(net.links.indexOf(link), 1)), "danger sm")));
+      pollRow(link),
+      el("div", {class:"row", style:"margin-top:8px"}, btn("Uplink löschen", () => removeAsk("Uplink „" + (link.name || link.address || "?") + "“ löschen?", () => net.links.splice(net.links.indexOf(link), 1)), "danger sm")));
   }
   function serverCard(net, n) {
     net.links = net.links || [];
@@ -680,8 +681,14 @@ function viewFtn(part) {
           () => { cfg.networks.splice(n - 1, 1); echoes.splice(n, 1); ticRows.splice(n, 1); }), "danger sm")));
   }
   function netOptions(net, main) {
-    return more("Weitere Einstellungen (Zeichensatz, Hub, Nodelist)",
+    return more("Weitere Einstellungen (Bretter automatisch anlegen, Zeichensatz, Hub, Nodelist)",
+      chk(net, "auto_boards", "Bretter für neue Echos automatisch anlegen",
+        "Kommt von einem deiner Uplinks Post für ein Echo ohne Brett, legt die BBS das Brett an und trägt es beim Uplink ein (wie bei Mystic). Gilt nur für Gegenstellen, die du selbst anrufst.", false),
       el("div", {class:"grid"},
+        field("Nur diese Echos automatisch anlegen", list(net, "auto_patterns", {ph:"* (alle)"}), "Muster mit * und ?, zum Beispiel *.GER FSX_* . Leer = alle."),
+        field("Höchstens neue Bretter je Tag", num(net, "auto_daily", "500"), "Schutz vor einer Flut: Der Hub kann Hunderte Echos schicken."),
+        field("Post für Echos ohne Brett", sel(net, "unknown_echoes", [["auto","Automatisch (aufheben, aus großen Bündeln verwerfen)"],["hold","Immer aufheben"],["drop","Immer verwerfen"]], "auto"),
+          "Der Hub schickt oft mehr Echos, als du als Brett angelegt hast. Aufgehoben wird bis 30 Tage; große Bündel (Rückstau, ab 32 MB) bestehen fast nur aus solcher Post und würden die Ablage füllen."),
         field("Zeichensatz", sel(net, "charset", (main ? [] : [["", "wie Hauptnetz"]]).concat([["cp437","CP437 (üblich)"],["utf-8","UTF-8"]]), main ? "cp437" : "")),
         field("Höchstzahl Stationen für Netmail", num(net, "max_hops", "20")),
         field("Nodelist-Dateimuster", inp(net, "nodelist", {ph:"nodelist.*"})),
@@ -720,6 +727,46 @@ function viewFtn(part) {
       net.tic.areas = areas;
     });
   }
+  let pollState = {running:false, links:{}};
+  const normAddr = a => String(a || "").trim().replace(/@.*$/, "").replace(/\.0$/, "");   // wie str(Addr) in der BBS
+  function pollText(addr) {
+    const r = (pollState.links || {})[normAddr(addr)];
+    if (!r) return "noch nicht angerufen";
+    return r.running ? "läuft …" : fmtTime(r.time) + " – " + r.text;
+  }
+  function watchPoll(link, span, button, refresh) {      // alle 2 Sekunden nachsehen, bis der Anruf fertig ist
+    button.disabled = true;
+    let tries = 0;
+    const tick = async () => {
+      try { pollState = await api("/api/q/poll_state"); } catch (e) { /* nächster Versuch */ }
+      span.textContent = pollText(link.address);
+      refresh();
+      const r = (pollState.links || {})[normAddr(link.address)];
+      if (r && r.running && document.body.contains(span) && ++tries < 300) return setTimeout(tick, 2000);
+      button.disabled = false;
+    };
+    setTimeout(tick, 1500);
+  }
+  function pollRow(link) {                               // Knopf, Ergebnis und aufklappbares Protokoll des letzten Anrufs
+    const span = el("span", {class:"h", style:"margin-left:8px"}, pollText(link.address));
+    const box = el("pre", {style:"display:none;margin:8px 0 0;padding:8px;max-height:280px;overflow:auto;white-space:pre-wrap;font-size:12px;background:#000;border:1px solid var(--dim)"}, "");
+    const refresh = async () => {
+      if (box.style.display === "none") return;
+      try {
+        const r = await api("/api/q/poll_log?address=" + encodeURIComponent(link.address));
+        const atEnd = box.scrollTop + box.clientHeight >= box.scrollHeight - 30;
+        box.textContent = r.lines.length ? r.lines.join("\n") : "Noch kein Protokoll für diese Gegenstelle. Es entsteht beim nächsten Anruf.";
+        if (atEnd) box.scrollTop = box.scrollHeight;
+      } catch (e) { box.textContent = e.message; }
+    };
+    const b = btn("Jetzt abrufen", async () => {
+      if (dirty) return toast("Erst speichern, dann abrufen.", true);
+      try { const r = await op("poll_now", {address: link.address}); toast(r.message); span.textContent = "läuft …"; box.style.display = "block"; watchPoll(link, span, b, refresh); }
+      catch (e) { toast(e.message, true); }
+    });
+    const show = btn("Protokoll", () => { box.style.display = box.style.display === "none" ? "block" : "none"; refresh(); });
+    return el("div", {style:"margin-top:8px"}, el("div", {class:"row"}, b, show, span), box);
+  }
   async function areafix(link, body) {
     if (dirty) return toast("Erst speichern, dann bestellen.", true);
     try { const r = await op("areafix", Object.assign({address: link.address}, body)); toast(r.message); }
@@ -747,9 +794,16 @@ function viewFtn(part) {
     return el("div", {class:"card"}, el("h2", {}, (n === 0 ? "Hauptnetz" : "Netz " + (net.name || "(neu)")) + (net.address ? " · " + net.address : "")),
       rows.length ? table : el("div", {class:"h"}, "Noch keine Bretter."),
       el("div", {class:"row", style:"margin-top:12px"}, btn("+ Brett", () => { rows.push({tag:"", spec:{}, links:new Set(net.links || [])}); touch(); draw(); })),
-      (net.links || []).map(l => el("div", {class:"row", style:"margin-top:8px"}, el("span", {class:"h"}, "AreaFix bei " + (l.name || l.address || "?") + ":"),
+      (net.links || []).map(l => el("div", {}, el("div", {class:"row", style:"margin-top:8px"}, el("span", {class:"h"}, "AreaFix bei " + (l.name || l.address || "?") + ":"),
         btn("Bretter bestellen", () => areafix(l, {add: rows.filter(r => r.links.has(l)).map(r => r.tag)})),
-        btn("Liste anfordern", () => areafix(l, {query:"list"})))));
+        btn("Liste anfordern", () => areafix(l, {query:"list"})),
+        btn("Meine Bretter", () => areafix(l, {query:"linked"})),
+        btn("Noch nicht bestellt", () => areafix(l, {query:"unlinked"})),
+        btn("Rückblick 2 Tage", () => areafix(l, {rescan_days:2})),
+        btn("Rückblick 7 Tage", () => areafix(l, {rescan_days:7}))),
+        el("div", {class:"row", style:"margin-top:8px"}, el("span", {class:"h"}, "FileFix bei " + (l.name || l.address || "?") + " (Dateibereiche):"),
+          btn("Liste anfordern", () => areafix(l, {query:"list", robot:"FileFix"})),
+          btn("Meine Bereiche", () => areafix(l, {query:"linked", robot:"FileFix"}))), pollRow(l))));
   }
 
   function draw(note) {
@@ -766,12 +820,27 @@ function viewFtn(part) {
       : part === "server"
       ? "Eigene Adressen und Uplinks. Passwörter gibt dir der Betreiber des Netzes."
       : "Welche Bretter du aus welchem Netz beziehst. Bestellt wird beim Uplink wie gewohnt per AreaFix.";
-    root.replaceChildren(el("div", {class:"card"}, el("p", {class:"sub"}, intro)),
+    const tags = Object.entries(held.tags || {}).sort((a, b) => b[1] - a[1]);
+    const heldCard = part === "echo" || part === "echomail" || (part !== "server" && part !== "files")
+      ? (tags.length ? el("div", {class:"card"}, el("h2", {style:"margin:0 0 8px"}, "Zurückgehaltene Post: " + held.total + " Nachrichten"),
+          el("p", {class:"sub"}, "Der Hub hat dir Nachrichten für Echos geschickt, für die es bei dir noch kein Brett gibt. Sie sind nicht verloren, sondern warten. Lege für ein Echo ein Brett an („+ Brett“), trage den Uplink dort ein, speichere und starte die BBS neu, dann werden sie einsortiert."),
+          el("p", {style:"font-family:monospace"}, tags.slice(0, 15).map(([t, n]) => t + " (" + n + ")").join(", ") + (tags.length > 15 ? " … und " + (tags.length - 15) + " weitere" : "")))
+        : null) : null;
+    const dtags = Object.entries(held.dropped || {}).sort((a, b) => b[1] - a[1]);
+    const droppedCard = dtags.length && part !== "server" && part !== "files"
+      ? el("div", {class:"card"}, el("h2", {style:"margin:0 0 8px"}, "Verworfene Post: " + held.dropped_total + " Nachrichten"),
+          el("p", {class:"sub"}, "Aus großen Bündeln (Rückstau beim Hub) für Echos ohne Brett. Die häufigsten Echos stehen hier: Willst du eines lesen, lege ein Brett dafür an und bestelle es beim Hub per AreaFix. Alle anderen kannst du beim Hub abbestellen."),
+          el("p", {style:"font-family:monospace"}, dtags.slice(0, 20).map(([t, n]) => t + " (" + n + ")").join(", ") + (dtags.length > 20 ? " … und " + (dtags.length - 20) + " weitere" : "")))
+      : null;
+    root.replaceChildren(el("div", {class:"card"}, el("p", {class:"sub"}, intro)), heldCard, droppedCard,
       ...nets().map(part === "server" ? serverCard : part === "files" ? filesCard : echoCard),
       el("div", {class:"card"}, el("div", {class:"row"}, save,
         part === "server" ? btn("+ Weiteres Netz", () => { (cfg.networks = cfg.networks || []).push({name:"", address:"", links:[], areas:{}}); echoes.push([]); ticRows.push([]); touch(); draw(); }, "sec") : null, info)));
   }
 
+  let held = {total: 0, tags: {}};
+  api("/api/q/poll_state").then(r => { pollState = r; }).catch(() => {});
+  api("/api/q/held_state").then(r => { held = r; if (cfg) draw(); }).catch(() => {});
   api("/api/file?name=ftn").then(r => {
     cfg = JSON.parse(r.text); echoes = nets().map(readEchoes);
     ticRows = nets().map(n => Object.entries((n.tic || {}).areas || {}).map(([tag, spec]) => ({tag, spec: Object.assign({}, spec)})));
@@ -903,7 +972,7 @@ function viewDoors() {
 function viewLog() {
   const pre = el("pre", {class:"log"}, "Lade …");
   const sel = el("select", {style:"width:auto", onchange: () => { logName = sel.value; load(); }},
-    [["bbs","Betrieb (bbs.log)"],["audit","Verwaltung (audit.log)"],["run","Start-Ausgabe (run.out)"]].map(([v, l]) => el("option", {value:v}, l)));
+    [["bbs","Betrieb (bbs.log)"],["audit","Verwaltung (audit.log)"],["run","Start-Ausgabe (run.out)"],["fidopoll","FidoNet-Anrufe (fidopoll.log)"]].map(([v, l]) => el("option", {value:v}, l)));
   sel.value = logName;
   async function load() { try { const r = await api("/api/log?name=" + logName); const atEnd = pre.scrollTop + pre.clientHeight >= pre.scrollHeight - 30; pre.textContent = r.text || "(leer)"; if (atEnd || pre.dataset.f !== logName) pre.scrollTop = pre.scrollHeight; pre.dataset.f = logName; } catch (e) { pre.textContent = e.message; } }
   load(); logTimer = setInterval(load, 3000);

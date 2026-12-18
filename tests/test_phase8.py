@@ -121,9 +121,9 @@ class HubEchoTests(HubBase):
 
     async def test_unsubscribed_echo_from_link_is_rejected(self):
         res = await self.deliver(C, [echo_msg(C)])                                  # C abonniert nichts
-        self.assertEqual((res["echo"], res["bad"], res["forwarded"]), (0, 1, 0))
+        self.assertEqual((res["echo"], res["held"], res["forwarded"]), (0, 1, 0))
         res = await self.deliver(A, [echo_msg(A, area="SECRET")])                   # A hat SECRET nicht
-        self.assertEqual((res["echo"], res["bad"]), (0, 1))
+        self.assertEqual((res["echo"], res["held"]), (0, 1))
         self.assertEqual((self.out(B), self.out(U)), ([], []))
 
     async def test_bad_packet_forwards_nothing(self):
@@ -248,8 +248,8 @@ class AreaFixTests(HubBase):
         self.clear_out()
         res = await self.deliver(B, [echo_msg(B, area="TEST_ECHO")])
         self.assertEqual(self.out(A), [])
-        res = await self.deliver(A, [echo_msg(A, area="TEST_ECHO")])                 # nicht mehr abonniert
-        self.assertEqual(res["bad"], 1)
+        res = await self.deliver(A, [echo_msg(A, area="TEST_ECHO")])                 # nicht mehr abonniert: zurückgehalten
+        self.assertEqual((res["held"], res["bad"]), (1, 0))
         # Neustart (neuer Manager) behält die Abos
         again = ftn.FtnManager(self.server)
         self.assertEqual(again.link_for(ftn.Addr.parse(A)).areas, ["NEW_ECHO"])

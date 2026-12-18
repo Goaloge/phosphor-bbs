@@ -1,5 +1,47 @@
 # Änderungen nach Version
 
+## 0.49.0 (2026-12-18)
+- Neu: **„Rückblick 2 Tage“ und „Rückblick 7 Tage“** beim Uplink (AreaFix `%RESCAN D=n`, wie bei Mystic). Der Hub schickt die Nachrichten der letzten Tage aller abonnierten Echos noch einmal. Zusammen mit „Bretter automatisch anlegen“ entstehen so sofort die Bretter für alle aktiven Echos, mit Inhalt
+
+## 0.48.0 (2026-12-18)
+- Neu: **Bretter für neue Echos automatisch anlegen** (wie bei Mystic). Je Netz unter „Weitere Einstellungen“ einschaltbar. Kommt von einem deiner Uplinks Post für ein Echo ohne Brett, legt die BBS das Brett an (Kürzel aus dem Echonamen, höchstens 20 Zeichen, eindeutig) und trägt es beim Uplink als abonniert ein. Die Post kommt sofort an, auch aus großen Bündeln
+- Schutz: nur Echos, die zu den eingestellten Mustern passen (Standard `*`, zum Beispiel `*.GER FSX_*`), höchstens 500 neue Bretter je Tag (einstellbar bis 5000), und nur für Gegenstellen, die du selbst anrufst, nie für Downlinks
+- Die automatisch angelegten Bretter stehen in `data/ftn/auto_areas.json` (Fidonet-Zusatznetze unter `nets/<Name>/`), nicht in `ftn.json`, und bleiben nach einem Neustart erhalten
+
+## 0.47.0 (2026-12-18)
+- Behoben: **Ein kaputtes Paket verdirbt nicht mehr das ganze Bündel.** Bisher wurde ein Bündel mit Tausenden guten Paketen als unbrauchbar abgelegt, sobald ein einziges Paket Fehler hatte (zum Beispiel „unterminated string“). Jetzt wird nur dieses Paket übersprungen (und gezählt), der Rest wird verarbeitet; bis zu drei kaputte Pakete je Bündel werden zur Untersuchung im Ordner `bad` aufgehoben
+- Behoben: Felder, die länger sind als im Paketformat vorgesehen (Name, Betreff), führen nicht mehr zum Fehler, sondern werden gekürzt
+- Behoben: ein zu großer oder zu stark gepackter Eintrag im Bündel überspringt nur diesen Eintrag
+- Neu: AreaFix-Befehle `%LINKED` und `%UNLINKED` (wie bei Mystic) für Anfragen an deine BBS; in der Oberfläche beim Uplink die Knöpfe „Meine Bretter“ und „Noch nicht bestellt“
+- Neu: **FileFix-Anfragen** an den Uplink aus der Oberfläche (Liste, Meine Bereiche), mit demselben Passwort wie AreaFix
+
+## 0.46.1 (2026-12-18)
+- Schneller: Beim Empfang vieler kleiner BinkP-Rahmen (zum Beispiel 512 Byte von einem Mystic-Hub) wird je Rahmen nicht mehr auf ein Zeitlimit-Objekt gewartet. Der Empfang braucht damit rund ein Zwanzigstel der Rechenzeit, das entlastet vor allem den Raspberry Pi bei großen Bündeln
+
+## 0.46.0 (2026-12-18)
+- Neu: **Große Bündel (Rückstau beim Hub) werden abgeholt und Paket für Paket verarbeitet**, ohne die BBS anzuhalten. Grenzen: 1 GB je Datei (vorher 32 MB), 2 GB je Anruf, 512 MB freier Platz
+- Neu: Einstellung je Netz **„Post für Echos ohne Brett“**: automatisch (aufheben, aus großen Bündeln verwerfen), immer aufheben, immer verwerfen. Verworfenes steht auf der Seite Echomail und im Poll-Protokoll
+- Geändert: bis zu 50 000 Nachrichten je Paket (vorher 2000); zu viele Nachrichten sind kein Fehler mehr; Zip-Bomben-Schutz nach Packverhältnis statt Gesamtgröße
+- Geändert: ist die Ablage für zurückgehaltene Post voll, zählt der Rest als verworfen statt als Fehler, mit einer Warnung je Durchgang
+
+## 0.45.1 (2026-12-18)
+- Behoben: Anruf brach bei einem Hub mit großem Rückstau mit „unexpected data frame“ ab, wenn dieser eine Datei über 32 MB anbot. Solche Dateien werden jetzt sauber übersprungen, der Anruf läuft weiter
+- Neu: Mehrere Netze bei demselben Hub rufen nacheinander an statt gleichzeitig
+- Neu: Bricht ein Anruf ab, steht im Poll-Protokoll `Last frames: …` (letzte Rahmen, ohne Passwörter); leere Datenrahmen sind kein Fehler mehr
+
+## 0.45.0 (2026-12-18)
+- Neu: **Post für Echos ohne Brett wird zurückgehalten** statt verworfen (`data/ftn/held`). Die Seite Echomail zeigt, welche Echos wie viele Nachrichten warten; nach dem Anlegen des Bretts und einem Neustart werden sie einsortiert (ohne Dubletten). Grenzen: 30 Tage, 5000 Pakete, 256 MB
+- Neu: `.tic`-Dateien, Knotenlisten und andere Dateien, die keine Post sind, liegen in `data/ftn/other` statt als „unbrauchbar“ in `bad`; abgelehnte `.req` bleiben in `bad`
+- Geändert: Toss-Zähler um `held` und `other` erweitert
+
+## 0.44.0 (2026-12-18)
+- Neu: **Poll-Protokoll im Stil von Mystic** (`data/logs/fidopoll.log`): Verbindung, Angaben der Gegenstelle, Dateien, Sitzungsende, Fehlergründe, auch bei Anrufen *bei* dir. In der Oberfläche beim Uplink der Knopf „Protokoll“ und unter System → Protokoll
+- Neu: „Jetzt abrufen“ meldet, wenn die laufende BBS noch eine ältere Einstellung hat (Rechner, Port, TLS, Passwort), statt mit ihr anzurufen
+- Geändert: Phosphor meldet sich bei der Gegenstelle mit seiner echten Versionsnummer
+
+## 0.43.0 (2026-12-18)
+- Neu: Knopf **„Jetzt abrufen“** je Uplink (FidoNet → Server und Echomail). Der Anruf läuft in der laufenden BBS; die Oberfläche zeigt „läuft …“ und danach Zeit und Ergebnis. Das Ergebnis jedes Anrufs, auch der automatischen, steht in `data/ftn/last_poll.json`
+
 ## 0.42.0 (2026-12-18)
 - Neu: **Domain je Netz** (`domain` in `ftn.json`, Feld „Domain“ unter FidoNet → Server). Mit Domain meldet sich die BBS bei BinkP als `21:1/100@fsxnet`. Leer: wie bisher
 

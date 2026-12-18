@@ -83,12 +83,12 @@ def _date(v: Any, label: str) -> Optional[int]:
 
 
 class Data:
-    READS = {"users", "user", "groups", "levels", "areas", "polls", "bbslist", "menus", "menu", "screens", "screen_get", "art_load", "texts", "overview", "online"}
+    READS = {"users", "user", "groups", "levels", "areas", "polls", "bbslist", "menus", "menu", "screens", "screen_get", "art_load", "texts", "overview", "online", "poll_state", "poll_log", "held_state"}
     WRITES = {"user_create", "user_update", "user_password", "user_groups", "user_credits", "user_delete",
               "group_save", "group_delete", "group_members", "levels_save", "mass_upload", "area_save", "area_delete",
               "folder_save", "folder_delete", "reorder", "poll_create", "poll_close", "poll_delete",
               "bbs_save", "bbs_status", "bbs_delete", "menu_save", "menu_delete", "screen_save", "screen_delete", "art_save", "art_export",
-              "text_save", "text_reset", "text_preview", "kick", "areafix", "door_install", "door_window", "browse"}
+              "text_save", "text_reset", "text_preview", "kick", "areafix", "poll_now", "door_install", "door_window", "browse"}
 
     def __init__(self, base: Path):
         self.base = Path(base)
@@ -212,8 +212,11 @@ class Data:
         return getattr(self, name)(**args)
 
     # -- AreaFix-Anfrage an einen Uplink
-    def areafix(self, address: str = "", add: Any = None, remove: Any = None, query: str = "") -> Dict[str, Any]:
-        """Netmail an „AreaFix“ der Gegenstelle in den Ausgang legen: Passwort im Betreff, Befehle im Text."""
+    def areafix(self, address: str = "", add: Any = None, remove: Any = None, query: str = "", robot: str = "AreaFix",
+                rescan_days: int = 0) -> Dict[str, Any]:
+        """Netmail an „AreaFix“ (oder „FileFix“ für Dateibereiche) der Gegenstelle in den Ausgang legen: Passwort im Betreff, Befehle im Text."""
+        if robot not in ("AreaFix", "FileFix"):
+            raise ValueError("Unbekannter Dienst")
         from .ftn import Addr, FtnConfig
         main = FtnConfig.load(self.base / "config" / "ftn.json")
         want = Addr.parse(address)
@@ -232,18 +235,58 @@ class Data:
                     raise ValueError("Ungültiger Echoname")
                 lines.append(sign + tag)
         if query:
-            if query not in ("list", "query", "help"):
+            if query not in ("list", "query", "help", "linked", "unlinked"):
                 raise ValueError("Unbekannte Anfrage")
             lines.append("%" + query.upper())
+        if rescan_days:
+            if robot != "AreaFix" or not 1 <= int(rescan_days) <= 365:
+                raise ValueError("Rückblick: 1 bis 365 Tage")
+            lines.append("%%RESCAN D=%d" % int(rescan_days))            # Mystic-Schreibweise: alle Nachrichten der letzten n Tage
         if not lines:
             raise ValueError("Nichts zu bestellen.")
         with self._db() as db:
             user = db.get_user_by_handle(self._config().sysop_name)
             if user is None:
                 raise ValueError("Das Sysop-Konto wurde nicht gefunden.")
-            db.add_netmail_out(user["id"], "AreaFix", str(link.address), link.uplink_password[:71], "\n".join(lines))
-        self._audit("areafix request to %s: %s" % (link.address, " ".join(lines)))
+            db.add_netmail_out(user["id"], robot, str(link.address), link.uplink_password[:71], "\n".join(lines))
+        self._audit("%s request to %s: %s" % (robot.lower(), link.address, " ".join(lines)))
         return {"ok": True, "message": "Anfrage an %s liegt im Ausgang und geht beim nächsten Abruf raus." % link.name}
+
+    # -- FidoNet: Gegenstelle jetzt anrufen (der Anruf kommt aus der laufenden BBS, siehe control.py)
+    def poll_state(self) -> Dict[str, Any]:
+        from . import control
+        return {"running": control.read_online(self.base)["running"], "links": control.read_polls(self.base)}
+
+    def held_state(self) -> Dict[str, Any]:
+        from . import control
+        return control.read_held(self.base)
+
+    def poll_log(self, address: str = "") -> Dict[str, Any]:
+        """Die Zeilen des letzten Anrufs bei dieser Gegenstelle aus fidopoll.log (siehe pollog.py)."""
+        from . import pollog
+        from .ftn import Addr
+        if address:
+            try:
+                address = str(Addr.parse(address))
+            except ValueError:
+                raise ValueError("Ungültige Adresse.")
+        return {"lines": pollog.tail(self.base, address)}
+
+    def poll_now(self, address: str = "") -> Dict[str, Any]:
+        from . import control
+        from .ftn import Addr, FtnConfig
+        main = FtnConfig.load(self.base / "config" / "ftn.json")
+        if not main.enabled:
+            raise ValueError("FidoNet ist nicht eingeschaltet. Einschalten, speichern und die BBS neu starten.")
+        want = Addr.parse(address)
+        link = next((l for c in [main] + main.networks for l in c.links if l.address == want), None)
+        if link is None:
+            raise ValueError("Diese Gegenstelle ist nicht gespeichert oder auf „nicht aktiv“ gestellt. Erst „Prüfen & Speichern“.")
+        if not (link.host or link.use_nodelist):
+            raise ValueError("Für „%s“ ist kein Rechner (Host) eingetragen, die BBS kann sie nicht anrufen." % link.name)
+        message = control.request_poll(self.base, link.address)
+        self._audit("poll requested for %s" % link.address)
+        return {"ok": True, "message": message}
 
     # -- DOS-Doors einrichten
     def door_install(self, source: str = "", name: str = "", key: str = "") -> Dict[str, Any]:

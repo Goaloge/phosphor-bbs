@@ -1,5 +1,47 @@
 # Changes by version
 
+## 0.49.0 (2026-12-18)
+- New: **"Look back 2 days" and "Look back 7 days"** at the uplink (AreaFix `%RESCAN D=n`, as in Mystic). The hub sends the messages of the last days for all subscribed echoes again. Together with "Create boards automatically" this creates the boards for all active echoes at once, with content
+
+## 0.48.0 (2026-12-18)
+- New: **create boards for new echoes automatically** (as in Mystic). Switchable per network under "More settings". If one of your uplinks sends mail for an echo without a board, the BBS creates the board (short code taken from the echo name, at most 20 characters, unique) and subscribes it at the uplink. The mail arrives at once, also from large bundles
+- Safeguards: only echoes matching the configured patterns (default `*`, for example `*.GER FSX_*`), at most 500 new boards per day (adjustable up to 5000), and only for peers you call yourself, never for downlinks
+- Automatically created boards are listed in `data/ftn/auto_areas.json` (extra networks under `nets/<name>/`), not in `ftn.json`, and survive a restart
+
+## 0.47.0 (2026-12-18)
+- Fixed: **One broken packet no longer spoils the whole bundle.** Previously a bundle with thousands of good packets was set aside as unusable as soon as a single packet had an error (such as "unterminated string"). Now only that packet is skipped (and counted) and the rest is processed; up to three broken packets per bundle are kept in the `bad` folder for inspection
+- Fixed: fields longer than the packet format allows (name, subject) no longer cause an error, they are shortened
+- Fixed: an oversized or over-packed entry in a bundle skips only that entry
+- New: AreaFix commands `%LINKED` and `%UNLINKED` (as in Mystic) for requests to your BBS; the panel has "My boards" and "Not yet subscribed" buttons at the uplink
+- New: **FileFix requests** to the uplink from the panel (list, my areas), using the same password as AreaFix
+
+## 0.46.1 (2026-12-18)
+- Faster: when receiving many small BinkP frames (for example 512 bytes from a Mystic hub) there is no longer a timeout object per frame. Receiving takes about a twentieth of the CPU time, which relieves the Raspberry Pi in particular with large bundles
+
+## 0.46.0 (2026-12-18)
+- New: **large bundles (backlog at the hub) are fetched and processed packet by packet** without stopping the BBS. Limits: 1 GB per file (before: 32 MB), 2 GB per call, 512 MB free space
+- New: per-network setting **"Post für Echos ohne Brett"**: automatic (keep, discard from large bundles), always keep, always discard. What was discarded is shown on the Echomail page and in the poll log
+- Changed: up to 50,000 messages per packet (before: 2,000); too many messages is no longer an error; zip-bomb protection by packing ratio instead of total size
+- Changed: when the store for held mail is full, the rest counts as discarded instead of an error, with one warning per pass
+
+## 0.45.1 (2026-12-18)
+- Fixed: a call to a hub with a large backlog aborted with "unexpected data frame" when it offered a file over 32 MB. Such files are now skipped cleanly and the call carries on
+- New: several networks on the same hub call one after the other instead of at the same time
+- New: when a call aborts, the poll log shows `Last frames: …` (the last frames, without passwords); empty data frames are no longer an error
+
+## 0.45.0 (2026-12-18)
+- New: **mail for echoes without a board is held** instead of discarded (`data/ftn/held`). The Echomail page shows which echoes have how many messages waiting; after creating the board and a restart they are sorted in (without duplicates). Limits: 30 days, 5000 packets, 256 MB
+- New: `.tic` files, nodelists and other files that are not mail are filed in `data/ftn/other` instead of "unusable" in `bad`; refused `.req` files stay in `bad`
+- Changed: toss counters gained `held` and `other`
+
+## 0.44.0 (2026-12-18)
+- New: **Mystic-style poll log** (`data/logs/fidopoll.log`): connection, the remote's details, files, session end, reasons for failures, also for calls *to* you. In the panel the "Protokoll" button at the uplink and under System → Protokoll
+- New: "Jetzt abrufen" reports when the running BBS still has an older setting (host, port, TLS, password) instead of calling with it
+- Changed: Phosphor reports its real version number to the remote
+
+## 0.43.0 (2026-12-18)
+- New: **"Jetzt abrufen"** button per uplink (FidoNet → Server and Echomail). The call runs in the running BBS; the panel shows "running …" and then time and result. The result of every call, automatic ones too, is kept in `data/ftn/last_poll.json`
+
 ## 0.42.0 (2026-12-18)
 - New: **domain per network** (`domain` in `ftn.json`, field "Domain" under FidoNet → Server). With a domain the BBS reports itself in BinkP as `21:1/100@fsxnet`. Empty: as before
 

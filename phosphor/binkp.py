@@ -7,6 +7,7 @@ unverschlüsselt, wie bei BinkP üblich (CRAM-MD5 schützt nur das Passwort).
 from __future__ import annotations
 
 import asyncio
+import collections
 import hashlib
 import hmac
 import logging
@@ -20,11 +21,14 @@ import time
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
+from . import __version__, pollog
+
 log = logging.getLogger("phosphor.binkp")
 M_NUL, M_ADR, M_PWD, M_FIL, M_OK, M_EOB, M_GOT, M_ERR, M_BSY, M_GET, M_SKIP = range(11)
 CHUNK = 4096
-MAX_FILE = 32 * 1024 * 1024
-MAX_SESSION_BYTES = 128 * 1024 * 1024
+MAX_FILE = 1024 * 1024 * 1024
+MAX_SESSION_BYTES = 2 * 1024 * 1024 * 1024
+MIN_FREE_BYTES = 512 * 1024 * 1024               # so viel Platz muss nach einer Datei noch frei bleiben
 IDLE_TIMEOUT = 60.0
 SESSION_TIMEOUT = 900.0
 NAME_OK = re.compile(r"[^A-Za-z0-9._\-]")
@@ -38,7 +42,20 @@ class Result:
     def __init__(self) -> None:
         self.sent: List[Path] = []
         self.received: List[Path] = []
+        self.skipped = 0                           # Dateien, die die Gegenseite nicht haben wollte (M_SKIP)
         self.remote = ""
+
+
+NUL_LABELS = {"SYS": "System", "ZYZ": "SysOp", "LOC": "Location", "VER": "Mailer"}
+NUL_QUIET = {"OPT"}                                # Verfahrensangaben, nichts für Menschen
+NUL_LINES_MAX = 20                                 # so viele Angaben der Gegenstelle je Sitzung ins Protokoll
+
+
+def say(mgr, text: str) -> None:
+    """Eine Zeile ins Poll-Protokoll (siehe pollog.py). Funktioniert auch mit einem Manager ohne Server."""
+    server = getattr(mgr, "server", None)
+    if server is not None:
+        pollog.add(server.base_dir, text, getattr(server, "config", None))
 
 
 def _safe_name(name: str) -> str:
@@ -53,6 +70,8 @@ class Session:
         self.idle_timeout = float(max(10, min(600, getattr(cfg, "binkp_timeout", IDLE_TIMEOUT))))
         self.session_timeout = float(max(1, min(240, getattr(cfg, "binkp_session_minutes", SESSION_TIMEOUT / 60))) * 60)
         self.originator = originator
+        self.trace = collections.deque(maxlen=14)   # die letzten Rahmen, für die Fehlersuche (ohne Passwörter)
+        self.nul_lines = 0
         self.link = link                           # Client: bekannt; Server: nach der Anmeldung
         self.challenge = ""
         self.result = Result()
@@ -70,23 +89,71 @@ class Session:
         self._rx: Optional[Tuple[str, Path, "object", int, int, int]] = None   # Name, Pfad, Datei, erwartet, Zeit, erhalten
 
     # --- Rahmen ---
+    CMD_NAMES = {0: "NUL", 1: "ADR", 2: "PWD", 3: "FIL", 4: "OK", 5: "EOB", 6: "GOT", 7: "ERR", 8: "BSY", 9: "GET", 10: "SKIP"}
+
+    def _note(self, direction: str, is_cmd: bool, data: bytes) -> None:
+        """Rahmen für die Fehlersuche merken: nur Art, Länge und bei Dateikommandos der Dateiname, nie Passwörter."""
+        if not is_cmd:
+            if self.trace and self.trace[-1][0] == direction + "DATA":
+                self.trace[-1] = (direction + "DATA", self.trace[-1][1] + 1, self.trace[-1][2] + len(data))
+            else:
+                self.trace.append((direction + "DATA", 1, len(data)))
+            return
+        cmd = data[0] if data else -1
+        name = self.CMD_NAMES.get(cmd, "?%d" % cmd)
+        extra = ""
+        if cmd in (3, 6, 9, 10):
+            extra = " " + pollog.clean(data[1:].decode("utf-8", "replace").split(" ", 1)[0], 40)
+        elif cmd in (7, 8):
+            extra = " " + pollog.clean(data[1:].decode("utf-8", "replace"), 60)
+        self.trace.append((direction + "M_" + name + extra, 1, len(data)))
+
+    def trace_text(self) -> str:
+        out = []
+        for what, count, size in self.trace:
+            out.append("%s%s" % (what, " x%d (%d bytes)" % (count, size) if "DATA" in what else ""))
+        return "; ".join(out)
+
     def send_cmd(self, cmd: int, text: str = "") -> None:
         data = bytes([cmd]) + text.encode("utf-8", "replace")[:4000]
+        self._note(">", True, data)
         self.w.write(struct.pack(">H", 0x8000 | len(data)) + data)
 
     def send_data(self, chunk: bytes) -> None:
+        self._note(">", False, chunk)
         self.w.write(struct.pack(">H", len(chunk)) + chunk)
 
+    async def _read(self, n: int) -> bytes:
+        """n Bytes lesen. Liegen sie schon im Puffer, geht es ohne `wait_for` (das je Aufruf einen Task anlegt: bei vielen kleinen
+        Rahmen, etwa 512 Byte vom Hub, kostet das auf einem Raspberry Pi die meiste Zeit); sonst mit Zeitlimit warten."""
+        buf = getattr(self.r, "_buffer", None)
+        if buf is not None and len(buf) >= n:
+            return await self.r.readexactly(n)
+        return await asyncio.wait_for(self.r.readexactly(n), self.idle_timeout)
+
     async def read_frame(self) -> Tuple[bool, bytes]:
-        hdr = await asyncio.wait_for(self.r.readexactly(2), self.idle_timeout)
+        hdr = await self._read(2)
         length = ((hdr[0] & 0x7F) << 8) | hdr[1]
-        data = await asyncio.wait_for(self.r.readexactly(length), self.idle_timeout) if length else b""
+        data = await self._read(length) if length else b""
+        self._note("<", bool(hdr[0] & 0x80), data)
         return bool(hdr[0] & 0x80), data
+
+    def say(self, text: str) -> None:
+        say(self.mgr, text)
+
+    def _nul(self, text: str) -> None:
+        """Angaben der Gegenstelle (M_NUL) ins Poll-Protokoll, wie bei Mystic: System, SysOp, Location, Mailer, Info …"""
+        key, _, value = text.partition(" ")
+        key = key.upper()
+        if key in NUL_QUIET or not value.strip() or self.nul_lines >= NUL_LINES_MAX:
+            return
+        self.nul_lines += 1
+        self.say("%s %s" % (NUL_LABELS.get(key) or "Info " + pollog.clean(key, 12), value))
 
     def _nuls(self) -> None:
         cfg = self.mgr.server.config
         for line in ("SYS " + cfg.bbs_name, "ZYZ " + cfg.sysop_name, "LOC Internet", "NDL 115200,TCP,BINKP",
-                     "TIME " + time.strftime("%a, %d %b %Y %H:%M:%S %z"), "VER Phosphor/0.1 binkp/1.0"):
+                     "TIME " + time.strftime("%a, %d %b %Y %H:%M:%S %z"), "VER Phosphor/%s binkp/1.0" % __version__):
             self.send_cmd(M_NUL, line)
 
     # --- Anmeldung ---
@@ -98,6 +165,8 @@ class Session:
             if not data:
                 continue
             cmd, text = data[0], data[1:].decode("utf-8", "replace")
+            if cmd == M_NUL:
+                self._nul(text)
             if cmd == M_ERR:
                 raise BinkpError("remote error: " + text[:100])
             if cmd == M_BSY:
@@ -222,6 +291,7 @@ class Session:
     async def _send_one(self, name: str, data: bytes, size: int, mtime: int) -> None:
         async with self._send_lock:
             start = self._offsets.pop(name, 0)
+            self.say("Sending: %s (%s bytes)" % (pollog.clean(name, 64), format(size, ",")))
             while True:
                 self.send_cmd(M_FIL, "%s %d %d %d" % (name, size, mtime, start))
                 for i in range(start, size, CHUNK):
@@ -264,7 +334,7 @@ class Session:
         while not self.done.is_set():
             is_cmd, data = await self.read_frame()
             if not is_cmd:
-                if self._rx is None and self._skip_data:     # Reste der Übertragung ab 0, die wir abgelehnt haben
+                if self._rx is None and (self._skip_data or not data):     # Reste einer abgelehnten Übertragung, leere Rahmen
                     continue
                 if self._rx is None:
                     raise BinkpError("unexpected data frame")
@@ -289,8 +359,19 @@ class Session:
                     raise BinkpError("bad M_FIL")
                 name, size, mtime = parts[0], int(parts[1]), max(0, int(parts[2]))
                 offset = int(parts[3]) if len(parts) > 3 and parts[3].lstrip("-").isdigit() else 0
+                reason = ""
                 if size > MAX_FILE:
+                    reason = "larger than the %d MB limit" % (MAX_FILE // 1048576)
+                else:
+                    try:
+                        if shutil.disk_usage(str(self.mgr.inbound)).free < size - offset + MIN_FREE_BYTES:
+                            reason = "not enough free disk space"
+                    except OSError:
+                        pass
+                if reason:
                     self.send_cmd(M_SKIP, "%s %d %d" % (name, size, mtime))
+                    self._skip_data = True                   # Daten, die schon unterwegs sind, sind kein Fehler
+                    self.say("Skipping %s (%s bytes): %s" % (pollog.clean(name, 64), format(size, ","), reason))
                     continue
                 self._skip_data = False
                 partial = self._partial(name, size, mtime)
@@ -313,6 +394,7 @@ class Session:
                     os.replace(partial, part)
                     self._wanted.pop(name, None)
                 fh = open(part, "ab" if offset else "wb")
+                self.say("Receiving: %s (%s bytes)" % (pollog.clean(name, 64), format(size, ",")))
                 self._rx = (name, part, fh, size, mtime, offset)
                 if size == 0:
                     self._finish_rx()
@@ -327,7 +409,9 @@ class Session:
                 raise BinkpError("remote: " + text[:100])
             elif cmd == M_GET:
                 self._get(text)
-            # M_NUL, M_ADR, M_OK und Unbekanntes: ignorieren
+            elif cmd == M_NUL:
+                self._nul(text)
+            # M_ADR, M_OK und Unbekanntes: ignorieren
             self._check_done()
 
     def pending_ack(self, text: str, delivered: bool) -> None:
@@ -335,6 +419,9 @@ class Session:
         item = self.pending.pop(name, None)
         if item and delivered:
             self.result.sent.append(item[0])
+        elif item:
+            self.result.skipped += 1
+            self.say("Skipped by remote: %s" % pollog.clean(name, 64))
 
     async def transfer(self, outgoing: List[Path]) -> None:
         reader = asyncio.ensure_future(self._reader())
@@ -397,16 +484,51 @@ async def _connect(endpoint, link):
     return r, w
 
 
+def _why(exc: BaseException) -> str:
+    return pollog.clean(str(exc) or ("timeout" if isinstance(exc, asyncio.TimeoutError) else type(exc).__name__), 120)
+
+
+def _summary(result: Result) -> str:
+    return "Session ended (%d sent, %d rcvd, %d skip)" % (len(result.sent), len(result.received), result.skipped)
+
+
 async def call(mgr, link) -> Result:
-    """Uplink anrufen: Anmeldung, ausgehende Dateien senden, eingehende empfangen."""
+    """Uplink anrufen: Anmeldung, ausgehende Dateien senden, eingehende empfangen.
+
+    Mehrere Netze beim selben Rechner (z. B. zwei Netze über einen Hub) rufen nacheinander an, nicht gleichzeitig:
+    viele Mailer beenden sonst eine der beiden Sitzungen mitten in der Übertragung."""
     endpoint = mgr.endpoint(link)
     if endpoint is None:
         raise ConnectionError("no host known for %s" % link.name)
-    r, w = await _connect(endpoint, link)
+    server = getattr(mgr, "server", None)
+    locks = server.__dict__.setdefault("_binkp_hub_locks", {}) if server is not None else {}
+    lock = locks.setdefault((endpoint[0].lower(), endpoint[1]), asyncio.Lock())
+    if lock.locked():
+        say(mgr, "Waiting: another call to %s port %d is still running" % (pollog.clean(endpoint[0], 80), endpoint[1]))
+    async with lock:
+        return await _call(mgr, link, endpoint)
+
+
+async def _call(mgr, link, endpoint) -> Result:
+    say(mgr, "Connecting to %s port %d%s" % (pollog.clean(endpoint[0], 80), endpoint[1], " (TLS)" if link.tls else ""))
+    try:
+        r, w = await _connect(endpoint, link)
+    except Exception as exc:
+        say(mgr, "Unable to connect: %s" % _why(exc))
+        raise
+    peer = w.get_extra_info("peername")
+    if peer:
+        say(mgr, "Connected %s to %s" % ("IPV6" if ":" in str(peer[0]) else "IPV4", peer[0]))
     s = Session(r, w, mgr, True, link)
     try:
         await asyncio.wait_for(s.handshake_originator(), 60.0)
         await s.transfer(mgr.outbound_files(link))
+    except Exception as exc:
+        s.say("Session failed: %s" % _why(exc))
+        s.say("Last frames: %s" % pollog.clean(s.trace_text(), 600))
+        raise
+    else:
+        s.say(_summary(s.result))
     finally:
         w.close()
         for p in s.result.sent:
@@ -422,25 +544,32 @@ def _handler(mgr):
         ip = peer[0] if peer else "?"
         guard = mgr.server.guard
         s = Session(r, w, mgr, False)
+        say(mgr, "---")
+        say(mgr, "Incoming BINKP from %s" % ip)
         try:
             if guard.banned_now(ip) or sem.locked():
+                say(mgr, "Refused (busy or banned)")
                 s.send_cmd(M_BSY, "Try again later")
                 await w.drain()
                 return
             async with sem:
                 await asyncio.wait_for(s.handshake_answerer(ip), 60.0)
+                say(mgr, "Remote is %s (%s)" % (s.link.address, pollog.clean(s.link.name, 40)))
                 try:
                     await s.transfer(s.mgr.outbound_files(s.link, held=True))
                 finally:
                     for p in s.result.sent:
                         p.unlink(missing_ok=True)
+                say(mgr, _summary(s.result))
                 if s.result.received:
                     log.info("BinkP: %d Datei(en) von %s empfangen", len(s.result.received), s.link.address)
                     await s.mgr.toss()
         except (BinkpError, asyncio.TimeoutError, asyncio.IncompleteReadError, ConnectionError, OSError) as exc:
             log.info("BinkP-Sitzung mit %s beendet: %s", ip, exc or type(exc).__name__)
+            say(mgr, "Session failed: %s" % _why(exc))
         except Exception:
             log.exception("BinkP-Sitzung mit %s", ip)
+            say(mgr, "Session failed: internal error (see bbs.log)")
         finally:
             w.close()
 

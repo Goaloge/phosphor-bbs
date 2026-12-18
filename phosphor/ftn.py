@@ -21,16 +21,24 @@ import shutil
 import struct
 import time
 import zipfile
+import zlib
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
-from . import nodediff
+from . import control, nodediff
 from .nodelist import Nodelist, NodelistError, find_latest
 
 log = logging.getLogger("phosphor.ftn")
 MAX_PACKET = 8 * 1024 * 1024
-MAX_MESSAGES_PER_PACKET = 2000
+MAX_MESSAGES_PER_PACKET = 50000
+BUNDLE_MAX_BYTES = 8 * 1024 ** 3                   # entpackte Gesamtgröße eines ZIP-Bündels (Schutz vor Zip-Bomben)
+BUNDLE_MAX_RATIO = 400                             # stärker gepackte Einträge gelten als Zip-Bombe
+AUTO_TAG_RE = re.compile(r"^[A-Za-z0-9_.\-]{1,60}$")
+WHOLE_FILE_ERRORS = ("packet from unknown node", "wrong packet password", "packet addressed to")
+NAME_SAFE = re.compile(r"[^A-Za-z0-9._\-]")
+BIG_BUNDLE = 32 * 1024 * 1024                      # ab dieser Größe gilt eine Datei als Rückstau (Einstellung „auto“)
+UNKNOWN_MODES = ("auto", "hold", "drop")
 MAX_TEXT = 64 * 1024
 MAX_NODES = 4000
 ADDR_RE = re.compile(r"^(\d{1,5}):(\d{1,5})/(\d{1,5})(?:\.(\d{1,5}))?(?:@[\w.\-]+)?$")
@@ -128,10 +136,15 @@ class PacketError(Exception):
 
 
 def _cstr(data: bytes, pos: int, limit: int) -> Tuple[bytes, int]:
+    """Nullterminierte Zeichenkette lesen. Ist sie länger als erlaubt (halten sich nicht alle Programme an die Grenzen),
+    wird sie gekürzt, solange das Ende noch in erreichbarer Nähe liegt; fehlt es ganz, ist das Paket kaputt."""
     end = data.find(b"\0", pos, pos + limit + 1)
+    if end >= 0:
+        return data[pos:end], end + 1
+    end = data.find(b"\0", pos, pos + max(limit * 8, 4096) + 1)
     if end < 0:
         raise PacketError("unterminated string")
-    return data[pos:end], end + 1
+    return data[pos:pos + limit], end + 1
 
 
 def read_packet(data: bytes) -> Tuple[Addr, Addr, str, List[Msg]]:
@@ -327,6 +340,10 @@ class FtnConfig:
     freq_import_area: str = ""                      # Antworten auf eigene Anforderungen in diesen Dateibereich legen
     name: str = ""                                  # Name eines weiteren Netzes ("" = Hauptnetz)
     domain: str = ""                                # Domain des Netzes (z. B. "fsxnet"); leer = Adresse ohne Domain melden
+    unknown_echoes: str = "auto"                    # Post für Echos ohne Brett: hold = aufheben, drop = verwerfen, auto = aufheben, aus großen Bündeln verwerfen
+    auto_boards: bool = False                       # Bretter für neue Echos von meinen Uplinks selbst anlegen
+    auto_patterns: List[str] = field(default_factory=lambda: ["*"])   # nur Echos, die zu einem dieser Muster passen
+    auto_daily: int = 500                           # höchstens so viele neue Bretter je Tag
     paused: set = field(default_factory=set)        # Echos abgeschalteter Links: Beiträge bleiben liegen
     networks: List["FtnConfig"] = field(default_factory=list)            # weitere Netze mit eigener Adresse
 
@@ -412,6 +429,10 @@ class FtnConfig:
                    binkp_port=int(data.get("binkp_port", 0)), binkp_host=str(data.get("binkp_host", "0.0.0.0")),
                    binkp_tls_port=int(data.get("binkp_tls_port", 0)),
                    domain=_clean_domain(data.get("domain", "")),
+                   unknown_echoes=_clean_unknown(data.get("unknown_echoes", "auto")),
+                   auto_boards=bool(data.get("auto_boards", False)),
+                   auto_patterns=[str(p).strip().upper()[:60] for p in (data.get("auto_patterns") or ["*"]) if str(p).strip()][:50] or ["*"],
+                   auto_daily=max(1, min(5000, int(data.get("auto_daily", 500)))),
                    links=links, areas=areas, hub=bool(data.get("hub", False)),
                    max_hops=max(1, min(60, int(data.get("max_hops", 20)))),
                    nodelist=str(data.get("nodelist", "nodelist.*")),
@@ -420,6 +441,13 @@ class FtnConfig:
 
 
 DOMAIN_RE = re.compile(r"^[a-z0-9][a-z0-9_.\-]{0,31}$")
+
+
+def _clean_unknown(value) -> str:
+    text = str(value or "auto").strip().lower()
+    if text not in UNKNOWN_MODES:
+        raise ValueError("unknown_echoes: erlaubt sind auto, hold, drop: %r" % str(value)[:20])
+    return text
 
 
 def _clean_domain(value) -> str:
@@ -470,7 +498,7 @@ def parse_nodes(entries: List[str]) -> set:
 
 def toss_result() -> Dict[str, int]:
     return {"packets": 0, "echo": 0, "netmail": 0, "dupes": 0, "bad": 0, "forwarded": 0, "routed": 0, "areafix": 0,
-            "nodelist": 0, "tic": 0, "freq": 0}
+            "nodelist": 0, "tic": 0, "freq": 0, "held": 0, "other": 0, "dropped": 0}
 
 
 # --- Manager --------------------------------------------------------------------
@@ -489,8 +517,28 @@ class FtnManager:
         self.foreign_tags: set = set()                 # Hauptnetz: Echos, die einem weiteren Netz gehören
         self.foreign_zones: set = set()
         self.inbound, self.outbound, self.bad = root / "inbound", root / "outbound", root / "bad"
-        for d in (self.inbound, self.outbound, self.bad):
+        self.held, self.other = root / "held", root / "other"      # Post für noch unbekannte Echos; Dateien, die keine Post sind
+        for d in (self.inbound, self.outbound, self.bad, self.held, self.other):
             d.mkdir(parents=True, exist_ok=True)
+        self._held_hit = False                         # hat das gerade bearbeitete Paket Nachrichten für unbekannte Echos?
+        self._unrouted = 0                             # wie viele davon im gerade bearbeiteten Paket
+        self._pending_tags: Dict[str, int] = {}
+        self._retrying = False                         # gerade zurückgehaltene Post neu geprüft (dann nie verwerfen)
+        self._drop_mode = False                        # unbekannte Echos der gerade bearbeiteten Datei verwerfen?
+        self._dropped_tags: Dict[str, int] = {}
+        self._warned_full = False
+        self._area_cache: Dict[str, bool] = {}
+        self.auto_file = root / "auto_areas.json"
+        self._auto: Dict[str, Any] = {"areas": {}, "day": "", "count": 0}
+        self._auto_dirty = False
+        self._auto_warned = False
+        self._subs_dirty: set = set()
+        self._load_auto()
+        try:
+            self._held_tags: Dict[str, int] = {str(k): int(v) for k, v in json.loads((self.held / "index.json").read_text()).items()}
+        except (OSError, ValueError, AttributeError, TypeError):
+            self._held_tags = {}
+        self._pruned = 0.0
         self.last: Dict[str, str] = {}                 # Link-Schlüssel -> letztes Ergebnis
         self._due: Dict[str, float] = {}
         self._lock = asyncio.Lock()
@@ -510,6 +558,86 @@ class FtnManager:
         for l in self.cfg.links:
             l.base_areas = list(l.areas)
         self._load_subs()
+
+    # --- Bretter automatisch anlegen ---
+    def _load_auto(self) -> None:
+        """Von der BBS selbst angelegte Bretter (stehen nicht in ftn.json) wieder bekannt machen."""
+        try:
+            data = json.loads(self.auto_file.read_text(encoding="utf-8")) if self.auto_file.exists() else {}
+            self._auto = {"areas": {str(k).upper(): str(v) for k, v in (data.get("areas") or {}).items()},
+                          "day": str(data.get("day", "")), "count": int(data.get("count", 0))}
+        except (OSError, ValueError, AttributeError, TypeError):
+            log.error("FTN: %s ist unlesbar, automatisch angelegte Bretter werden ignoriert", self.auto_file)
+        for tag, local in self._auto["areas"].items():
+            self.cfg.areas.setdefault(tag, {"area": local, "name": tag})
+
+    def _save_auto(self) -> None:
+        tmp = self.auto_file.with_suffix(".tmp")
+        tmp.write_text(json.dumps(self._auto, indent=1), encoding="utf-8")
+        os.replace(tmp, self.auto_file)
+        self._auto_dirty = False
+
+    def _auto_local(self, tag: str) -> str:
+        """Ein freies Kürzel für das neue Brett: höchstens 20 Zeichen aus a-z, 0-9, _ und -."""
+        db = self.server.db
+        base = re.sub(r"[^a-z0-9_\-]", "_", tag.lower())[:20] or "echo"
+        if not db.area_tag_exists(base):
+            return base
+        for i in range(2, 100000):
+            suffix = str(i)
+            cand = base[:20 - len(suffix)] + suffix
+            if not db.area_tag_exists(cand):
+                return cand
+        raise ValueError("kein freies Kürzel für %s" % tag)
+
+    def _auto_board(self, link: Link, tag: str) -> bool:
+        """Für ein neues Echo von einem eigenen Uplink ein Brett anlegen und beim Uplink eintragen. True, wenn danach alles da ist."""
+        cfg, db = self.cfg, self.server.db
+        if not cfg.auto_boards or self._retrying or not (link.host or link.use_nodelist):
+            return False                                    # nur Gegenstellen, die wir selbst anrufen, nie Downlinks
+        if not AUTO_TAG_RE.match(tag) or not any(fnmatch.fnmatchcase(tag, p) for p in cfg.auto_patterns):
+            return False
+        if tag not in cfg.areas:
+            existing = db.area_by_echotag(tag)
+            if existing is not None:                         # Brett gibt es schon (von Hand), nur bekannt machen
+                cfg.areas[tag] = {"area": existing["tag"], "name": existing["name"]}
+            else:
+                today = time.strftime("%Y-%m-%d")
+                if self._auto["day"] != today:
+                    self._auto["day"], self._auto["count"] = today, 0
+                if self._auto["count"] >= cfg.auto_daily:
+                    if not self._auto_warned:
+                        log.warning("FTN: Tageslimit von %d neuen Brettern erreicht, weitere Echos werden heute nicht angelegt", cfg.auto_daily)
+                        self._auto_warned = True
+                    return False
+                local = self._auto_local(tag)
+                db.create_area(local, tag, "FidoNet echo %s" % tag)
+                db.set_echotag(db.area_by_tag(local)["id"], tag)
+                cfg.areas[tag] = {"area": local, "name": tag}
+                self._auto["areas"][tag] = local
+                self._auto["count"] += 1
+                self._auto_dirty = True
+                log.info("FTN: neues Brett %s (%s) von %s angelegt", local, tag, link.address)
+            if self.name and getattr(self.server, "ftn", None) is not None:
+                self.server.ftn.foreign_tags.add(tag)        # gehört diesem Netz, nicht dem Hauptnetz
+        if tag not in link.areas:
+            link.areas.append(tag)
+            self._subs_dirty.add(link.key)
+        self._area_cache.pop(tag, None)
+        return True
+
+    def _flush_auto(self) -> None:
+        if self._auto_dirty:
+            self._save_auto()
+        if self._subs_dirty:
+            try:
+                subs = json.loads(self.subs_file.read_text(encoding="utf-8")) if self.subs_file.exists() else {}
+            except (OSError, ValueError):
+                subs = {}
+            for l in self.cfg.links:
+                if l.key in self._subs_dirty:
+                    self._write_subs(subs, l)
+            self._subs_dirty = set()
 
     # --- Abonnements (AreaFix) ---
     def _load_subs(self) -> None:
@@ -728,19 +856,28 @@ class FtnManager:
     # --- Tosser ---
     async def toss(self) -> Dict[str, int]:
         async with self._lock:
-            res = self._toss()
+            res = await self._toss()
         for sub in self.nets:
             for key, value in (await sub.toss()).items():
                 res[key] += value
         return res
 
-    def _toss(self) -> Dict[str, int]:
+    async def _toss(self) -> Dict[str, int]:
         res = toss_result()
+        self._dropped_tags = {}
+        self._warned_full = False
+        self._auto_warned = False
+        self._area_cache = {}
         try:
-            self._toss_files(res)
+            await self._toss_files(res)
         finally:
             self._flush_forwarded()
-        if res["packets"] or res["bad"]:
+            self._flush_auto()
+        if res["dropped"]:
+            top = ", ".join("%s (%d)" % kv for kv in sorted(self._dropped_tags.items(), key=lambda kv: -kv[1])[:12])
+            log.info("FTN: %d Nachricht(en) für Echos ohne Brett verworfen (große Bündel): %s", res["dropped"], top)
+            self._write_dropped_index()
+        if res["packets"] or res["bad"] or res["dropped"]:
             log.info("toss: %s", res)
             self.server.audit("ftn toss: %s" % res)
         return res
@@ -752,9 +889,11 @@ class FtnManager:
             for i in range(0, len(items), 500):
                 self._write_outbound(link, items[i:i + 500])
 
-    def _toss_files(self, res: Dict[str, int]) -> None:
+    async def _toss_files(self, res: Dict[str, int]) -> None:
         if self.cfg.tic_enabled:
             self.tic.process(res)
+        self._prune_old()
+        await self._retry_held(res)
         for path in sorted(self.inbound.iterdir()):
             if not path.is_file() or path.is_symlink() or path.name.endswith(".part"):
                 continue
@@ -770,36 +909,206 @@ class FtnManager:
                 self._accept_nodediff(path, res)
                 continue
             try:
-                packets = self._unpack(path)
-                for name, data in packets:
-                    self._toss_packet(name, data, res)
+                big = path.stat().st_size > BIG_BUNDLE
+                mode = self.cfg.unknown_echoes
+                self._drop_mode = mode == "drop" or (mode == "auto" and big)
+                slice_start = time.monotonic()
+                bundle = self._is_zip(path)
+                skipped: List[str] = []
+                for name, data, error in self._iter_packets(path):
+                    if error:
+                        self._skip_packet(path, name, error, None, res, skipped)
+                        continue
+                    try:
+                        self._toss_packet(name, data, res)
+                    except (PacketError, struct.error, ValueError, IndexError) as exc:
+                        # In einem Bündel macht ein kaputtes Paket nicht alle anderen wertlos; Fehler, die für die ganze Datei
+                        # gelten (unbekannter Absender, falsches Passwort), lassen sie dagegen als Ganzes scheitern.
+                        if not bundle or str(exc).startswith(WHOLE_FILE_ERRORS):
+                            raise
+                        self._skip_packet(path, name, str(exc), data, res, skipped)
+                    if time.monotonic() - slice_start > 0.05:          # BBS-Sitzungen nicht blockieren
+                        await asyncio.sleep(0)
+                        slice_start = time.monotonic()
+                if skipped:
+                    log.warning("FTN: %s: %d kaputte Pakete übersprungen, der Rest wurde verarbeitet", path.name, len(skipped))
                 path.unlink()
             except (PacketError, zipfile.BadZipFile, ValueError) as exc:
                 if self.cfg.tic_enabled and path.suffix.lower() != ".req" and time.time() - path.stat().st_mtime < 7200:
                     continue                                          # vielleicht gehört sie zu einer TIC, die noch kommt
+                if self._not_mail(path, exc):
+                    log.info("FTN: %s ist keine Post (%s), abgelegt unter %s", path.name,
+                             "TIC-Datei, TIC ist ausgeschaltet" if path.suffix.lower() == ".tic" else exc, self.other)
+                    res["other"] += 1
+                    shutil.move(str(path), str(self.other / ("%d_%s" % (time.time(), path.name))))
+                    continue
                 log.warning("FTN: %s ist unbrauchbar: %s", path.name, exc)
                 res["bad"] += 1
                 shutil.move(str(path), str(self.bad / ("%d_%s" % (time.time(), path.name))))
 
     @staticmethod
-    def _unpack(path: Path) -> List[Tuple[str, bytes]]:
-        data = path.read_bytes() if path.stat().st_size <= MAX_PACKET * 4 else b""
-        if not data:
-            raise PacketError("file too large")
-        if data[:2] == b"PK":                                       # ZIP-Bündel (ArcMail)
-            out, total = [], 0
-            with zipfile.ZipFile(path) as z:
-                for info in z.infolist():
-                    if info.filename.lower().endswith(".pkt") and not info.is_dir():
-                        total += info.file_size
-                        if info.file_size > MAX_PACKET or total > MAX_PACKET * 4:
-                            raise PacketError("bundle too large")
-                        out.append((os.path.basename(info.filename), z.read(info)))
-            return out
-        return [(path.name, data)]
+    def _is_zip(path: Path) -> bool:
+        with open(path, "rb") as f:
+            return f.read(2) == b"PK"
 
-    def _toss_packet(self, name: str, data: bytes, res: Dict[str, int]) -> None:
+    SAMPLE_BAD_PACKETS = 3                              # so viele kaputte Pakete je Bündel zur Untersuchung aufheben
+
+    def _skip_packet(self, path: Path, name: str, why: str, data, res: Dict[str, int], skipped: List[str]) -> None:
+        res["bad"] += 1
+        skipped.append(name)
+        if len(skipped) <= 5:
+            log.warning("FTN: %s: Paket %s übersprungen: %s", path.name, name, why)
+        if data is not None and len(skipped) <= self.SAMPLE_BAD_PACKETS and len(data) <= 1024 * 1024:
+            try:
+                (self.bad / ("%s-%s" % (NAME_SAFE.sub("_", path.name), NAME_SAFE.sub("_", name)))).write_bytes(data)
+            except OSError:
+                pass
+
+    @staticmethod
+    def _not_mail(path: Path, exc: Exception) -> bool:
+        """Eine Datei, die gar kein Nachrichtenpaket ist (TIC-Steuerdatei, Knotenliste, sonstige Datei), kein echter Fehler."""
+        if path.suffix.lower() == ".req":
+            return False                                              # eine abgelehnte Dateianforderung bleibt ein Fall für „bad“
+        if path.suffix.lower() == ".tic":
+            return True
+        return isinstance(exc, PacketError) and str(exc).startswith(("unsupported packet type", "packet too short"))
+
+    # --- Post für Echos, die es bei uns noch nicht gibt -------------------------------------------
+    HELD_MAX_FILES = 5000
+    HELD_MAX_BYTES = 256 * 1024 * 1024
+    KEEP_DAYS = 30
+
+    def _hold(self, name: str, data: bytes) -> bool:
+        """Ein Paket mit Nachrichten für unbekannte Echos aufheben, bis ein Brett dafür eingerichtet ist."""
+        files = [p for p in self.held.glob("*.pkt")]
+        total = sum(p.stat().st_size for p in files if p.exists())
+        if len(files) >= self.HELD_MAX_FILES or total + len(data) > self.HELD_MAX_BYTES:
+            return False
+        target = self.held / ("%s.pkt" % hashlib.sha1(data).hexdigest()[:20])
+        if not target.exists():
+            tmp = target.with_suffix(".part")
+            tmp.write_bytes(data)
+            os.replace(str(tmp), str(target))
+        return True
+
+    def _held_signature(self) -> str:
+        """Ändert sich, sobald sich Bretter oder abonnierte Echos ändern: dann lohnt ein neuer Versuch."""
+        rows = self.server.db.conn.execute("SELECT echotag FROM msg_areas WHERE echotag!='' ORDER BY echotag").fetchall()
+        parts = [",".join(r[0].upper() for r in rows)]
+        parts += ["%s=%s" % (l.address, ",".join(sorted(l.areas))) for l in sorted(self.cfg.links, key=lambda l: str(l.address))]
+        return hashlib.sha1("|".join(parts).encode()).hexdigest()
+
+    async def _retry_held(self, res: Dict[str, int]) -> None:
+        files = sorted(self.held.glob("*.pkt"))
+        index = self.held / "index.json"
+        if not files:
+            if index.exists():
+                index.unlink()
+            return
+        sig_file = self.held / ".sig"
+        sig = self._held_signature()
+        if sig_file.exists() and sig_file.read_text() == sig:
+            return
+        self._held_tags = {}
+        self._area_cache = {}
+        before, packets, dupes, held_n, bad_n = res["echo"], res["packets"], res["dupes"], res["held"], res["bad"]
+        self._retrying = True
+        slice_start = time.monotonic()
+        try:
+            for p in files:
+                try:
+                    data = p.read_bytes()
+                    self._held_hit = False
+                    self._toss_packet(p.name, data, res, keep=False)
+                except (PacketError, ValueError, OSError) as exc:
+                    log.warning("FTN: zurückgehaltenes Paket %s ist unbrauchbar: %s", p.name, exc)
+                    shutil.move(str(p), str(self.bad / ("%d_%s" % (time.time(), p.name))))
+                    continue
+                if not self._held_hit:
+                    p.unlink()
+                if time.monotonic() - slice_start > 0.05:
+                    await asyncio.sleep(0)
+                    slice_start = time.monotonic()
+        finally:
+            self._retrying = False
+        self._area_cache = {}
+        res["packets"], res["dupes"], res["held"], res["bad"] = packets, dupes, held_n, bad_n    # nur neu einsortierte Echos zählen
+        sig_file.write_text(sig)
+        self._write_held_index()
+        left = len(list(self.held.glob("*.pkt")))
+        log.info("FTN: zurückgehaltene Post neu geprüft: %d Nachrichten einsortiert, %d Pakete warten weiter", res["echo"] - before, left)
+
+    def _write_dropped_index(self) -> None:
+        """Wie viele Nachrichten je Echo ohne Brett verworfen wurden (summiert über alle Durchgänge), für die Oberfläche."""
+        p = self.held / "dropped.json"
+        try:
+            total = {}
+            try:
+                total = {str(k): int(v) for k, v in json.loads(p.read_text()).items()}
+            except (OSError, ValueError, AttributeError, TypeError):
+                pass
+            for k, v in self._dropped_tags.items():
+                total[k] = total.get(k, 0) + v
+            if len(total) > 500:                                    # nur die häufigsten behalten
+                total = dict(sorted(total.items(), key=lambda kv: -kv[1])[:500])
+            p.write_text(json.dumps(total, sort_keys=True))
+        except OSError:
+            pass
+
+    def _write_held_index(self) -> None:
+        try:
+            (self.held / "index.json").write_text(json.dumps(self._held_tags, sort_keys=True))
+        except OSError:
+            pass
+
+    def _prune_old(self) -> None:
+        """Zurückgehaltene Post und abgelegte Dateien nach KEEP_DAYS Tagen löschen (höchstens einmal pro Stunde)."""
+        now = time.time()
+        if now - self._pruned < 3600:
+            return
+        self._pruned = now
+        limit = now - self.KEEP_DAYS * 86400
+        for d in (self.held, self.other):
+            for p in d.iterdir():
+                try:
+                    if p.is_file() and not p.name.startswith(".") and p.name not in ("index.json", "dropped.json") and p.stat().st_mtime < limit:
+                        p.unlink()
+                except OSError:
+                    pass
+
+    @staticmethod
+    def _iter_packets(path: Path):
+        """Die Pakete einer Datei, eines nach dem anderen: ein ZIP-Bündel wird nie ganz in den Speicher geladen, damit auch
+        Bündel von mehreren hundert MB (Rückstau bei einem Hub) gehen. Größen und Packverhältnis werden vorab geprüft."""
+        if FtnManager._is_zip(path):                                # ZIP-Bündel (ArcMail)
+            with zipfile.ZipFile(path) as z:
+                entries = [i for i in z.infolist() if i.filename.lower().endswith(".pkt") and not i.is_dir()]
+                if sum(i.file_size for i in entries) > BUNDLE_MAX_BYTES:
+                    raise PacketError("bundle too large")
+                for info in entries:
+                    short = os.path.basename(info.filename)
+                    if info.file_size > MAX_PACKET:
+                        yield short, None, "packet too large (%d bytes)" % info.file_size
+                        continue
+                    if info.file_size > 1024 * 1024 and info.file_size > max(1, info.compress_size) * BUNDLE_MAX_RATIO:
+                        yield short, None, "suspiciously packed (ratio over %d:1)" % BUNDLE_MAX_RATIO
+                        continue
+                    try:
+                        data = z.read(info)
+                    except (zipfile.BadZipFile, zlib.error, EOFError, RuntimeError, NotImplementedError, OSError) as exc:
+                        yield short, None, "unreadable entry: %s" % str(exc)[:60]
+                        continue
+                    yield short, data, ""
+            return
+        if path.stat().st_size > MAX_PACKET:
+            raise PacketError("file too large")
+        yield path.name, path.read_bytes(), ""
+
+    def _toss_packet(self, name: str, data: bytes, res: Dict[str, int], keep: bool = True) -> None:
         db, cfg = self.server.db, self.cfg
+        self._held_hit = False
+        self._unrouted = 0
+        self._pending_tags = {}
         orig, dest, pw, msgs = read_packet(data)
         link = self.link_for(orig)
         if link is None:
@@ -816,16 +1125,41 @@ class FtnManager:
                 self._toss_echo(link, m, ident, res)
             else:
                 self._toss_netmail(link, m, ident, res)
+        if self._held_hit and keep and not self._hold(name, data):
+            res["dropped"] += self._unrouted                                      # Ablage voll
+            for tag, n in self._pending_tags.items():
+                self._dropped_tags[tag] = self._dropped_tags.get(tag, 0) + n
+            if not self._warned_full:
+                self._warned_full = True
+                log.warning("FTN: Zurückgehaltene Post ist voll, weitere Post für unbekannte Echos wird verworfen")
+        if self._held_hit and keep:
+            self._write_held_index()
+        self._pending_tags = {}
 
     def _created(self, m: Msg) -> int:
         return min(parse_ftn_date(m.date), int(time.time()))
 
     def _toss_echo(self, link: Link, m: Msg, ident: str, res: Dict[str, int]) -> None:
         db = self.server.db
-        area = db.area_by_echotag(m.area)
+        key = m.area.upper()
+        if key not in self._area_cache:
+            self._area_cache[key] = db.area_by_echotag(m.area)
+        area = self._area_cache[key]
+        if (area is None or m.area not in link.areas) and self._auto_board(link, key):
+            area = self._area_cache[key] = db.area_by_echotag(m.area)
         if area is None or m.area not in link.areas:
-            log.warning("FTN: Echo %s von %s nicht abonniert/verknüpft", m.area, link.address)
-            res["bad"] += 1
+            tag = key
+            if self._drop_mode and not self._retrying:
+                res["dropped"] += 1
+                self._dropped_tags[tag] = self._dropped_tags.get(tag, 0) + 1
+                return
+            if tag not in self._held_tags:
+                log.warning("FTN: Echo %s von %s hat bei uns kein Brett oder ist nicht eingetragen, die Post wird zurückgehalten", tag, link.address)
+            self._held_tags[tag] = self._held_tags.get(tag, 0) + 1
+            self._pending_tags[tag] = self._pending_tags.get(tag, 0) + 1
+            self._unrouted += 1
+            res["held"] += 1
+            self._held_hit = True
             return
         if "%d/%d" % (self.cfg.address.net, self.cfg.address.node) in m.path or db.msgid_seen(ident):
             res["dupes"] += 1
@@ -1083,15 +1417,18 @@ class FtnManager:
                 continue
             cmd = line.split()[0].upper()
             if cmd == "%HELP":
-                out += ["Commands: %LIST  %QUERY  %HELP", "  +ECHO or ECHO  subscribe", "  -ECHO          unsubscribe",
+                out += ["Commands: %LIST  %QUERY (%LINKED)  %UNLINKED  %RESCAN  %HELP", "  +ECHO or ECHO  subscribe", "  -ECHO          unsubscribe",
                         "  +@GROUP        subscribe a group", "  -@GROUP        unsubscribe a group"]
             elif cmd == "%LIST":
                 avail = sorted(t for t in self.cfg.areas if self._areafix_allowed(link, t) or t in areas)
                 out += ["Available echoes (* = subscribed):"] + [
                     ("%s %-24s %s" % ("*" if t in areas else " ", t,
                                       "@" + self._echo_group(t) if self._echo_group(t) else "")).rstrip() for t in avail]
-            elif cmd == "%QUERY":
+            elif cmd in ("%QUERY", "%LINKED"):                 # %LINKED heißt bei Mystic und Co. dasselbe
                 out += ["Subscribed echoes:"] + ["  " + t for t in sorted(areas)]
+            elif cmd == "%UNLINKED":
+                out += ["Echoes you can still subscribe:"] + [
+                    "  " + t for t in sorted(t for t in self.cfg.areas if t not in areas and self._areafix_allowed(link, t))]
             elif cmd in ("%ALL", "%+ALL"):
                 hit = sorted(t for t in self.cfg.areas if t not in areas and self._areafix_allowed(link, t))
                 areas += hit
@@ -1273,9 +1610,20 @@ class FtnManager:
         if owner is not self:
             return await owner.poll(link)
         if self.endpoint(link) is None:
+            control.remember_poll(self.server.base_dir, link.address, "failed: no host configured")
+            binkp.say(self, "---")
+            binkp.say(self, "Scanning %s" % link.address)
+            binkp.say(self, "No host configured for %s: enter a host or enable the nodelist" % link.address)
             return "no host configured"
         async with self._lock:
+            control.remember_poll(self.server.base_dir, link.address, "läuft …", running=True)
             self._scan_own()
+            queued = self.outbound_files(link)
+            binkp.say(self, "---")
+            binkp.say(self, "Scanning %s" % link.address)
+            binkp.say(self, "Queued %d files (%s bytes) to %s" % (
+                len(queued), format(sum(p.stat().st_size for p in queued if p.exists()), ","), link.address))
+            binkp.say(self, "Polling BINKP node %s (%s)" % (link.address, link.name))
             try:
                 self.tic.hatch()
                 result = await binkp.call(self, link)
@@ -1284,7 +1632,19 @@ class FtnManager:
                 log.warning("FTN: Anruf bei %s fehlgeschlagen: %s", link.name, exc)
                 text = "failed: %s" % exc
             self.last[link.key] = "%s %s" % (time.strftime("%Y-%m-%d %H:%M"), text)
-        await self.toss()
+            control.remember_poll(self.server.base_dir, link.address, text)
+        res = await self.toss()
+        if res.get("packets"):
+            binkp.say(self, "Tossed %d packet(s): %d echo, %d netmail, %d dupes, %d bad" % (
+                res["packets"], res.get("echo", 0), res.get("netmail", 0), res.get("dupes", 0), res.get("bad", 0)))
+        if res.get("dropped"):
+            top = ", ".join("%s (%d)" % kv for kv in sorted(self._dropped_tags.items(), key=lambda kv: -kv[1])[:8])
+            binkp.say(self, "Dropped %d message(s) for echoes without a local board (large bundles): %s" % (res["dropped"], top or "?"))
+        if res.get("held"):
+            top = ", ".join("%s (%d)" % kv for kv in sorted(self._held_tags.items(), key=lambda kv: -kv[1])[:8])
+            binkp.say(self, "Held %d message(s) for echoes without a local board: %s" % (res["held"], top or "?"))
+        if res.get("other"):
+            binkp.say(self, "Filed %d file(s) that are not mail (TIC, nodelist, other) under %s" % (res["other"], self.other.name))
         return text
 
     def status(self) -> List[Dict[str, Any]]:

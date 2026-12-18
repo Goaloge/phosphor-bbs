@@ -844,7 +844,7 @@ def make_handler(state: GuiState):
             return {"name": name, "file": fn, "exists": exists, "text": p.read_text(encoding="utf-8") if exists else default}
 
         def api_log(self, name: str) -> Dict[str, Any]:
-            files = {"bbs": "bbs.log", "audit": "audit.log", "run": "run.out"}
+            files = {"bbs": "bbs.log", "audit": "audit.log", "run": "run.out", "fidopoll": "fidopoll.log"}
             if name not in files:
                 raise ValueError("Unbekanntes Protokoll")
             return {"name": name, "text": tail(state.base / "data" / "logs" / files[name])}

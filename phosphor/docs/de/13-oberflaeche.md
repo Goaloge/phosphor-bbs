@@ -29,7 +29,7 @@ Beim ersten Start fragt die Oberfläche nach BBS-Name, Sysop und Passwort und ri
 - **Umfragen:** Voting Booth verwalten. Neue Umfrage mit Frage, 2 bis 10 Antworten (eine pro Zeile) und Mindeststufe; ein Klick auf eine Umfrage zeigt die Ergebnisse als Balken (nur Summen, nie wer wie gestimmt hat) und bietet „Umfrage beenden/wieder öffnen“ und Löschen samt Stimmen. Höchstens 50 offene Umfragen.
 - **BBS-Liste:** Reiter „Wartend“ und „Freigegeben“ mit Zähler. Vorschläge von Benutzern prüfen, bei Bedarf ändern und mit „Freigeben“ übernehmen (geänderte Felder werden dabei mitgespeichert), eigene Einträge anlegen, ändern und löschen. Adressen werden wie in der BBS geprüft (Hostname oder IP, Port 1–65535, keine doppelten Adressen), höchstens 2000 Einträge.
 - **Einstellungen:** alle Felder aus `bbs.json` in Gruppen, mit Hilfetext und Prüfung (Zahlenbereiche, Uhrzeiten, doppelte Ports, Sprachen). Fehler erscheinen direkt am Feld, gespeichert wird erst, wenn alles stimmt. „Speichern & neu starten“ übernimmt die Änderungen sofort.
-- **FidoNet und Doors:** Eingabefelder statt Text (FidoNet → Server, Echomail, Dateien & FREQ; System → Doors). Vor dem Speichern wird mit dem echten Lader der BBS geprüft; die alte Datei bleibt als `.bak` erhalten.
+- **FidoNet und Doors:** (ab 0.43.0 mit Knopf „Jetzt abrufen“ je Uplink und Anzeige des letzten Anrufs) Eingabefelder statt Text (FidoNet → Server, Echomail, Dateien & FREQ; System → Doors). Vor dem Speichern wird mit dem echten Lader der BBS geprüft; die alte Datei bleibt als `.bak` erhalten.
 - **Protokoll:** `bbs.log`, `audit.log` und die Start-Ausgabe, aktualisiert sich selbst.
 - **Werkzeuge:** Sicherung jetzt, TLS-Zertifikat erzeugen, Passwort zurücksetzen (nur bei gestoppter BBS).
 

@@ -230,7 +230,7 @@ class TicReceiveTests(TicBase):
         self.assertEqual((res["bad"], len(list(self.mgr.inbound.iterdir()))), (0, 1))
         old = time.time() - 3 * 3600
         os.utime(self.mgr.inbound / "stray.bin", (old, old))
-        self.assertEqual((await self.mgr.toss())["bad"], 1)
+        self.assertEqual((await self.mgr.toss())["other"], 1)
 
     async def test_replaces_removes_older_versions_in_that_area_only(self):
         area = self.db.file_area_by_tag("utils")
@@ -267,7 +267,7 @@ class TicDisabledTests(TicBase):
     async def test_tic_files_are_not_processed(self):
         self.drop()
         res = await self.mgr.toss()
-        self.assertEqual((res["tic"], res["bad"]), (0, 2))
+        self.assertEqual((res["tic"], res["other"]), (0, 2))
         self.assertEqual(self.files_in() if self.db.file_area_by_tag("utils") else [], [])
 
 

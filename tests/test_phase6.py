@@ -252,7 +252,7 @@ class FtnTossTests(FtnBase):
             self.echo_msg("|15 pipes stay text", msgid="2:240/1 aaaa0011", subject="|CL"),
         ]))
         res = await self.mgr.toss()
-        self.assertEqual((res["packets"], res["echo"], res["dupes"], res["bad"]), (1, 3, 2, 1))
+        self.assertEqual((res["packets"], res["echo"], res["dupes"], res["held"], res["bad"]), (1, 3, 2, 1, 0))   # unbekanntes Echo wird zurückgehalten
         area = self.db.area_by_tag("testecho")
         msgs = [self.db.get_message(i) for i in self.db.message_ids(area["id"])]
         self.assertEqual([m["subject"] for m in msgs], ["Greetings", "nomsgid", "|CL"])
@@ -277,9 +277,9 @@ class FtnTossTests(FtnBase):
         (inbound / "truncated.pkt").write_bytes(self.packet([self.echo_msg("x")])[:-30])
         (inbound / "partial.pkt.part").write_bytes(b"in progress")                       # wird übersprungen
         res = await self.mgr.toss()
-        self.assertEqual(res["bad"], 5)
+        self.assertEqual((res["bad"], res["other"]), (4, 1))                              # „garbage“ ist gar kein Nachrichtenpaket
         self.assertEqual(res["echo"], 0)
-        self.assertEqual(len(list(self.mgr.bad.iterdir())), 5)
+        self.assertEqual((len(list(self.mgr.bad.iterdir())), len(list(self.mgr.other.iterdir()))), (4, 1))
         self.assertEqual([p.name for p in inbound.iterdir()], ["partial.pkt.part"])
 
     async def test_toss_zip_bundle(self):

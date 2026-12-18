@@ -276,14 +276,14 @@ class InboundTests(NodelistBase):
         (self.mgr.inbound / "nodelist.txt").write_bytes(make_list())
         (self.mgr.inbound / "nodelist.0031").write_bytes(make_list())
         res = await self.mgr.toss()
-        self.assertEqual((res["nodelist"], res["bad"]), (0, 2))
+        self.assertEqual((res["nodelist"], res["other"]), (0, 2))
 
 
 class InboundOffTests(NodelistBase):
     async def test_disabled_by_default(self):
         (self.mgr.inbound / "NODELIST.017").write_bytes(make_list(day=17))
         res = await self.mgr.toss()
-        self.assertEqual((res["nodelist"], res["bad"]), (0, 1))                       # wie jede unbekannte Datei
+        self.assertEqual((res["nodelist"], res["other"]), (0, 1))                     # wie jede Datei, die keine Post ist
         self.assertEqual(self.mgr.nodelist.path, "nodelist.003")
 
 

@@ -22,14 +22,18 @@
 3. Zuerst **ein Test-Echo** bestellen und jedem Echo einen lokalen Bereich zuordnen.
 
 ## Erster Anruf
-Sysop-Menü `W`: anrufen, dann prüfen, ob ein Fehler gemeldet wird. `bbs.log` zeigt die Einzelheiten. Danach eine Testnachricht im Test-Echo schreiben.
+In der Oberfläche: **FidoNet → Server**, beim Uplink **„Jetzt abrufen“** (gleich bei „Liste anfordern“ unter **Echomail**). Der Anruf kommt aus der laufenden BBS, deshalb muss sie laufen, und die Gegenstelle muss gespeichert und die BBS danach neu gestartet sein. Neben dem Knopf steht, wann zuletzt angerufen wurde und was dabei herauskam (zum Beispiel `ok: sent 0, received 3` oder der Fehlergrund); das gilt auch für die automatischen Anrufe im Takt von „Abrufen alle … Minuten“.
+
+Oder im Sysop-Menü `W` mit `P`: anrufen, dann prüfen, ob ein Fehler gemeldet wird. `bbs.log` zeigt die Einzelheiten. Danach eine Testnachricht im Test-Echo schreiben.
 
 ## Wenn nichts kommt
 | Zeichen | Ursache |
 |---|---|
 | keine Verbindung | Rechnername, Port, Firewall |
 | Passwort abgelehnt | Sitzungspasswort |
-| Pakete in `data/ftn/bad` | Paketpasswort oder unbekanntes Echo |
+| Pakete in `data/ftn/bad` | Paketpasswort falsch, unbekannter Absender oder kaputtes Paket |
+| Meldung „Zurückgehaltene Post“ auf der Seite Echomail | Der Hub schickt Echos, für die du noch kein Brett hast. Die Post wartet in `data/ftn/held` (siehe unten) |
+| Dateien in `data/ftn/other` | `.tic`-Dateien und Knotenlisten, die der Hub mitschickt, während TIC bei dir aus ist |
 
 ## Was sonst noch geht
 - **Verschlüsselte Verbindung** (BinkP über TLS): Seite „Mehrere Netze“.
@@ -39,3 +43,16 @@ Sysop-Menü `W`: anrufen, dann prüfen, ob ein Fehler gemeldet wird. `bbs.log` z
 
 ## Wichtig
 Die FidoNet-Funktionen sind nur zwischen Phosphor-Instanzen getestet, nicht gegen binkd, Mystic oder Synchronet. Sag das deinem Uplink und beginne vorsichtig.
+
+### Bretter automatisch anlegen
+
+Wer wie bei Mystic alle Echos eines Hubs lesen will, schaltet unter **FidoNet → Netz → Weitere Einstellungen** „Bretter für neue Echos automatisch anlegen“ ein. Danach legt die BBS für jedes neue Echo, das von einem deiner Uplinks kommt, selbst ein Brett an und trägt es beim Uplink ein.
+
+| Einstellung | Bedeutung |
+|---|---|
+| Nur diese Echos automatisch anlegen | Muster mit `*` und `?`, getrennt durch Leerzeichen, zum Beispiel `*.GER FSX_*`. Leer = alle |
+| Höchstens neue Bretter je Tag | Schutz vor einer Flut, Standard 500 |
+
+Die Bretter heißen wie das Echo (Kürzel kleingeschrieben, höchstens 20 Zeichen). Nachrichten, die vor dem Einschalten verworfen wurden, kommen nicht zurück; dafür kannst du beim Uplink per AreaFix `%RESCAN` anfragen. Willst du ein Echo doch nicht, löschst du das Brett auf der Echomail-Seite und bestellst es beim Uplink ab.
+
+Für den Start: Mit **„Rückblick 2 Tage“** (oder 7) beim Uplink fordert die BBS per AreaFix `%RESCAN D=n` die letzten Tage aller abonnierten Echos noch einmal an. Die Antwort kommt beim nächsten Abruf, und dank des Schalters entstehen dabei sofort alle Bretter samt Nachrichten.

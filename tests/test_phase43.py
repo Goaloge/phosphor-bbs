@@ -61,6 +61,25 @@ class AreafixTests(unittest.TestCase):
             db.close()
             self.assertEqual((row["to_name"], row["to_addr"], row["subject"], row["body"]),
                              ("AreaFix", FSX_UP, "af", "+FSX_GEN\n-OLD\n%LIST"))
+            data.write("areafix", {"address": FSX_UP, "query": "unlinked", "robot": "FileFix"})
+            db = Database(base / "data" / "bbs.db")
+            row = db.pending_netmail()[-1]
+            db.close()
+            self.assertEqual((row["to_name"], row["body"]), ("FileFix", "%UNLINKED"))
+            with self.assertRaises(ValueError):
+                data.write("areafix", {"address": FSX_UP, "query": "list", "robot": "Hacker"})
+            data.write("areafix", {"address": FSX_UP, "rescan_days": 2})
+            db = Database(base / "data" / "bbs.db")
+            row = db.pending_netmail()[-1]
+            db.close()
+            self.assertEqual((row["to_name"], row["body"]), ("AreaFix", "%RESCAN D=2"))
+            for bad in (0, 400, -1):
+                if bad == 0:
+                    continue
+                with self.assertRaises(ValueError):
+                    data.write("areafix", {"address": FSX_UP, "rescan_days": bad})
+            with self.assertRaises(ValueError):
+                data.write("areafix", {"address": FSX_UP, "rescan_days": 3, "robot": "FileFix"})
             link["active"] = False
             path.write_text(json.dumps(cfg))
             loaded = FtnConfig.load(path)

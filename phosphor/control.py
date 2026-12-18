@@ -2,6 +2,8 @@
 
 - `data/online.json`: die BBS schreibt alle paar Sekunden, wer gerade verbunden ist. Ist die Datei älter als `ONLINE_MAX_AGE` Sekunden
   oder gibt es den Prozess nicht mehr, gilt die BBS als nicht erreichbar.
+- `data/control/poll-<hex>.json`: die Oberfläche bittet die BBS, einen FidoNet-Uplink jetzt anzurufen; `data/ftn/last_poll.json` hält
+  fest, was dabei herauskam (auch bei den automatischen Anrufen).
 - `data/control/kick-<hex>.json`: die Oberfläche legt eine Anfrage ab, einen Anrufer zu trennen. Die BBS prüft sie (Node und Handle
   müssen noch zusammenpassen, damit nicht der falsche Anrufer getroffen wird, wenn ein Node inzwischen neu belegt ist) und löscht sie.
 """
@@ -21,6 +23,9 @@ REPUBLISH_SECONDS = 5.0          # auch ohne Änderung mindestens so oft neu sch
 KICK_MAX_AGE = 60.0              # ältere Trennen-Anfragen werden verworfen
 KICK_FILE = re.compile(r"^kick-[0-9a-f]{16}\.json$")
 MAX_REQUESTS = 50
+POLL_FILE = re.compile(r"^poll-[0-9a-f]{16}\.json$")
+POLL_MAX_AGE = 60.0              # ältere Abruf-Anfragen werden verworfen
+POLL_RUNNING_MAX = 600.0         # ein Anruf, der so lange „läuft“, gilt als hängen geblieben
 
 
 def online_path(base: Path) -> Path:
@@ -29,6 +34,25 @@ def online_path(base: Path) -> Path:
 
 def control_dir(base: Path) -> Path:
     return Path(base) / "data" / "control"
+
+
+def read_held(base) -> dict:
+    """Zurückgehaltene Echo-Post aller Netze: {"total": Nachrichten, "tags": {ECHO: Anzahl}} (aus data/ftn/**/held/index.json)."""
+    tags: dict = {}
+    dropped: dict = {}
+    root = Path(base) / "data" / "ftn"
+    for p in [root / "held"] + sorted(root.glob("nets/*/held")):
+        for name, into in (("index.json", tags), ("dropped.json", dropped)):
+            try:
+                for k, v in json.loads((p / name).read_text()).items():
+                    into[str(k)] = into.get(str(k), 0) + int(v)
+            except (OSError, ValueError, AttributeError, TypeError):
+                continue
+    return {"total": sum(tags.values()), "tags": tags, "dropped_total": sum(dropped.values()), "dropped": dropped}
+
+
+def last_poll_path(base: Path) -> Path:
+    return Path(base) / "data" / "ftn" / "last_poll.json"
 
 
 def _write(path: Path, text: str) -> None:
@@ -75,8 +99,116 @@ class Publisher:
             pass
 
 
+def remember_poll(base: Path, address: Any, text: str, running: bool = False, now: Optional[float] = None) -> None:
+    """Ergebnis des letzten Anrufs bei einem Uplink festhalten. Darf nie einen Anruf stören."""
+    try:
+        path = last_poll_path(base)
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+            if not isinstance(data, dict):
+                data = {}
+        except (OSError, ValueError):
+            data = {}
+        data[str(address)] = {"time": time.time() if now is None else now, "text": str(text)[:300], "running": bool(running)}
+        _write(path, json.dumps(data, ensure_ascii=False))
+    except OSError:
+        pass
+
+
+def read_polls(base: Path, now: Optional[float] = None) -> Dict[str, Dict[str, Any]]:
+    """Letzte Anrufe je Adresse. Ein „läuft“, das zu alt ist, gilt als beendet."""
+    now = time.time() if now is None else now
+    try:
+        data = json.loads(last_poll_path(base).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    out = {}
+    for addr, row in (data.items() if isinstance(data, dict) else []):
+        if not isinstance(row, dict):
+            continue
+        running = bool(row.get("running")) and 0 <= now - float(row.get("time") or 0) <= POLL_RUNNING_MAX
+        out[str(addr)] = {"time": row.get("time"), "text": str(row.get("text", "")), "running": running}
+    return out
+
+
+def request_poll(base: Path, address: Any) -> str:
+    """Eine Abruf-Anfrage ablegen. Wirft ValueError, wenn die BBS nicht läuft."""
+    from .ftn import Addr
+    try:
+        addr = str(Addr.parse(str(address)))
+    except ValueError:
+        raise ValueError("Ungültige Adresse.")
+    if not read_online(base)["running"]:
+        raise ValueError("Die BBS läuft nicht. Starte sie zuerst, der Anruf kommt aus der laufenden BBS.")
+    if read_polls(base).get(addr, {}).get("running"):
+        raise ValueError("Bei dieser Gegenstelle läuft gerade ein Anruf.")
+    path = control_dir(base) / ("poll-%s.json" % secrets.token_hex(8))
+    _write(path, json.dumps({"address": addr, "time": time.time()}))
+    remember_poll(base, addr, "angefordert", running=True)
+    return "Anruf angefordert. Die BBS startet ihn innerhalb von zwei Sekunden."
+
+
+def _stale_reason(server, link) -> str:
+    """Steht in ftn.json inzwischen etwas anderes als das, womit die laufende BBS arbeitet? Dann den Neustart nahelegen,
+    statt mit der alten Einstellung anzurufen und eine verwirrende Meldung zu liefern."""
+    from .ftn import FtnConfig
+    try:
+        saved = FtnConfig.load(server.base_dir / "config" / "ftn.json")
+    except (OSError, ValueError):
+        return ""
+    now = next((l for c in [saved] + saved.networks for l in c.links if l.address == link.address), None)
+    if now is None:
+        return "diese Gegenstelle steht nicht mehr in ftn.json. Die BBS neu starten."
+    changed = [name for name, a, b in (("Rechner", now.host, link.host), ("Port", now.port, link.port), ("TLS", now.tls, link.tls),
+                                       ("Passwort", now.password, link.password)) if a != b]
+    if changed:
+        return "gespeichert, aber die laufende BBS arbeitet noch mit der alten Einstellung (%s). Die BBS neu starten." % ", ".join(changed)
+    return ""
+
+
+async def process_polls(server, now: Optional[float] = None) -> int:
+    """Abruf-Anfragen der Oberfläche abarbeiten. Der Anruf selbst läuft im Hintergrund weiter."""
+    folder = control_dir(server.base_dir)
+    now = time.time() if now is None else now
+    try:
+        names = sorted(p for p in os.listdir(str(folder)) if POLL_FILE.match(p))[:MAX_REQUESTS]
+    except OSError:
+        return 0
+    started = 0
+    for name in names:
+        path = folder / name
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+            fresh = now - float(data.get("time", 0)) <= POLL_MAX_AGE
+            address = str(data.get("address", ""))
+        except (OSError, ValueError, TypeError, AttributeError):
+            fresh, address = False, ""
+        try:
+            path.unlink()
+        except OSError:
+            pass
+        if not (fresh and address):
+            continue
+        mgr = getattr(server, "ftn", None)
+        link = next((l for l in mgr.all_links() if str(l.address) == address), None) if mgr else None
+        if link is None:
+            remember_poll(server.base_dir, address, "failed: diese Gegenstelle kennt die laufende BBS noch nicht (gespeichert, aber nicht neu gestartet?)")
+            continue
+        stale = _stale_reason(server, link)
+        if stale:
+            remember_poll(server.base_dir, address, "failed: " + stale)
+            continue
+        server.audit("control: poll %s on request of the control panel" % address)
+        task = asyncio.ensure_future(mgr.poll(link))
+        mgr._crash_tasks.add(task)
+        task.add_done_callback(mgr._crash_tasks.discard)
+        started += 1
+    return started
+
+
 async def process(server, now: Optional[float] = None) -> int:
-    """Trennen-Anfragen der Oberfläche abarbeiten. Gibt die Zahl der getrennten Anrufer zurück."""
+    """Anfragen der Oberfläche abarbeiten: Anrufe starten, Anrufer trennen. Gibt die Zahl der getrennten Anrufer zurück."""
+    await process_polls(server, now)
     folder = control_dir(server.base_dir)
     now = time.time() if now is None else now
     try:
