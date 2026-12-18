@@ -1,5 +1,8 @@
 # Changes by version
 
+## 0.37.0 (2026-12-18)
+- New: the control panel overview shows whether **Zmodem (lrzsz), unpackers (7-Zip), DOSBox-X, asyncssh, openssl and pywebview** are present. Missing ones come with the **install command for your system** (Linux/Raspberry Pi, macOS, Windows) and a copy button; red if your settings need it
+
 ## 0.36.2 (2026-12-18)
 - Fixed: the word "null" appeared at the top of the control panel overview when there is no new version (the empty notice was inserted as text). Empty building blocks are now skipped everywhere
 - Fixed: the app window of the control panel (for example on the Raspberry Pi) stayed empty when browser storage is not allowed there: menu and content did not appear. Without storage the manual language now defaults to German instead of aborting the script

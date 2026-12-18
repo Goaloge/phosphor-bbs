@@ -146,6 +146,9 @@ class Data:
             data = {"counts": {}, "recent": []}
         data["attention"] = gui_overview.attention(self.base, cfg, data["counts"])
         data["online"] = gui_overview.online(self.base)
+        from . import syscheck
+        data["programs"] = syscheck.check(self.base, cfg)
+        data["system"] = syscheck.current_system()
         return data
 
     def online(self) -> Dict[str, Any]:

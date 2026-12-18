@@ -41,3 +41,15 @@ The panel listens only on `127.0.0.1`, its address carries a random token that c
 **Locking and deleting disconnect logged-in callers automatically:** every 2 seconds the BBS compares their accounts with the database, shows a note and hangs up (no note during a file transfer). A changed level applies immediately (a demoted sysop loses the sysop menu). Other changes (groups, limits, language) are partly noticed only at the next call.
 
 Not included: restore from backup (stop the BBS, then `python3 -m phosphor restore`), approving or deleting files and moderating messages (sysop menu of the BBS) and `plugins` settings (file only).
+
+## Programs and extra packages
+
+On the overview, the card "Programs and extra packages" shows what is available on this computer: **Zmodem** (`lrzsz`), **unpackers** (7-Zip for 7z, ARJ, LHA, RAR, CAB), **DOSBox-X** for DOS doors, **asyncssh** for SSH, **openssl** for TLS certificates and **pywebview** for the app window (not on the Mac). Each row is green (✓ installed), grey (– not installed, optional) or red (✗ missing although your settings need it, for example an SSH port without `asyncssh` or a DOS door without DOSBox-X).
+
+If something is missing, the **install command for your system** appears below it with a "Copy" button; "On other systems" lists the commands for Linux, macOS and Windows. Paste it into a terminal. The BBS never installs anything itself. Example for the Raspberry Pi:
+
+```bash
+sudo apt install lrzsz 7zip dosbox-x python3-asyncssh
+```
+
+Then restart the BBS (`sudo systemctl restart phosphor-bbs`). On older systems the 7-Zip package is called `p7zip-full`.

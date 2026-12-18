@@ -1,5 +1,8 @@
 # Änderungen nach Version
 
+## 0.37.0 (2026-12-18)
+- Neu: Die Übersicht der Steuer-Oberfläche zeigt, ob **Zmodem (lrzsz), Entpacker (7-Zip), DOSBox-X, asyncssh, openssl und pywebview** vorhanden sind. Fehlendes wird mit dem **Installationsbefehl für dein System** (Linux/Raspberry Pi, macOS, Windows) und einem Kopieren-Knopf angezeigt; rot, wenn die Einstellungen es brauchen
+
 ## 0.36.2 (2026-12-18)
 - Behoben: Auf der Übersicht der Steuer-Oberfläche stand oben das Wort „null“, wenn es keine neue Version gibt (der leere Hinweis wurde als Text eingesetzt). Leere Bausteine werden jetzt überall übersprungen
 - Behoben: Das App-Fenster der Steuer-Oberfläche (zum Beispiel auf dem Raspberry Pi) blieb leer, wenn der Browser-Speicher dort nicht erlaubt ist: Menü und Inhalte erschienen nicht. Die Handbuch-Sprache wird jetzt ohne Speicher auf Deutsch vorbelegt, statt das Skript abzubrechen

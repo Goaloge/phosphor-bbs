@@ -431,8 +431,27 @@ function viewStart() {
       : S.status.running ? "Die BBS meldet noch keine Anrufer (gerade gestartet, oder eine ältere Version ohne diese Anzeige)." : "Die BBS ist gestoppt."; 
     attBox.replaceChildren(...(o.attention.length ? o.attention.map(a => el("div", {class:"att " + a.level}, el("span", {}, a.text),
       a.tab ? el("button", {class:"b sec sm", type:"button", onclick: () => go(a.tab)}, "Öffnen") : null)) : [el("p", {class:"sub"}, "Alles in Ordnung.")]));
+    progBox.replaceChildren(...progRows(o.programs || [], o.system));
     recBody.replaceChildren(...o.recent.map(r => el("tr", {}, el("td", {}, r.handle), el("td", {}, r.location || "–"), el("td", {}, fmtTime(r.at)))));
     if (!o.recent.length) recBody.append(el("tr", {}, el("td", {colspan:3, style:"color:var(--dim)"}, "Noch keine Anrufe.")));
+  }
+  const SYSNAME = {linux:"Linux / Raspberry Pi", mac:"macOS", windows:"Windows"};
+  function progRows(list, system) {
+    const mark = {ok:["✓", "var(--acc)", "installiert"], missing:["✗", "var(--bad)", "fehlt"], optional:["–", "var(--dim)", "nicht installiert (optional)"]};
+    return list.map(p => {
+      const [sym, color, word] = mark[p.state] || mark.optional;
+      const cmd = p.install ? el("div", {class:"row", style:"gap:8px;margin-top:6px;align-items:center"},
+        el("code", {style:"flex:1;white-space:pre-wrap;word-break:break-all"}, p.install),
+        /^(sudo|brew|winget|py|python3)\s/.test(p.install) ? el("button", {type:"button", class:"b sec sm", onclick: async () => {
+          try { await navigator.clipboard.writeText(p.install); toast("Befehl kopiert."); } catch (e) { toast("Kopieren nicht möglich. Markiere den Befehl von Hand.", true); }
+        }}, "Kopieren") : null) : null;
+      const others = Object.keys(SYSNAME).filter(s => s !== system && p.how[s]).map(s => el("div", {style:"font-size:13px;color:var(--dim)"}, SYSNAME[s] + ": ", el("code", {}, p.how[s])));
+      return el("div", {class:"att " + (p.state === "missing" ? "bad" : "info"), style:"display:block"},
+        el("div", {}, el("b", {style:"color:" + color + ";margin-right:8px"}, sym), el("b", {}, p.name), el("span", {style:"color:" + color + ";margin-left:8px"}, word),
+          p.detail ? el("span", {style:"color:var(--dim);margin-left:8px;font-size:13px"}, "· " + p.detail) : null),
+        el("div", {style:"font-size:13.5px;margin-top:2px"}, p.what),
+        p.state === "ok" ? null : [cmd, others.length ? el("details", {style:"margin-top:4px"}, el("summary", {style:"cursor:pointer;font-size:13px"}, "Auf anderen Systemen"), ...others) : null]);
+    });
   }
   async function load() { try { fill(await api("/api/q/overview")); } catch (e) { /* die Oberfläche hat gerade keine Verbindung: beim nächsten Takt wieder */ } }
   load(); logTimer = setInterval(load, 3000);
@@ -444,6 +463,9 @@ function viewStart() {
   const online = el("div", {class:"card"}, el("h2", {}, "Wer ist online"), onNote,
     el("div", {style:"overflow-x:auto"}, el("table", {style:"white-space:nowrap"}, el("thead", {}, el("tr", {}, ["Node","Name","Zugang","Adresse","Seit","Bereich",""].map(h => el("th", {}, h)))), onBody)));
   const attention = el("div", {class:"card"}, el("h2", {style:"margin-bottom:10px"}, "Aufmerksamkeit"), attBox);
+  const progBox = el("div", {}, el("p", {class:"sub"}, "Lade …"));
+  const programs = el("div", {class:"card"}, el("h2", {style:"margin-bottom:6px"}, "Programme und Zusatzpakete"),
+    el("p", {class:"sub", style:"margin-top:0"}, "Alles hier ist optional. „Fehlt“ heißt: Deine Einstellungen brauchen es. Die BBS installiert nichts selbst; kopiere den Befehl in ein Terminal."), progBox);
   const recent = el("div", {class:"card"}, el("h2", {}, "Letzte Anrufer"),
     el("table", {}, el("thead", {}, el("tr", {}, ["Name","Ort","Zeit"].map(h => el("th", {}, h)))), recBody));
   const ports = el("div", {class:"card"}, el("h2", {}, "Erreichbar unter"),
@@ -460,7 +482,7 @@ function viewStart() {
     el("b", {}, "Neue Version " + up.latest + " ist erschienen"), " (installiert: " + S.version + "). ",
     el("a", {href: up.url, target:"_blank", rel:"noopener noreferrer"}, "Änderungen und Pakete ansehen"),
     ". So aktualisierst du: Handbuch → „Update“.");
-  return [news, status, outside, tiles, online, el("div", {class:"cols"}, attention, recent), el("div", {class:"cols"}, ports, local), inst];
+  return [news, status, outside, tiles, online, el("div", {class:"cols"}, attention, recent), programs, el("div", {class:"cols"}, ports, local), inst];
 }
 
 // --- Einstellungen --------------------------------------------------------------------------------------------
