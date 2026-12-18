@@ -18,8 +18,8 @@ It does these steps in order:
 
 1. **Create the BBS:** choose a folder (suggestion `~/bbs`), sysop account and password. An existing BBS is left
    alone. The bundled games are added.
-2. **Extras:** `pywebview` (own window on Windows and Linux) and `asyncssh` (SSH for callers), each on request. If
-   `pip` fails it shows the matching `apt` command.
+2. **Extras:** `pywebview` (own window on Windows and Linux) and `asyncssh` (SSH for callers), each on request. Where
+   `pip` is locked (Debian, Raspberry Pi OS, Ubuntu) it uses `apt`; on a Pi without a display it does not offer `pywebview`.
 3. **“Phosphor BBS” shortcut:** desktop and Start menu (Windows), desktop file `Phosphor BBS.command` (macOS), entry in
    the application menu and on the desktop (Linux, Raspberry Pi OS).
 4. **Start at boot (Linux only):** on request as the systemd service `phosphor-bbs`. `sudo` asks for the password

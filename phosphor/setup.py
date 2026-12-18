@@ -100,7 +100,7 @@ def service_unit(base: Path, user: str) -> str:
             "RestartSec=5\n\n[Install]\nWantedBy=multi-user.target\n" % (user, ROOT, sys.executable, base))
 
 
-def install_service(base: Path) -> bool:
+def install_service(base: Path, restart: bool = False) -> bool:
     """Start beim Hochfahren (systemd). `sudo` fragt selbst nach dem Passwort."""
     if not shutil.which("systemctl") or not shutil.which("sudo"):
         print("   systemd oder sudo fehlt, übersprungen.")
@@ -109,7 +109,8 @@ def install_service(base: Path) -> bool:
     path = "/etc/systemd/system/%s.service" % SERVICE
     print("   Es wird %s angelegt. sudo fragt nach deinem Passwort." % path)
     for command, data in ((["sudo", "tee", path], unit), (["sudo", "systemctl", "daemon-reload"], None),
-                          (["sudo", "systemctl", "enable", "--now", SERVICE], None)):
+                          (["sudo", "systemctl", "enable", "--now", SERVICE], None)) + \
+            ((["sudo", "systemctl", "restart", SERVICE], None),) * restart:
         done = subprocess.run(command, input=data, text=True, stdout=subprocess.DEVNULL if data else None)
         if done.returncode != 0:
             print("   Das hat nicht geklappt (%s)." % " ".join(command))
@@ -118,24 +119,47 @@ def install_service(base: Path) -> bool:
     return True
 
 
-def extras() -> None:
-    wanted = [("webview", "pywebview", "eigenes Fenster für die Steuer-Oberfläche (Windows, Linux)"),
-              ("asyncssh", "asyncssh>=2.14", "SSH-Zugang für Anrufer")]
-    if sys.platform == "darwin":
-        wanted = wanted[1:]                                # die Mac-App bringt ihr Fenster selbst mit
-    for module, package, text in wanted:
+def has_display() -> bool:
+    """Gibt es eine Oberfläche mit Fenstern? Auf einem Raspberry Pi ohne Bildschirm nicht."""
+    return sys.platform != "linux" or bool(os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY"))
+
+
+def externally_managed() -> bool:
+    """Debian, Raspberry Pi OS und Ubuntu sperren `pip install` für das System (PEP 668)."""
+    import sysconfig
+    return (Path(sysconfig.get_path("stdlib")) / "EXTERNALLY-MANAGED").exists()
+
+
+def install_package(module: str, package: str, apt_name: str) -> bool:
+    """Ein Paket installieren: über apt, wo pip gesperrt ist, sonst über pip --user."""
+    if sys.platform.startswith("linux") and externally_managed() and shutil.which("apt-get") and shutil.which("sudo"):
+        print("   Dieses System sperrt pip; Phosphor nimmt apt (sudo fragt nach deinem Passwort).")
+        done = subprocess.run(["sudo", "apt-get", "install", "-y", apt_name])
+    else:
+        done = subprocess.run([sys.executable, "-m", "pip", "install", "--user", package])
+    if done.returncode != 0:
+        print("   Das hat nicht geklappt, Meldung siehe oben.")
+        return False
+    return True
+
+
+def extras() -> bool:
+    """Zusatzpakete nach Rückfrage; gibt True zurück, wenn etwas installiert wurde (laufende BBS neu starten)."""
+    wanted = [("webview", "pywebview", "python3-webview", "eigenes Fenster für die Steuer-Oberfläche"),
+              ("asyncssh", "asyncssh>=2.14", "python3-asyncssh", "SSH-Zugang für Anrufer")]
+    if sys.platform == "darwin" or not has_display():
+        wanted = wanted[1:]                  # Mac-App bringt ihr Fenster mit; ohne Bildschirm braucht es keins
+    changed = False
+    for module, package, apt_name, text in wanted:
         try:
             __import__(module)
             print("   %s ist schon da." % package.split(">")[0])
             continue
         except Exception:
             pass
-        if not ask("   %s installieren (%s)?" % (package.split(">")[0], text)):
-            continue
-        done = subprocess.run([sys.executable, "-m", "pip", "install", "--user", package])
-        if done.returncode != 0:
-            print("   Das hat nicht geklappt. Auf Debian/Raspberry Pi OS geht es so:  sudo apt install %s"
-                  % ("python3-webview" if module == "webview" else "python3-asyncssh"))
+        if ask("   %s installieren (%s)?" % (package.split(">")[0], text)):
+            changed = install_package(module, package, apt_name) or changed
+    return changed
 
 
 def run(args) -> int:
@@ -158,7 +182,7 @@ def run(args) -> int:
         if code:
             return code
     print("\n2) Zusatzpakete")
-    extras()
+    installed = extras()
     print("\n3) Verknüpfung „Phosphor BBS“")
     made = create_shortcuts(base) if ask("   Auf dem Desktop bzw. im Startmenü anlegen?", True) else []
     for path in made:
@@ -166,7 +190,9 @@ def run(args) -> int:
     if sys.platform.startswith("linux"):
         print("\n4) Start beim Hochfahren")
         if ask("   Als Dienst einrichten (empfohlen für den Raspberry Pi)?"):
-            install_service(base)
+            install_service(base, restart=installed)
+        elif installed:
+            print("   Eine laufende BBS neu starten, damit sie die Zusatzpakete nutzt.")
     print("\nFertig. Die Steuer-Oberfläche startest du mit der Verknüpfung „Phosphor BBS“ oder mit:")
     print("   %s -m phosphor app --dir \"%s\"" % (Path(sys.executable).name, base))
     print("Die BBS selbst: %s -m phosphor run --dir \"%s\"" % (Path(sys.executable).name, base))

@@ -20,7 +20,7 @@ Der Assistent erledigt der Reihe nach:
 1. **BBS anlegen:** Ordner wählen (Vorschlag `~/bbs`), Sysop-Konto und Passwort. Ist die BBS schon da, bleibt sie
    unverändert. Die mitgelieferten Spiele werden eingetragen.
 2. **Zusatzpakete:** `pywebview` (eigenes Fenster unter Windows und Linux) und `asyncssh` (SSH für Anrufer), je nach
-   Rückfrage. Klappt `pip` nicht, zeigt er den passenden `apt`-Befehl.
+   Rückfrage. Wo `pip` gesperrt ist (Debian, Raspberry Pi OS, Ubuntu), nimmt er `apt`; auf einem Pi ohne Bildschirm bietet er `pywebview` gar nicht erst an.
 3. **Verknüpfung „Phosphor BBS“:** Desktop und Startmenü (Windows), Desktop-Datei `Phosphor BBS.command` (macOS),
    Eintrag im Anwendungsmenü und auf dem Desktop (Linux, Raspberry Pi OS).
 4. **Start beim Hochfahren (nur Linux):** auf Wunsch als systemd-Dienst `phosphor-bbs`. `sudo` fragt selbst nach dem

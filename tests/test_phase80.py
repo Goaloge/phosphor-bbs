@@ -38,6 +38,20 @@ class SetupTests(unittest.TestCase):
         for part in ("User=pi", "-m phosphor run --dir /home/pi/bbs", "WantedBy=multi-user.target", "Restart=on-failure"):
             self.assertIn(part, unit)
 
+    def test_extras_use_apt_where_pip_is_locked(self):
+        calls = []
+        fake = mock.Mock(returncode=0)
+        with mock.patch.object(sys, "platform", "linux"), mock.patch.object(setup, "externally_managed", return_value=True), \
+                mock.patch.object(setup.shutil, "which", return_value="/usr/bin/x"), \
+                mock.patch.object(setup.subprocess, "run", side_effect=lambda cmd, **k: calls.append(cmd) or fake):
+            self.assertTrue(setup.install_package("asyncssh", "asyncssh>=2.14", "python3-asyncssh"))
+        self.assertEqual(calls, [["sudo", "apt-get", "install", "-y", "python3-asyncssh"]])
+        calls.clear()
+        with mock.patch.object(sys, "platform", "darwin"), \
+                mock.patch.object(setup.subprocess, "run", side_effect=lambda cmd, **k: calls.append(cmd) or fake):
+            setup.install_package("asyncssh", "asyncssh>=2.14", "python3-asyncssh")
+        self.assertIn("--user", calls[0])
+
     def test_setup_creates_instance_and_is_repeatable(self):
         import argparse
         import os

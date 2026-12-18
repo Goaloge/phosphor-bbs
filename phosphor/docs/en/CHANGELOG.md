@@ -1,5 +1,8 @@
 # Changes by version
 
+## 0.35.1 (2026-12-18)
+- Setup assistant: where pip is locked (Debian, Raspberry Pi OS, Ubuntu) extras are installed with `apt`; without a display pywebview is not offered
+
 ## 0.35.0 (2026-12-18)
 - Setup assistant `phosphor setup` and double-click files for Windows, macOS, Linux; “Phosphor BBS” shortcut (desktop, Start menu, application menu), start at boot as a service
 - `phosphor remote`: open the control panel of a BBS on the Raspberry Pi on your own computer through an SSH tunnel

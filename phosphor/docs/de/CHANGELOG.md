@@ -1,5 +1,8 @@
 # Änderungen nach Version
 
+## 0.35.1 (2026-12-18)
+- Einrichtungsassistent: Wo pip gesperrt ist (Debian, Raspberry Pi OS, Ubuntu), werden Zusatzpakete per `apt` installiert; ohne Bildschirm wird pywebview nicht angeboten
+
 ## 0.35.0 (2026-12-18)
 - Einrichtungsassistent `phosphor setup` und Doppelklick-Dateien für Windows, macOS, Linux; Verknüpfung „Phosphor BBS“ (Desktop, Startmenü, Anwendungsmenü), Start beim Hochfahren als Dienst
 - `phosphor remote`: Steuer-Oberfläche einer BBS auf dem Raspberry Pi per SSH-Tunnel auf dem eigenen Rechner öffnen
