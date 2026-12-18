@@ -1,5 +1,8 @@
 # Changes by version
 
+## 0.35.2 (2026-12-18)
+- The control panel recognises a BBS running as a systemd service (no more false port-conflict error) and controls it with `sudo -n systemctl`; the setup assistant adds a narrowly scoped sudo rule for it on request
+
 ## 0.35.1 (2026-12-18)
 - Setup assistant: where pip is locked (Debian, Raspberry Pi OS, Ubuntu) extras are installed with `apt`; without a display pywebview is not offered
 

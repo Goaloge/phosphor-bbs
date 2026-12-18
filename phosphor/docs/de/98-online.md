@@ -49,7 +49,7 @@ Dann `"tls_port": 2325` eintragen. Mit dem Archiv-Paket heißt der Befehl `pytho
 
 ### Raspberry Pi und Linux (systemd)
 
-Lege die Datei `/etc/systemd/system/phosphor.service` an. Ersetze `pi` durch deinen Benutzernamen:
+Der Einrichtungsassistent (`phosphor setup`) erledigt das für dich und nennt den Dienst `phosphor-bbs`. Von Hand legst du die Datei `/etc/systemd/system/phosphor.service` an. Ersetze `pi` durch deinen Benutzernamen:
 
 ```
 [Unit]

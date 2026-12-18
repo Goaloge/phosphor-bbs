@@ -29,7 +29,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 from urllib.parse import parse_qs, urlparse
 
-from . import __version__, localtickets
+from . import __version__, localtickets, service
 from .config import Config
 from .db import Database
 from .gui_admin import Data
@@ -380,12 +380,38 @@ class BBSProcess:
                 self.pidfile.unlink()
             except OSError:
                 pass
+        if self.service():
+            pid = service.main_pid()
+            if pid > 0 and _pid_alive(pid):
+                return {"running": True, "pid": pid, "since": None, "service": True}
         return {"running": False, "pid": None, "since": None}
+
+    def service(self) -> bool:
+        """Läuft die BBS dieser Instanz als systemd-Dienst? Dann steuert die Oberfläche den Dienst statt eines eigenen Prozesses."""
+        return service.manages(self.base)
+
+    def _service_do(self, action: str) -> None:
+        ok, message = service.control(action)
+        if not ok:
+            raise RuntimeError(message)
+
+    def restart(self, cfg: Config) -> Dict[str, Any]:
+        if self.service() and self.proc is None:
+            with self.lock:
+                self._service_do("restart")
+            time.sleep(1.5)
+            return self.status()
+        self.stop()
+        return self.start(cfg)
 
     def start(self, cfg: Config) -> Dict[str, Any]:
         with self.lock:
             if self.status()["running"]:
                 raise RuntimeError("Die BBS läuft bereits.")
+            if self.service():
+                self._service_do("start")
+                time.sleep(1.5)
+                return self.status()
             busy = port_conflicts(cfg)
             if busy:
                 raise RuntimeError("Diese Ports sind schon belegt: " + ", ".join("%s (%d)" % (n, p) for n, p in busy))
@@ -419,6 +445,12 @@ class BBSProcess:
             if not st["running"]:
                 return st
             pid = st["pid"]
+            if st.get("service"):
+                self._service_do("stop")
+                end = time.time() + 10
+                while time.time() < end and _pid_alive(pid):
+                    time.sleep(0.2)
+                return self.status()
             if os.name == "nt":
                 subprocess.run(["taskkill", "/PID", str(pid), "/T"], capture_output=True)
             else:
@@ -862,8 +894,7 @@ def make_handler(state: GuiState):
                     cfg = state.load_config()
                     cfg.web_port = free_port(cfg.web_host)
                     cfg.save(state.cfg_path)
-                state.bbs.stop()
-                state.bbs.start(cfg)
+                state.bbs.restart(cfg)
                 if not wait_for_port(cfg.web_port):
                     raise RuntimeError("Das Web-Terminal antwortet nicht. Siehe Reiter Protokoll.")
             db = Database(state.base / "data" / "bbs.db")
@@ -883,8 +914,7 @@ def make_handler(state: GuiState):
             return {"ok": True, "status": st, "message": "BBS gestoppt."}
 
         def api_restart(self, _d: Dict[str, Any]) -> Dict[str, Any]:
-            state.bbs.stop()
-            st = state.bbs.start(state.load_config())
+            st = state.bbs.restart(state.load_config())
             return {"ok": True, "status": st, "message": "BBS neu gestartet."}
 
         def api_init(self, data: Dict[str, Any]) -> Dict[str, Any]:

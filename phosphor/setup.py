@@ -15,8 +15,10 @@ import sys
 from pathlib import Path
 from typing import List, Optional
 
+from . import service
+
 ROOT = Path(__file__).resolve().parent.parent          # Ordner, aus dem `python -m phosphor` läuft (Archiv oder Paketverzeichnis)
-SERVICE = "phosphor-bbs"
+SERVICE = service.SERVICE
 
 
 def ask(question: str, default: bool = False) -> bool:
@@ -119,6 +121,30 @@ def install_service(base: Path, restart: bool = False) -> bool:
     return True
 
 
+def install_sudoers() -> bool:
+    """Eine sudo-Regel, die der Steuer-Oberfläche genau start, stop und restart des Dienstes ohne Passwort erlaubt.
+    Die Datei wird vor dem Einsetzen mit `visudo -cf` geprüft; sudo fragt selbst nach dem Passwort."""
+    import tempfile
+    if not service.systemctl() or not shutil.which("sudo") or not shutil.which("visudo"):
+        print("   sudo, visudo oder systemd fehlt, übersprungen.")
+        return False
+    text = service.sudoers_text(getpass.getuser())
+    with tempfile.NamedTemporaryFile("w", suffix=".sudoers", delete=False, encoding="utf-8") as tmp:
+        tmp.write(text)
+        name = tmp.name
+    try:
+        print("   Es wird %s angelegt:\n   %s" % (service.SUDOERS, text.splitlines()[-1]))
+        for command in (["sudo", "visudo", "-cf", name],
+                        ["sudo", "install", "-m", "0440", "-o", "root", "-g", "root", name, str(service.SUDOERS)]):
+            if subprocess.run(command, stdout=subprocess.DEVNULL).returncode != 0:
+                print("   Das hat nicht geklappt (%s). Es wurde nichts verändert." % " ".join(command[:3]))
+                return False
+    finally:
+        os.unlink(name)
+    print("   Fertig. Die Steuer-Oberfläche kann die BBS jetzt starten, stoppen und neu starten.")
+    return True
+
+
 def has_display() -> bool:
     """Gibt es eine Oberfläche mit Fenstern? Auf einem Raspberry Pi ohne Bildschirm nicht."""
     return sys.platform != "linux" or bool(os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY"))
@@ -189,10 +215,16 @@ def run(args) -> int:
         print("   %s" % path)
     if sys.platform.startswith("linux"):
         print("\n4) Start beim Hochfahren")
-        if ask("   Als Dienst einrichten (empfohlen für den Raspberry Pi)?"):
-            install_service(base, restart=installed)
-        elif installed:
-            print("   Eine laufende BBS neu starten, damit sie die Zusatzpakete nutzt.")
+        have = service.manages(base)
+        if have:
+            print("   Der Dienst %s ist schon eingerichtet." % SERVICE)
+            if installed:
+                print("   Neu starten, damit die BBS die Zusatzpakete nutzt:  sudo systemctl restart %s" % SERVICE)
+        elif ask("   Als Dienst einrichten (empfohlen für den Raspberry Pi)?"):
+            have = install_service(base, restart=installed)
+        if have and ask("   Der Steuer-Oberfläche erlauben, den Dienst zu starten, zu stoppen und neu zu starten "
+                        "(sudo-Regel nur für diese drei Befehle)?", True):
+            install_sudoers()
     print("\nFertig. Die Steuer-Oberfläche startest du mit der Verknüpfung „Phosphor BBS“ oder mit:")
     print("   %s -m phosphor app --dir \"%s\"" % (Path(sys.executable).name, base))
     print("Die BBS selbst: %s -m phosphor run --dir \"%s\"" % (Path(sys.executable).name, base))

@@ -1,5 +1,8 @@
 # Änderungen nach Version
 
+## 0.35.2 (2026-12-18)
+- Steuer-Oberfläche erkennt eine als systemd-Dienst laufende BBS (kein Portkonflikt-Fehlalarm mehr) und steuert sie mit `sudo -n systemctl`; der Einrichtungsassistent legt dafür auf Wunsch eine eng begrenzte sudo-Regel an
+
 ## 0.35.1 (2026-12-18)
 - Einrichtungsassistent: Wo pip gesperrt ist (Debian, Raspberry Pi OS, Ubuntu), werden Zusatzpakete per `apt` installiert; ohne Bildschirm wird pywebview nicht angeboten
 

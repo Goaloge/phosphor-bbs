@@ -24,6 +24,10 @@ It does these steps in order:
    the application menu and on the desktop (Linux, Raspberry Pi OS).
 4. **Start at boot (Linux only):** on request as the systemd service `phosphor-bbs`. `sudo` asks for the password
    itself. Stop with `sudo systemctl stop phosphor-bbs`.
+   It then asks whether the control panel may **start, stop and restart** the service. That creates
+   `/etc/sudoers.d/phosphor-bbs`, checked with `visudo -cf` before it is put in place. It allows exactly the three
+   commands `systemctl start|stop|restart phosphor-bbs` without a password, nothing else. Without this rule the panel
+   still recognises the service but cannot control it and names the terminal command instead.
 
 You can run the assistant again at any time. `--dir FOLDER` skips the folder question.
 

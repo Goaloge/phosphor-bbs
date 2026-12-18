@@ -25,6 +25,10 @@ Der Assistent erledigt der Reihe nach:
    Eintrag im Anwendungsmenü und auf dem Desktop (Linux, Raspberry Pi OS).
 4. **Start beim Hochfahren (nur Linux):** auf Wunsch als systemd-Dienst `phosphor-bbs`. `sudo` fragt selbst nach dem
    Passwort. Stoppen mit `sudo systemctl stop phosphor-bbs`.
+   Danach fragt er, ob die Steuer-Oberfläche den Dienst **starten, stoppen und neu starten** darf. Das legt die Datei
+   `/etc/sudoers.d/phosphor-bbs` an, vor dem Einsetzen mit `visudo -cf` geprüft. Sie erlaubt ohne Passwort genau die
+   drei Befehle `systemctl start|stop|restart phosphor-bbs`, sonst nichts. Ohne diese Regel erkennt die Oberfläche
+   den Dienst trotzdem, kann ihn aber nicht steuern und nennt dann den Befehl für das Terminal.
 
 Der Assistent lässt sich beliebig oft wiederholen. Mit `--dir ORDNER` fällt die Frage nach dem Ordner weg.
 
