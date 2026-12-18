@@ -53,3 +53,14 @@ Ein Menü kann selbst etwas tun, wenn eine Weile niemand eine Taste drückt. In 
 - Im Bedienmodus „Taste + Enter“ laufen keine Timer.
 - `back` verlässt das Menü, `logout` legt auf.
 - Der Menü-Editor der Oberfläche zeigt den Timer nicht an, behält ihn aber beim Speichern. `menucheck` prüft ihn.
+
+## Farbe des Auswahlbalkens
+
+Der Balken in Menüs, Listen und der Spieleliste ist standardmäßig weiß auf blau. Sie lässt sich an vier Stellen ändern; es gilt immer die **genaueste**:
+
+1. **Anrufer** im Profil (Taste `C`): geht allen anderen vor.
+2. **Punkt** im Menü: Feld „Balken“ (`"hl"`), zum Beispiel `|20|15`.
+3. **Menü** im Menü-Editor: Feld „Farbe des Auswahlbalkens“ (`"bar"` in `menus.json`).
+4. **BBS** unter Einstellungen → „Farbe des Auswahlbalkens“ (`bar_color` in der Konfiguration) und das **Theme** mit dem Textschlüssel `"bar.color"` in `lang/de.json`. Die Einstellung der BBS steht vor dem Theme.
+
+Als Wert gilt ein **Name** (`blue`, `cyan`, `green`, `red`, `magenta`, `brown`, `gray`, `black`) oder ein **Code** aus Hintergrund `|16`–`|23` und Schrift `|00`–`|15`, zum Beispiel `|20|14` (gelb auf rot). Ein ungültiger Wert wird übersprungen; es gilt dann die nächste Stufe.

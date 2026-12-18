@@ -9,6 +9,8 @@ from __future__ import annotations
 import re
 from typing import Awaitable, Callable, List, NamedTuple, Optional, Set, Tuple
 
+from . import barcolor
+
 MIN_HEIGHT = 8                                    # kleinere Fenster: klassische Liste
 FRAME_MIN = (40, 14)                              # kleinere Fenster: Liste ohne Rahmen
 MIN_ROWS = 5                                      # so viele Zeilen bleiben neben einem Kopfbild mindestens
@@ -29,11 +31,11 @@ def visible_len(text: str) -> int:
     return len(_ANY_PIPE.sub("", text.replace("|PI", "x")))
 
 
-def bar(text: str, width: int) -> str:
+def bar(text: str, width: int, color: str = "|17|15") -> str:
     """Zeile als Balken: weiß auf blau, aufgefüllt bis zur Breite."""
     plain = _COLOR.sub("", text)
     pad = max(0, width - visible_len(plain))
-    return "|17|15%s%s|16|07" % (plain, " " * pad)
+    return "%s%s%s|16|07" % (color, plain, " " * pad)
 
 
 def plain_line(text: str) -> str:
@@ -108,6 +110,7 @@ async def pick(s, count: int, row_lines: RowLines, *, header: str, hint: str = "
     zeigen die Markierung in `row_lines`). Rückgabe `(Ereignis, Nummer)`: `enter` (Enter oder Pfeil rechts), `back` (Q,
     Esc oder Pfeil links) oder ein Buchstabe aus `keys`; Nummer ist die Zeile unter dem Balken.
     """
+    color = barcolor.bar(s)
     if count <= 0:
         return "back", 0
     term = s.term
@@ -152,10 +155,10 @@ async def pick(s, count: int, row_lines: RowLines, *, header: str, hint: str = "
         out = []
         for n, line in enumerate(lines):
             if framed:
-                body = bar(clip(line, inner), inner) if i == sel else pad(line, inner) + "|07"
+                body = bar(clip(line, inner), inner, color) if i == sel else pad(line, inner) + "|07"
                 out.append(term.goto(1, y + n) + "%s║|07 %s %s%s|07\x1b[K" % (color, body, color, edge(y + n - first_y)))
                 continue
-            text = bar(line, width) if i == sel else plain_line(line)
+            text = bar(line, width, color) if i == sel else plain_line(line)
             out.append(term.goto(1, y + n) + text)
         return "".join(out)
 

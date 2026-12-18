@@ -38,3 +38,9 @@ python3 -m phosphor menucheck --dir instance
 - **Begrüßung beim Betreten:** `on_enter` mit `show:spiel,nopause`.
 - **Mehrere Schritte:** `show:regeln,nopause;doors`.
 - **Eigenes Bild:** im ANSI-Editor zeichnen, als `screen` eintragen und den Punkten `x` und `y` geben.
+
+## Weitere Möglichkeiten
+
+- **Als neues Menü kopieren:** Im geöffneten Menü legt der Knopf eine Kopie unter einer neuen Kennung an, mit allen Punkten und Texten. Praktisch, um ein eingebautes Menü als Vorlage zu nehmen, ohne es zu ändern.
+- **Farbe des Auswahlbalkens** pro Menü (`"bar"`), dazu pro Punkt „Balken“ (`"hl"`). Die Reihenfolge der Stufen steht im Handbuch unter „Themes“.
+- Die Menüprüfung (`menucheck`) kennt `bar` und meldet einen ungültigen Wert.

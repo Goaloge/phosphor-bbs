@@ -53,5 +53,37 @@ class ChoiceTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(sent, [BAR])
 
 
+class DoorArtTests(unittest.IsolatedAsyncioTestCase):
+    """Auf einem Fenster mit 24 Zeilen schob ein Zeilenumbruch in der letzten Zeile das ganze Bild hoch; die Einträge
+    wurden danach an falschen Stellen neu gezeichnet (doppelte Zeilen, zwei Balken)."""
+
+    def fake(self, art_lines, height=24):
+        sent = []
+
+        async def send(text, ctx=None):
+            sent.append(text)
+        art = "\n".join("x" * 10 for _ in range(art_lines)) + "\n"
+        term = SimpleNamespace(ansi=True, width=80, columns=80, height=height, send=send,
+                               goto=lambda x, y: "\x1b[%d;%dH" % (y, x))
+        s = SimpleNamespace(term=term, user={"menu_mode": ""}, lang="de", ctx=lambda: {},
+                            theme=SimpleNamespace(screen=lambda *a: art), t=lambda k, **kw: "\n|07Door wählen: ")
+        return s, sent
+
+    async def test_prompt_stays_in_the_last_row_without_newline(self):
+        from phosphor import doors
+        s, sent = self.fake(22)
+        games = [{"key": "A", "name": "Alpha"}, {"key": "B", "name": "Beta"}]
+        self.assertTrue(await doors._door_screen(s, games, 0))
+        text = sent[0]
+        self.assertTrue(text.endswith("\x1b[24;1H\x1b[K|07Door wählen: "), repr(text[-60:]))
+        self.assertNotIn("Door wählen: \n", text)
+        self.assertEqual(doors._art_prompt(s)[1], "\x1b[24;14H")      # Schreibmarke hinter der Eingabezeile
+
+    async def test_art_without_a_free_row_falls_back_to_the_list(self):
+        from phosphor import doors
+        s, _ = self.fake(24)
+        self.assertFalse(await doors._door_screen(s, [{"key": "A", "name": "Alpha"}], 0))
+
+
 if __name__ == "__main__":
     unittest.main()

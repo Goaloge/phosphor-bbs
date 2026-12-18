@@ -145,6 +145,11 @@
         "action": "set_menu_mode"
       },
       {
+        "key": "C",
+        "text": "menu.profile.bar",
+        "action": "set_bar_color"
+      },
+      {
         "key": "G",
         "text": "menu.profile.screen",
         "action": "set_screen_size"

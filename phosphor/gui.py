@@ -52,6 +52,7 @@ GROUPS: List[Tuple[str, List[Tuple[str, str, str, str, int, int]]]] = [
         ("theme", "str", "Theme", "Ordnername unter themes/ (Standard: default).", 1, 40),
         ("themes", "list", "Wählbare Themes", "Namen durch Komma getrennt. Anrufer wechseln im Profil; das Theme oben ist immer dabei.", 0, 0),
         ("ask_theme", "bool", "Beim Verbinden nach dem Theme fragen", "", 0, 0),
+        ("bar_color", "str", "Farbe des Lightbar-Balkens", "Name (blue, cyan, green, red, magenta, brown, gray, black) oder Code wie |17|15 (Hintergrund |16-|23, Schrift |00-|15). Leer = Standard des Themes.", 0, 10),
         ("detect_terminal", "bool", "Terminal selbst erkennen", "Fragt nur noch nach dem Zeichensatz, wenn das Terminal nicht antwortet.", 0, 0),
         ("page_hours", "str", "Sysop-Ruf nur zu diesen Zeiten", "HH:MM-HH:MM, z. B. 18:00-23:00. Leer = immer.", 0, 11),
     ]),
@@ -250,6 +251,10 @@ def validate_config(values: Dict[str, Any], base: Config) -> Config:
                     raise ValueError("Nur A–Z und 0–9, bis zu 8 Zeichen")
                 if key == "page_hours" and v and not re.fullmatch(r"([01]?\d|2[0-3]):[0-5]\d-([01]?\d|2[0-3]):[0-5]\d", v):
                     raise ValueError("Format HH:MM-HH:MM oder leer")
+                if key == "bar_color" and v:
+                    from .barcolor import resolve
+                    if resolve(v) is None:
+                        raise ValueError("Ein Name (blue, cyan, green, red, magenta, brown, gray, black) oder ein Code wie |17|15")
                 if key == "theme" and not re.fullmatch(r"[A-Za-z0-9_.-]+", v):
                     raise ValueError("Nur Buchstaben, Ziffern, _ . -")
                 if key == "relay_from" and v and not re.fullmatch(r"[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+", v):

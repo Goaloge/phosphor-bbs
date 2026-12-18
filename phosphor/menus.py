@@ -4,6 +4,7 @@ from __future__ import annotations
 import re
 from typing import Any, Awaitable, Callable, Dict, List, Optional, Tuple
 
+from . import barcolor
 from .terminal import render
 from .theme import SCREEN_NAME
 
@@ -102,7 +103,7 @@ def _line(s, item: Dict[str, Any], selected: bool) -> str:
     plain = "  [%s] %s" % (item["key"], label)
     pad = " " * max(0, _ITEM_WIDTH - len(plain))
     if selected and _lightbar(s):
-        return "|17|15%s%s|16|07" % (plain, pad)
+        return "%s%s%s|16|07" % (item.get("hl") or barcolor.bar(s), plain, pad)
     # Mit Leerzeichen auffüllen: überschreibt den Rest des Balkens, wenn die Zeile eben noch markiert war
     return "  |14[%s]|07 %s%s" % (item["key"], label, pad if s.term.ansi else "")
 
@@ -159,7 +160,7 @@ def _art_label(s, item: Dict[str, Any], selected: bool, keys: bool = False) -> s
     text = (label[:width]).ljust(width)
     x, y = _pos(item) or (1, 1)
     if selected and _lightbar(s):
-        return s.term.goto(x, y) + str(item.get("hl") or "|17|15") + text + "|16|07"
+        return s.term.goto(x, y) + str(item.get("hl") or barcolor.bar(s)) + text + "|16|07"
     if keys and text.startswith("[" + str(item["key"]) + "]"):         # Taste farbig, Rest in der Textfarbe
         k = len(str(item["key"])) + 2
         return (s.term.goto(x, y) + str(item.get("keyfg") or "|14") + text[:k] + str(item.get("fg") or "|07") + text[k:] + "|07")
@@ -264,6 +265,9 @@ async def _menu_loop(s, menu_id: str, menu: Dict[str, Any]) -> None:
         items = _visible(s, menu)
         if not items:
             return
+        own_bar = barcolor.resolve(menu.get("bar"))
+        if own_bar and not (s.user or {}).get("bar_color"):         # eigene Wahl des Anrufers geht vor
+            items = [{**i, "hl": i.get("hl") or own_bar} for i in items]
         art = _art(s, menu)
         art_mode = art is not None
         if art_mode:                                  # eigene ANSI-Datei: Punkte mit x/y sind per Pfeiltasten wählbar
@@ -380,6 +384,8 @@ def check_menus(menus: Dict[str, Any], lang_tables: Dict[str, Dict[str, str]]) -
             problems.append("Menü „%s“: „screen“ ist kein gültiger Dateiname (Buchstaben, Ziffern, _ und -)." % mid)
         if menu.get("art_labels") is not None and not isinstance(menu["art_labels"], bool):
             problems.append("Menü „%s“: „art_labels“ ist wahr oder falsch (true/false)." % mid)
+        if menu.get("bar") is not None and barcolor.resolve(menu["bar"]) is None:
+            problems.append("Menü „%s“: „bar“ ist ein Farbname (blue, cyan, ...) oder ein Code wie |17|15." % mid)
         if menu.get("prompt_y") is not None and not (isinstance(menu["prompt_y"], int) and 1 <= menu["prompt_y"] <= 255):
             problems.append("Menü „%s“: „prompt_y“ muss eine Zeilennummer von 1 bis 255 sein." % mid)
         keys: Dict[str, int] = {}

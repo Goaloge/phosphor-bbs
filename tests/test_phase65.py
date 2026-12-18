@@ -25,8 +25,10 @@ class DoorScreenTests(unittest.IsolatedAsyncioTestCase):
         async def send(text):
             sent.append(text)
         with tempfile.TemporaryDirectory() as d:
-            term = SimpleNamespace(ansi=True, height=24, columns=80, send=send)
-            s = SimpleNamespace(term=term, lang="de", theme=Theme(Path(d), "gehirn"))
+            term = SimpleNamespace(ansi=True, height=24, columns=80, send=send,
+                                   goto=lambda x, y: "\x1b[%d;%dH" % (y, x))
+            s = SimpleNamespace(term=term, lang="de", theme=Theme(Path(d), "gehirn"),
+                                t=lambda key, **kw: "\n|07Door wählen: ")
             games = [{"key": "d", "name": "Darkness"}]
             self.assertTrue(await doors._door_screen(s, games))
             self.assertIn("\x1b[5;4H|12[D] |07Darkness", sent[0])

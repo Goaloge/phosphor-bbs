@@ -29,3 +29,13 @@ Lege im Menü-Editor einen Punkt mit der Aktion `telnet:host:port` an, zum Beisp
 - Telnet ist unverschlüsselt: Was der Anrufer drüben eintippt, auch ein Passwort, geht im Klartext durchs Netz.
 
 **Umzug auf einen anderen Rechner:** Die Sicherung enthält die Ordner unter `doors/`. Steht in `dos_dir` ein relativer Pfad (`doors/name`), läuft das Spiel nach dem Einspielen ohne Nacharbeit. DOSBox-X muss dort installiert sein. Spiele, die außerhalb der Instanz liegen, werden nicht mitgesichert.
+
+## Reihenfolge und Sichtbarkeit
+
+In der Steuer-Oberfläche steht unter **System → Doors** oben die Karte „Reihenfolge und Sichtbarkeit“:
+
+- Mit **▲** und **▼** schiebst du ein Spiel nach oben oder unten. Genau in dieser Reihenfolge erscheinen die Spiele im Menü der BBS (im Themenbild von oben nach unten, in Spalten zu je fünf).
+- „**im Menü zeigen**“ blendet ein Spiel aus, ohne es zu löschen (`"hidden": true` in `doors.json`). Anrufer sehen es nicht mehr; Einstellungen und Spielordner bleiben erhalten.
+- Eine **doppelt vergebene Taste** wird rot markiert. Gespeichert wird erst, wenn jede Taste nur einmal vorkommt.
+
+Danach „Prüfen & speichern“. Die Änderung gilt beim nächsten Öffnen des Spielemenüs.

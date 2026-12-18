@@ -10,6 +10,7 @@
 
 - **Persönliche Einstellungen** (Profil `M`, `G`, `R`, sichtbar in „Meine Daten“; der Sysop kann sie in der GUI am Benutzer setzen):
   - **Menü-Bedienung** (`M`, wechselt der Reihe nach): „Lightbar + Hotkeys“ (Standard), „nur Hotkeys“ (Liste ohne Balken, Pfeiltasten und Enter tun nichts, hilft bei Bildschirmlesern und langsamen Verbindungen) und „Taste + Enter“ (Buchstaben tippen und Enter drücken, schützt vor versehentlichen Tasten und passt zu verzögerten Verbindungen). In diesem Modus erscheint die Zeile „Befehl:“. Es gilt für alle Menüs, auch das Sysop-Menü.
+  - **Balkenfarbe** (`C`, wechselt der Reihe nach): Farbe des Auswahlbalkens in allen Menüs, Listen und Spielelisten. Zur Wahl stehen blau (Standard), türkis, grün, rot, violett, braun, grau und schwarz. Deine Wahl geht allen Vorgaben des Sysops und des Themes vor; „Standard“ nimmt wieder deren Farbe.
   - **Bildschirmgröße** (`G`): eigene Breite (40–200) und Höhe (10–100), je 0 = automatisch vom Terminal. Sie gilt für Seitenumbrüche, Doors und die Wahl der Anzeigedatei (`.w<Breite>`). Menüs und Texte bleiben für höchstens 80 Spalten gebaut.
   - **Standard-Protokoll** (`R`, wechselt der Reihe nach): Zmodem (nur wenn `sz`/`rz` auf dem Server sind), Ymodem-Batch, Xmodem-1K, Xmodem-CRC oder „jedes Mal fragen“ (Standard). Ein festes Protokoll startet die Übertragung ohne Nachfrage, mit dem Hinweis „im Profil änderbar“. Ist es nicht verfügbar, fragt die BBS wie sonst.
 

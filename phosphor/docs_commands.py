@@ -104,6 +104,7 @@ GROUPS = [
                      "Deposit unused daily minutes and withdraw them on another day (up to `timebank_max_minutes`)."),
         "toggle_invisible": ("", "Sysop: in der Online-Liste für normale Benutzer unsichtbar werden.", "Sysop: become invisible to normal users in the online list."),
         "set_menu_mode": ("", "Wechselt zwischen Lightbar + Hotkeys, nur Hotkeys und Taste + Enter.", "Cycles between lightbar + hotkeys, hotkeys only and key + Enter."),
+        "set_bar_color": ("", "Farbe des Auswahlbalkens wechseln (blau, türkis, grün, rot, ...).", "Cycles the colour of the selection bar (blue, cyan, green, red, ...)."),
         "set_screen_size": ("", "Eigene Breite (40–200) und Höhe (10–100); 0 = automatisch.", "Own width (40–200) and height (10–100); 0 = automatic."),
         "set_protocol": ("", "Standard-Übertragungsprotokoll oder jedes Mal fragen.", "Default transfer protocol, or ask every time."),
         "set_theme": ("", "Wechselt zum nächsten wählbaren Theme (`themes`) und speichert es im Konto.", "Switches to the next selectable theme (`themes`) and saves it."),

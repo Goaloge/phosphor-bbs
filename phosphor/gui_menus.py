@@ -159,12 +159,13 @@ class MenuStore:
                 "title": {l: theme.t(l, menu.get("title", "")) for l in langs}, "items": items,
                 "on_enter": ";".join(on_enter) if isinstance(on_enter, list) else str(on_enter),
                 "screen": menu.get("screen") or "", "prompt_y": menu.get("prompt_y"), "art_labels": bool(menu.get("art_labels")),
+                "bar": menu.get("bar") or "",
                 "source": ("changed" if id in self._own_menus() else "builtin") if id in built.menus() else "custom"}
 
     # -- Menü speichern und löschen
     def menu_save(self, id: str, title: Dict[str, str], items: List[Dict[str, Any]], title_key: str = "", on_enter: str = "",
                   screen: str = "", prompt_y: Any = None, is_new: bool = False,
-                  art_labels: Any = None) -> Dict[str, Any]:
+                  art_labels: Any = None, bar: Any = None) -> Dict[str, Any]:
         from .acs import validate as acs_validate
         from .menus import specs
         if not isinstance(id, str) or not MENU_ID.match(id):
@@ -259,6 +260,14 @@ class MenuStore:
             art_labels = bool((theme.menus().get(id) or {}).get("art_labels"))
         if art_labels is True or (isinstance(art_labels, str) and art_labels.lower() in ("1", "true")):
             menu["art_labels"] = True
+        if bar is None:                                            # alte Aufrufe ohne das Feld: bisherigen Wert behalten
+            bar = (theme.menus().get(id) or {}).get("bar", "")
+        bar = str(bar or "").strip()
+        if bar:
+            from .barcolor import resolve
+            if resolve(bar) is None:
+                raise ValueError("Balkenfarbe: ein Name (blue, cyan, green, red, magenta, brown, gray, black) oder ein Code wie |17|15.")
+            menu["bar"] = bar
         old_timer = (theme.menus().get(id) or {}).get("timer")   # nur in der Datei pflegbar: beim Speichern behalten
         if old_timer is not None:
             menu["timer"] = old_timer

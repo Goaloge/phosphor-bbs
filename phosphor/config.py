@@ -25,6 +25,7 @@ class Config:
     theme: str = "default"
     themes: List[str] = field(default_factory=lambda: ["default"])   # Themes, die Anrufer wählen dürfen (das Theme oben immer)
     ask_theme: bool = False          # beim Verbinden nach dem Theme fragen
+    bar_color: str = ""              # Farbe des Lightbar-Balkens: Name (blue, cyan ...) oder Code wie |17|15; leer = Theme/Standard
     detect_terminal: bool = True     # Zeichensatz selbst erkennen, sonst fragen
     allow_new_users: bool = True
     new_user_level: int = 10

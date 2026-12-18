@@ -806,6 +806,25 @@ function viewDoors() {
         if (await askConfirm("Door „" + (d.name || d.key || "?") + "“ aus der Liste entfernen? Das Programm selbst bleibt auf der Festplatte.", {ok:"Entfernen"})) { doors.splice(n, 1); touch(); draw(); }
       }}, "Door entfernen")));
   }
+  function orderCard() {
+    if (!doors.length) return null;
+    const keys = doors.map(d => String(d.key || "").toUpperCase());
+    const move = (n, to) => { [doors[n], doors[to]] = [doors[to], doors[n]]; touch(); draw(); };
+    const rows = doors.map((d, n) => {
+      const k = keys[n], twice = k && keys.indexOf(k) !== n || k && keys.lastIndexOf(k) !== n;
+      const shown = el("input", {type:"checkbox"}); shown.checked = !d.hidden;
+      shown.addEventListener("change", () => { if (shown.checked) delete d.hidden; else d.hidden = true; touch(); draw(); });
+      return el("div", {class:"row", style:"gap:10px;align-items:center;margin:4px 0"},
+        el("span", {style:"width:2em;font-family:monospace;font-weight:bold;color:" + (twice ? "var(--bad)" : "inherit")}, k || "?"),
+        el("span", {style:"flex:1;" + (d.hidden ? "opacity:.5;text-decoration:line-through" : "")}, d.name || "(ohne Namen)",
+          twice ? el("span", {style:"color:var(--bad);margin-left:8px;font-size:13px"}, "Taste doppelt vergeben") : null),
+        el("label", {class:"row", style:"gap:6px"}, shown, "im Menü zeigen"),
+        el("button", {type:"button", class:"b sec sm", title:"nach oben", disabled: n === 0, onclick: () => move(n, n - 1)}, "▲"),
+        el("button", {type:"button", class:"b sec sm", title:"nach unten", disabled: n === doors.length - 1, onclick: () => move(n, n + 1)}, "▼"));
+    });
+    return el("div", {class:"card"}, el("h2", {}, "Reihenfolge und Sichtbarkeit"),
+      el("p", {class:"sub"}, "So erscheinen die Spiele im Menü der BBS: von oben nach unten, in Spalten. Ausgeblendete bleiben eingetragen, Anrufer sehen sie aber nicht. Danach „Prüfen & speichern“."), ...rows);
+  }
   function installCard() {
     const src = el("input", {type:"text", placeholder:"/Pfad/zum/spiel.zip", spellcheck:"false"}), name = el("input", {type:"text", maxlength:40}), key = el("input", {type:"text", maxlength:1});
     const go_ = el("button", {type:"button", class:"b", onclick: async () => {
@@ -831,7 +850,7 @@ function viewDoors() {
       } catch (e) { info.textContent = e.message; info.style.color = "var(--bad)"; }
     }}, "Prüfen & speichern");
     root.replaceChildren(el("div", {class:"card"}, el("p", {class:"sub"}, "Externe Programme, die Anrufer starten können. Doors laufen mit den Rechten der BBS, also nur Programme eintragen, denen du vertraust.")),
-      installCard(), ...doors.map(card),
+      orderCard(), installCard(), ...doors.map(card),
       el("div", {class:"card"}, el("div", {class:"row"}, save,
         el("button", {type:"button", class:"b sec", onclick: () => { doors.push({key:"", name:"", level:10}); touch(); draw(); }}, "+ Neue Door"), info)));
   }
@@ -1380,18 +1399,23 @@ async function openScreen(name, done) {
   }}, "Löschen");
   const m = modal(name, el("div", {}, el("div", {class:"h"}, "Beim Speichern wird die Datei als UTF-8 abgelegt (eine CP437-Grafik wird dabei umgewandelt; zum Behalten stattdessen neu hochladen)."), ta), [{node: save}, {node: del, right: true}]);
 }
-async function openMenu(id, done) {
+async function openMenu(id, done, copyOf) {
   let info, m0;
   try {
     info = await api("/api/q/menus");
-    m0 = id ? await api("/api/q/menu?mid=" + encodeURIComponent(id)) : {id:"", languages: info.languages, title_key:"", title:{}, items:[], on_enter:"", screen:"", prompt_y:null, art_labels:false, source:"custom"};
+    m0 = (copyOf || id) ? await api("/api/q/menu?mid=" + encodeURIComponent(copyOf || id)) : {id:"", languages: info.languages, title_key:"", title:{}, items:[], on_enter:"", screen:"", prompt_y:null, art_labels:false, bar:"", source:"custom"};
   } catch (e) { return toast(e.message, true); }
+  if (copyOf) {                                   // als neues Menü: gleiche Punkte, eigene Texte und Kennung
+    m0 = {...m0, id:"", title_key:"", source:"custom", items: m0.items.map(i => ({...i, text_key:""}))};
+    id = "";
+  }
   const isNew = !id, langs = m0.languages;
   const idIn = el("input", {type:"text", value:m0.id, maxlength:24, disabled: !isNew, placeholder:"zum Beispiel spiele"});
   const titles = {}; for (const l of langs) titles[l] = el("input", {type:"text", value:m0.title[l] || "", maxlength:80});
   const screenIn = el("input", {type:"text", value:m0.screen, maxlength:41, placeholder:"leer = normale Liste"}),
         enterIn = el("input", {type:"text", value:m0.on_enter, placeholder:"z. B. show:regeln,nopause"}), pyIn = numInput(m0.prompt_y, 1, 255, "unterste Zeile");
   const keysIn = el("input", {type:"checkbox", checked: !!m0.art_labels});
+  const barIn = el("input", {type:"text", value: m0.bar || "", maxlength:10, placeholder:"leer = wie überall", list:"barlist"});
   const list = el("div"), acts = el("datalist", {id:"actlist"}, info.actions.map(a => el("option", {value:a})));
   const items = m0.items.map(i => ({...i, text: {...i.text}}));
   function draw() {
@@ -1414,21 +1438,27 @@ async function openMenu(id, done) {
   }
   draw();
   const add = el("button", {class:"b sec", onclick: () => { items.push({key:"", text: Object.fromEntries(langs.map(l => [l, ""])), text_key:"", actions:"", level:0, acs:"", x:null, y:null, width:null, fg:"", hl:""}); draw(); }}, "+ Punkt");
-  const body = el("div", {style:"max-height:68vh;overflow:auto;padding-right:6px"}, acts,
+  const barNames = el("datalist", {id:"barlist"}, ["blue","cyan","green","red","magenta","brown","gray","black"].map(a => el("option", {value:a})));
+  const body = el("div", {style:"max-height:68vh;overflow:auto;padding-right:6px"}, acts, barNames,
     el("div", {class:"grid"}, [field("Kennung", idIn, isNew ? "a–z, 0–9, _; später nicht änderbar. Mit goto:<Kennung> öffnest du das Menü aus einem anderen." : "nicht änderbar")].concat(langs.map(l => field("Titel (" + l + ")", titles[l]))).concat([
       field("ANSI-Datei (ganzer Bildschirm)", screenIn, "Name ohne .ans aus „ANSI-Dateien“. Punkte mit x und y werden darin per Pfeiltasten markiert, dann nimmt die BBS nur diese Datei und keine Liste."),
       field("Beim Betreten ausführen", enterIn, "Aktionen mit ; getrennt. Mit „;back“ am Ende verlässt das Menü sofort wieder."), field("Eingabezeile (y)", pyIn, "Wo der Cursor steht (nur mit ANSI-Datei)"),
+      field("Farbe des Auswahlbalkens", barIn, "Nur für dieses Menü: Name (blue, cyan, green, red, magenta, brown, gray, black) oder Code wie |17|15. Die eigene Wahl des Anrufers im Profil geht vor; ein Punkt kann mit „Balken“ unten eine eigene Farbe haben."),
       field("Texte von der BBS zeichnen", keysIn, "Die BBS schreibt alle Punkte mit x und y selbst in die ANSI-Datei, mit [Taste] davor. Das Bild lässt diese Stellen leer; Themes und ausgeblendete Punkte funktionieren dann von selbst.")])),
     el("h3", {}, "Menüpunkte"), el("p", {class:"h"}, "Mehrere Aktionen mit ; trennen. Beispiele: goto:main, back, logout, show:regeln, msg_areas, file_areas. x und y (Spalte, Zeile ab 1) nur bei einer ANSI-Datei: dort steht der Text des Punktes; Breite, Farbe und Balken sind optional."),
     list, add);
   const save = el("button", {class:"b", onclick: async () => {
     const payload = {id: isNew ? idIn.value : id, is_new: isNew, title_key: m0.title_key, title: Object.fromEntries(langs.map(l => [l, titles[l].value])),
-      on_enter: enterIn.value, screen: screenIn.value, prompt_y: pyIn.value === "" ? null : pyIn.value, art_labels: keysIn.checked,
+      on_enter: enterIn.value, screen: screenIn.value, prompt_y: pyIn.value === "" ? null : pyIn.value, art_labels: keysIn.checked, bar: barIn.value,
       items: items.map(i => ({key: i.key, text_key: i.text_key || "", text: i.text, actions: i.actions, level: i.level || 0, acs: i.acs || "",
         x: i.x === "" ? null : i.x, y: i.y === "" ? null : i.y, width: i.width === "" ? null : i.width, fg: i.fg || "", hl: i.hl || "", keyfg: i.keyfg || ""}))};
     const r = await guard(m, save, () => op("menu_save", payload)); if (r) { m.close(); toast(r.message); done(); }
   }}, "Speichern");
   const btns = [{node: save}];
+  if (!isNew) {
+    const copy = el("button", {class:"b sec", onclick: () => { m.close(); openMenu("", done, id); }}, "Als neues Menü kopieren");
+    btns.push({node: copy});
+  }
   if (!isNew && m0.source !== "builtin") {
     const reset = el("button", {class:"b danger", onclick: async () => {
       if (!(await askConfirm(m0.source === "custom" ? "Menü „" + id + "“ löschen?" : "Die Änderung an „" + id + "“ verwerfen und das eingebaute Menü wiederherstellen?"))) return;

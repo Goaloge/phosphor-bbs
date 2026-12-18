@@ -29,3 +29,13 @@ In the menu editor add an item with the action `telnet:host:port`, for example `
 - Telnet is unencrypted: whatever the caller types over there, passwords included, crosses the network in clear text.
 
 **Moving to another machine:** the backup contains the folders below `doors/`. With a relative `dos_dir` (`doors/name`) a game runs after restoring without changes. DOSBox-X has to be installed there. Games outside the instance are not backed up.
+
+## Order and visibility
+
+In the control panel, **System → Doors** starts with the card "Order and visibility":
+
+- **▲** and **▼** move a game up or down. The games appear in the BBS menu in exactly this order (in a theme picture from top to bottom, in columns of five).
+- "**show in menu**" hides a game without deleting it (`"hidden": true` in `doors.json`). Callers no longer see it; settings and game folder stay.
+- A **key used twice** is marked red. Saving only works once every key appears once.
+
+Then "Check & save". The change applies the next time the games menu opens.

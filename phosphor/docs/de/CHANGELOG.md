@@ -1,5 +1,13 @@
 # Änderungen nach Version
 
+## 0.36.0 (2026-12-18)
+- Neu: **Farbe des Auswahlbalkens** einstellbar: pro Anrufer im Profil (Taste `C`), pro Menü und pro Punkt in der Menü-Werkstatt, für die ganze BBS unter Einstellungen und per Theme (`bar.color`). Namen oder Codes wie `|20|15`
+- Neu: **Door-Verwaltung** in der Steuer-Oberfläche: Spiele mit Pfeilen umordnen, ausblenden (`"hidden"`) und doppelte Tasten sofort erkennen
+- Neu: Menü-Werkstatt: **Menü als neues Menü kopieren**; Balkenfarbe pro Menü; die Menüprüfung kennt `bar`
+
+## 0.35.4 (2026-12-18)
+- Behoben: Im Spielemenü mit ANSI-Bild (zum Beispiel Theme „gehirn“) schob die Eingabezeile in der letzten Zeile das ganze Bild bei Fenstern mit 24 Zeilen um eine Zeile hoch. Beim Bewegen des Balkens erschienen Einträge doppelt und zwei Balken zugleich. Die Eingabezeile wird jetzt ohne Zeilenumbruch in die letzte Zeile gesetzt; hat das Bild keine freie Zeile, zeigt die BBS die normale Liste
+
 ## 0.35.3 (2026-12-18)
 - Behoben: Auf Python 3.12/3.13 (Raspberry Pi OS Trixie) wurde der Anrufer getrennt, wenn ein Door beendet war ("read() called while another coroutine is already waiting"). Abgebrochene Eingaben geben den Lesezugriff jetzt vollständig frei
 

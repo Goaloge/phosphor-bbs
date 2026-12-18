@@ -8,6 +8,8 @@ from __future__ import annotations
 import re
 from typing import List, NamedTuple, Optional
 
+from . import barcolor
+
 _PIPE = re.compile(r"\|\d\d")
 _MARK = r"(?:\|\d\d)*"
 _OPTION = re.compile(r"\[" + _MARK + r"(Enter|ESC|[^\[\]\s|])" + _MARK + r"\]")
@@ -31,11 +33,11 @@ def options(block: str) -> List[Option]:
     return found
 
 
-def highlight(block: str, option: Option) -> str:
+def highlight(block: str, option: Option, color: str = "|17|15") -> str:
     colors = _PIPE.findall(block[:option.start])
     before = next((c for c in reversed(colors) if int(c[1:]) < 16), "|07")
     text = _PIPE.sub("", block[option.start:option.end])
-    return block[:option.start] + "|17|15" + text + "|16" + before + block[option.end:]
+    return block[:option.start] + color + text + "|16" + before + block[option.end:]
 
 
 def rows(block: str, width: int) -> int:
@@ -64,7 +66,8 @@ async def ask(s, block: str, *, default: Optional[str] = None, vertical: bool = 
     back = ("UP", "LEFT") if vertical else ("LEFT",)
     forth = ("DOWN", "RIGHT") if vertical else ("RIGHT",)
     up = rows(body, width) - 1
-    await s.term.send(head + (highlight(body, found[sel]) if sel >= 0 else body), s.ctx())
+    color = barcolor.bar(s)
+    await s.term.send(head + (highlight(body, found[sel], color) if sel >= 0 else body), s.ctx())
     while True:
         key = await s.term.read_key()
         if key in back or key in forth:
@@ -72,7 +75,7 @@ async def ask(s, block: str, *, default: Optional[str] = None, vertical: bool = 
                 sel = 0 if key in forth else len(found) - 1
             else:
                 sel = (sel + (1 if key in forth else -1)) % len(found)
-            await s.term.send("\r" + ("\x1b[%dA" % up if up else "") + "\x1b[J" + highlight(body, found[sel]), s.ctx())
+            await s.term.send("\r" + ("\x1b[%dA" % up if up else "") + "\x1b[J" + highlight(body, found[sel], color), s.ctx())
             continue
         if key == "ENTER" and sel >= 0:
             return found[sel].key

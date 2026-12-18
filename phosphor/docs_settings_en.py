@@ -14,6 +14,7 @@ max_per_ip|Connections per address|Limits multiple calls from the same IP.
 theme|Theme|Folder name under themes/ (default: default).
 themes|Selectable themes|Comma separated. Callers switch in their profile; the theme above is always included.
 ask_theme|Ask for a theme on connect|
+bar_color|Colour of the selection bar|Name (blue, cyan, green, red, magenta, brown, gray, black) or code like |17|15. Empty = theme default.
 detect_terminal|Detect the terminal|Only asks for the character set if the terminal does not answer.
 page_hours|Sysop paging hours|HH:MM-HH:MM, e.g. 18:00-23:00. Empty = always.
 default_lang|Default language|Preselected in the language question.

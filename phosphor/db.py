@@ -374,6 +374,10 @@ MIGRATIONS = [
     """
     ALTER TABLE users ADD COLUMN no_idle INTEGER NOT NULL DEFAULT 0;
     """,
+    # 29: eigene Farbe des Lightbar-Balkens
+    """
+    ALTER TABLE users ADD COLUMN bar_color TEXT NOT NULL DEFAULT '';
+    """,
 ]
 
 def _statements(script: str):
@@ -397,7 +401,7 @@ _UPDATABLE = {"real_name", "email", "location", "level", "lang", "locked",
               "pw_hash", "last_login", "call_count", "time_limit", "dl_limit_mb", "ratio_factor",
               "ratio_free", "expires", "expire_to", "signature", "bank_minutes", "address", "phone", "birthdate",
               "gender", "note", "pw_changed", "invisible", "failed_logins", "start_menu", "screen_width", "screen_height",
-              "protocol", "menu_mode", "email_verified", "theme", "tagline", "answers", "no_idle"}
+              "protocol", "menu_mode", "bar_color", "email_verified", "theme", "tagline", "answers", "no_idle"}
 
 
 # Bereichs-Zugriff über Gruppen: Hat ein Bereich Gruppen, müssen Benutzer Mitglied einer davon sein (Stufe 200+ immer).

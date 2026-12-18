@@ -38,3 +38,9 @@ python3 -m phosphor menucheck --dir instance
 - **Greeting on entry:** `on_enter` with `show:play,nopause`.
 - **Several steps:** `show:rules,nopause;doors`.
 - **Own picture:** draw it in the ANSI editor, set it as `screen` and give the items `x` and `y`.
+
+## More options
+
+- **Copy as new menu:** in an open menu the button creates a copy under a new id, with all items and texts. Handy to use a built-in menu as a template without changing it.
+- **Colour of the selection bar** per menu (`"bar"`), and "Bar" per item (`"hl"`). The order of levels is described in the manual under "Themes".
+- The menu check (`menucheck`) knows `bar` and reports an invalid value.

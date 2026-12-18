@@ -6,7 +6,7 @@
 - **Message search** (messages `F`): only areas you may see, at most 100 hits of the latest 20000 messages; read markers stay untouched.
 - **Voting booth** (main `V`): 2 to 10 answers, one anonymous vote. Results after voting, for closed polls, or with `0`. Sysops manage polls under `V` in the sysop menu. At most 50 open polls.
 - **BBS list** (main `B`): page (`N`/`P`), search (`S text`), details by number, suggest (`A`) from `bbslist_level`. With `bbslist_approval` entries wait for the sysop (`K` in the sysop menu). The BBS **never** calls those addresses.
-- **Personal settings** (profile `M`, `G`, `R`): menu mode (lightbar + hotkeys, hotkeys only for screen readers and slow lines, or key + Enter), screen size (width 40–200, height 10–100, 0 = automatic) and default transfer protocol (Zmodem if `sz`/`rz` exist, Ymodem batch, Xmodem-1K, Xmodem-CRC, or ask).
+- **Personal settings** (profile `M`, `C`, `G`, `R`): menu mode (lightbar + hotkeys, hotkeys only for screen readers and slow lines, or key + Enter), selection bar colour (blue, cyan, green, red, magenta, brown, gray or black; beats sysop and theme settings), screen size (width 40–200, height 10–100, 0 = automatic) and default transfer protocol (Zmodem if `sz`/`rz` exist, Ymodem batch, Xmodem-1K, Xmodem-CRC, or ask).
 
 ## Taglines
 

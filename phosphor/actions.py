@@ -5,7 +5,7 @@ from . import __version__
 
 import time
 
-from . import access, auth, profile, verify
+from . import access, auth, barcolor, profile, verify
 from .files import human
 from .menus import action
 from .terminal import clean_text, esc
@@ -98,7 +98,7 @@ async def profile_info(s, arg: str) -> None:
     if verify.active(s.server.config):
         await s.term.send("|11%-16s|15%s|07\n" % (s.t("verify.status"), s.t("verify.status." + ("yes" if me["email_verified"] else "no"))))
     mode = me["menu_mode"] or "default"
-    for key, value in (("prefs.menumode", s.t("prefs.menumode." + mode)), ("prefs.screen", _size_text(s)),
+    for key, value in (("prefs.menumode", s.t("prefs.menumode." + mode)), ("prefs.bar", _bar_name(s)), ("prefs.screen", _size_text(s)),
                        ("prefs.protocol", _protocol_names(s).get(me["protocol"], s.t("prefs.protocol.ask")))):
         await s.term.send("|11%-16s|15%s|07\n" % (s.t(key), esc(value)))
     left = s.time_left()
@@ -291,6 +291,27 @@ async def set_menu_mode(s, arg: str) -> None:
     s.user["menu_mode"] = new
     await s.say("prefs.menumode.set", mode=s.t("prefs.menumode." + (new or "default")))
     await s.pause()
+
+
+@action("set_bar_color")
+async def set_bar_color(s, arg: str) -> None:
+    """Farbe des Lightbar-Balkens wechseln: '' (Standard der BBS) und alle Voreinstellungen der Reihe nach."""
+    names = [""] + list(barcolor.PRESETS)
+    now = s.user.get("bar_color", "")
+    new = arg if arg in names else (names[(names.index(now) + 1) % len(names)] if now in names else "")
+    s.server.db.update_user(s.user["id"], bar_color=new)
+    s.user["bar_color"] = new
+    await s.term.send("|10%s: |07" % s.t("prefs.bar") + barcolor_sample(s) + "\n")
+    await s.pause()
+
+
+def _bar_name(s) -> str:
+    return barcolor.name_of(barcolor.bar(s))
+
+
+def barcolor_sample(s) -> str:
+    code = barcolor.bar(s)
+    return "%s %s |16|07 (%s)" % (code, s.t("prefs.bar.sample"), esc(barcolor.name_of(code)))
 
 
 @action("set_screen_size")

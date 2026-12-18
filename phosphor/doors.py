@@ -27,13 +27,14 @@ import codecs
 import json
 import logging
 import os
+import re
 import shutil
 import sys
 import time
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
-from . import choice
+from . import barcolor, choice
 from .menus import LogoutRequest, action
 from .telnet import Disconnected, IdleTimeout
 from .terminal import esc
@@ -429,6 +430,12 @@ def _closing(s) -> bool:
     return bool(check and check())
 
 
+def listed_doors(s) -> List[Dict[str, Any]]:
+    """Die Spiele, die diesem Anrufer im Menü angezeigt werden: nicht ausgeblendet, Stufe und Gruppen erfüllt."""
+    return [d for d in load_doors(s.server.base_dir)
+            if not d.get("hidden") and s.level >= int(d.get("level", 0)) and _door_groups_ok(s, d)]
+
+
 def _door_groups_ok(s, door: dict) -> bool:
     """Hat ein Door `"groups": [...]`, müssen Benutzer Mitglied einer dieser Gruppen sein (Stufe 200+ immer)."""
     if door.get("acs") and not s.server.db.acs_ok(str(door["acs"]), s.user["id"], s.level):
@@ -442,11 +449,11 @@ def _door_groups_ok(s, door: dict) -> bool:
 DOOR_ART_ROWS, DOOR_ART_COLUMNS = 5, (4, 42)         # Plätze, die das Bild `doors_menu` für die Liste frei lässt
 
 
-def _door_entry(n: int, door: Dict[str, Any], selected: bool) -> str:
+def _door_entry(n: int, door: Dict[str, Any], selected: bool, color: str = "|17|15") -> str:
     """Ein Spiel an seinem Platz im Bild, mit Balken oder ohne."""
     column, row = divmod(n, DOOR_ART_ROWS)
     key, name = esc(str(door["key"]).upper()), esc(str(door["name"])[:30])
-    text = "|17|15[%s] %s|16|07" % (key, name) if selected else "|12[%s] |07%s" % (key, name)
+    text = "%s[%s] %s|16|07" % (color, key, name) if selected else "|12[%s] |07%s" % (key, name)
     return "\x1b[%d;%dH%s" % (5 + row, DOOR_ART_COLUMNS[column], text)
 
 
@@ -457,11 +464,23 @@ async def _door_screen(s, doors: List[Dict[str, Any]], sel: int = -1) -> bool:
     art = s.theme.screen("doors_menu", s.lang, s.term.columns)
     if art is None:
         return False
-    out = ["|CL", art.rstrip("\n")]
-    out += [_door_entry(n, d, n == sel) for n, d in enumerate(doors)]
-    out.append("\x1b[24;4H")
-    await s.term.send("".join(out))
+    art = art.rstrip("\n")
+    if art.count("\n") + 1 >= s.term.height:                # keine freie Zeile für die Eingabe: lieber die Liste zeigen
+        return False
+    out = ["|CL", art]
+    out += [_door_entry(n, d, n == sel, barcolor.bar(s)) for n, d in enumerate(doors)]
+    prompt, _home = _art_prompt(s)
+    await s.term.send("".join(out) + prompt)
     return True
+
+
+def _art_prompt(s) -> Tuple[str, str]:
+    """Eingabezeile in der letzten Bildschirmzeile, ohne Zeilenumbruch. Ein Umbruch dort würde das ganze Bild um eine
+    Zeile hochschieben, und die festen Koordinaten der Spiele stimmten nicht mehr. Gibt (Zeile zeichnen, Schreibmarke)."""
+    text = s.t("doors.prompt").lstrip("\n")
+    row = s.term.height
+    col = min(s.term.columns, len(re.sub(r"\|\d\d", "", text)) + 1)
+    return s.term.goto(1, row) + "\x1b[K" + text, s.term.goto(col, row)
 
 
 async def _art_key(s, doors: List[Dict[str, Any]], sel: int):
@@ -475,13 +494,14 @@ async def _art_key(s, doors: List[Dict[str, Any]], sel: int):
             return key, sel
         new = (sel + step) % len(doors) if abs(step) == 1 else sel + step
         if 0 <= new < len(doors):
-            await s.term.send(_door_entry(sel, doors[sel], False) + _door_entry(new, doors[new], True) + "\x1b[24;4H")
+            await s.term.send(_door_entry(sel, doors[sel], False) + _door_entry(new, doors[new], True, barcolor.bar(s))
+                              + _art_prompt(s)[1])
             sel = new
 
 
 @action("doors")
 async def doors_menu(s, arg: str) -> None:
-    doors = [d for d in load_doors(s.server.base_dir) if s.level >= int(d.get("level", 0)) and _door_groups_ok(s, d)]
+    doors = listed_doors(s)
     sel = 0
     while True:
         bar = choice.enabled(s)
@@ -493,7 +513,6 @@ async def doors_menu(s, arg: str) -> None:
             await s.pause()
             return
         if drawn:
-            await s.say("doors.prompt", nl=False)
             key, sel = await _art_key(s, doors, sel)
         else:
             block = "".join("  |14[%s]|07 %s\n" % (esc(str(d["key"]).upper()), esc(str(d["name"]))) for d in doors)

@@ -1,5 +1,13 @@
 # Changes by version
 
+## 0.36.0 (2026-12-18)
+- New: **colour of the selection bar** is adjustable: per caller in the profile (key `C`), per menu and per item in the menu workshop, for the whole BBS in Settings and per theme (`bar.color`). Names or codes like `|20|15`
+- New: **door management** in the control panel: reorder games with arrows, hide them (`"hidden"`) and spot duplicate keys at once
+- New: menu workshop: **copy a menu as a new menu**; bar colour per menu; the menu check knows `bar`
+
+## 0.35.4 (2026-12-18)
+- Fixed: in the games menu with an ANSI picture (for example the "gehirn" theme) the prompt in the last row pushed the whole picture up by one row in 24-row windows. Moving the bar then showed entries twice and two bars at once. The prompt is now placed in the last row without a line break; if the picture leaves no free row, the BBS shows the plain list
+
 ## 0.35.3 (2026-12-18)
 - Fixed: on Python 3.12/3.13 (Raspberry Pi OS Trixie) the caller was disconnected after a door ended ("read() called while another coroutine is already waiting"). Cancelled reads now release the connection completely
 
