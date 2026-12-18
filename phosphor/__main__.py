@@ -42,6 +42,9 @@ def cmd_init(args) -> int:
             "key": "G", "name": "Number Guess / Zahlenraten", "level": 10, "pty": False, "encoding": "utf8",
             "max_minutes": 15, "command": ["{python}", "-m", "phosphor.doors_examples.guess"]}],
             indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    from .games import install_all
+    for note in install_all(base):
+        print(note)
     db = Database(base / "data" / "bbs.db")
     if db.get_user_by_handle(cfg.sysop_name):
         print("Sysop-Konto '%s' existiert bereits." % cfg.sysop_name)

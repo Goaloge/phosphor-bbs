@@ -1,5 +1,8 @@
 # Changes by version
 
+## 0.34.0 (2026-12-18)
+- Two multiplayer doors are bundled and added by `init`: Radio Silence (F) and Spurlos (S)
+
 ## 0.33.0 (2026-12-18)
 - Lightbar in all choice menus: doors, command lines (messages, mail, files, sysop), theme choice, login menu
 

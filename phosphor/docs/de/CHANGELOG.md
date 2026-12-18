@@ -1,5 +1,8 @@
 # Änderungen nach Version
 
+## 0.34.0 (2026-12-18)
+- Zwei Mehrspieler-Doors werden mitgeliefert und bei `init` eingetragen: Funkstille (F) und Spurlos (S)
+
 ## 0.33.0 (2026-12-18)
 - Lightbar in allen Auswahlmenüs: Doors, Befehlszeilen (Nachrichten, Post, Dateien, Sysop), Theme-Wahl, Anmeldemenü
 
