@@ -343,7 +343,9 @@ class FtnConfig:
     unknown_echoes: str = "auto"                    # Post für Echos ohne Brett: hold = aufheben, drop = verwerfen, auto = aufheben, aus großen Bündeln verwerfen
     auto_boards: bool = False                       # Bretter für neue Echos von meinen Uplinks selbst anlegen
     auto_patterns: List[str] = field(default_factory=lambda: ["*"])   # nur Echos, die zu einem dieser Muster passen
-    auto_daily: int = 500                           # höchstens so viele neue Bretter je Tag
+    auto_daily: int = 500                           # höchstens so viele neue Bretter und Dateibereiche je Tag
+    auto_files: bool = False                        # Dateibereiche für neue TIC-Bereiche von meinen Uplinks selbst anlegen
+    auto_folder: bool = True                        # neu angelegte Bretter und Dateibereiche in einen Ordner mit dem Netznamen legen
     paused: set = field(default_factory=set)        # Echos abgeschalteter Links: Beiträge bleiben liegen
     networks: List["FtnConfig"] = field(default_factory=list)            # weitere Netze mit eigener Adresse
 
@@ -433,6 +435,7 @@ class FtnConfig:
                    auto_boards=bool(data.get("auto_boards", False)),
                    auto_patterns=[str(p).strip().upper()[:60] for p in (data.get("auto_patterns") or ["*"]) if str(p).strip()][:50] or ["*"],
                    auto_daily=max(1, min(5000, int(data.get("auto_daily", 500)))),
+                   auto_files=bool(data.get("auto_files", False)), auto_folder=bool(data.get("auto_folder", True)),
                    links=links, areas=areas, hub=bool(data.get("hub", False)),
                    max_hops=max(1, min(60, int(data.get("max_hops", 20)))),
                    nodelist=str(data.get("nodelist", "nodelist.*")),
@@ -529,7 +532,7 @@ class FtnManager:
         self._warned_full = False
         self._area_cache: Dict[str, bool] = {}
         self.auto_file = root / "auto_areas.json"
-        self._auto: Dict[str, Any] = {"areas": {}, "day": "", "count": 0}
+        self._auto: Dict[str, Any] = {"areas": {}, "files": {}, "day": "", "count": 0}
         self._auto_dirty = False
         self._auto_warned = False
         self._subs_dirty: set = set()
@@ -565,11 +568,14 @@ class FtnManager:
         try:
             data = json.loads(self.auto_file.read_text(encoding="utf-8")) if self.auto_file.exists() else {}
             self._auto = {"areas": {str(k).upper(): str(v) for k, v in (data.get("areas") or {}).items()},
+                          "files": {str(k).upper(): str(v) for k, v in (data.get("files") or {}).items()},
                           "day": str(data.get("day", "")), "count": int(data.get("count", 0))}
         except (OSError, ValueError, AttributeError, TypeError):
             log.error("FTN: %s ist unlesbar, automatisch angelegte Bretter werden ignoriert", self.auto_file)
         for tag, local in self._auto["areas"].items():
             self.cfg.areas.setdefault(tag, {"area": local, "name": tag})
+        for tag, local in self._auto["files"].items():
+            self.cfg.tic_areas.setdefault(tag, {"area": local, "name": tag})
 
     def _save_auto(self) -> None:
         tmp = self.auto_file.with_suffix(".tmp")
@@ -577,42 +583,86 @@ class FtnManager:
         os.replace(tmp, self.auto_file)
         self._auto_dirty = False
 
-    def _auto_local(self, tag: str) -> str:
-        """Ein freies Kürzel für das neue Brett: höchstens 20 Zeichen aus a-z, 0-9, _ und -."""
+    def _auto_local(self, tag: str, files: bool = False) -> str:
+        """Ein freies Kürzel für das neue Brett (oder den Dateibereich): höchstens 20 Zeichen aus a-z, 0-9, _ und -."""
         db = self.server.db
+        taken = db.file_area_tag_exists if files else db.area_tag_exists
         base = re.sub(r"[^a-z0-9_\-]", "_", tag.lower())[:20] or "echo"
-        if not db.area_tag_exists(base):
+        if not taken(base):
             return base
         for i in range(2, 100000):
             suffix = str(i)
             cand = base[:20 - len(suffix)] + suffix
-            if not db.area_tag_exists(cand):
+            if not taken(cand):
                 return cand
         raise ValueError("kein freies Kürzel für %s" % tag)
+
+    def _auto_folder(self, kind: str, area_id: int) -> None:
+        """Den neuen Bereich in den Ordner „<Netzname>“ legen (wird bei Bedarf angelegt)."""
+        if not self.cfg.auto_folder:
+            return
+        db = self.server.db
+        name = (self.cfg.name or self.cfg.domain or "FidoNet")[:40]
+        row = db.conn.execute("SELECT id FROM folders WHERE kind=? AND parent_id IS NULL AND name=?", (kind, name)).fetchone()
+        folder = row[0] if row else db.create_folder(kind, None, name, "FidoNet")
+        db.move_area(kind, area_id, folder)
+
+    def _auto_budget(self) -> bool:
+        """Darf heute noch ein Bereich automatisch angelegt werden? Zählt Bretter und Dateibereiche zusammen."""
+        today = time.strftime("%Y-%m-%d")
+        if self._auto["day"] != today:
+            self._auto["day"], self._auto["count"] = today, 0
+        if self._auto["count"] >= self.cfg.auto_daily:
+            if not self._auto_warned:
+                log.warning("FTN: Tageslimit von %d neuen Bereichen erreicht, weitere werden heute nicht angelegt", self.cfg.auto_daily)
+                self._auto_warned = True
+            return False
+        return True
+
+    def _auto_allowed(self, link: Link, tag: str) -> bool:
+        return bool(link.host or link.use_nodelist) and bool(AUTO_TAG_RE.match(tag)) and any(
+            fnmatch.fnmatchcase(tag, p) for p in self.cfg.auto_patterns)
+
+    def auto_file_area(self, link: Link, tag: str) -> Optional[str]:
+        """Für einen neuen TIC-Bereich von einem eigenen Uplink einen Dateibereich anlegen. Gibt das lokale Kürzel zurück."""
+        cfg, db = self.cfg, self.server.db
+        tag = tag.upper()
+        if not cfg.auto_files or self._retrying or not self._auto_allowed(link, tag):
+            return None
+        spec = cfg.tic_areas.get(tag)
+        if spec is None:
+            if not self._auto_budget():
+                return None
+            local = self._auto_local(tag, files=True)
+            db.create_file_area(local, tag, "FidoNet file area %s" % tag, read_level=0, download_level=10, upload_level=255)
+            self._auto_folder("f", db.file_area_by_tag(local)["id"])
+            spec = cfg.tic_areas[tag] = {"area": local, "name": tag}
+            self._auto["files"][tag] = local
+            self._auto["count"] += 1
+            self._auto_dirty = True
+            log.info("FTN: neuer Dateibereich %s (%s) von %s angelegt", local, tag, link.address)
+        if not link.receives(tag):
+            link.tic_add.append(tag)
+            self._subs_dirty.add(link.key)
+        return str(spec.get("area") or tag.lower())
 
     def _auto_board(self, link: Link, tag: str) -> bool:
         """Für ein neues Echo von einem eigenen Uplink ein Brett anlegen und beim Uplink eintragen. True, wenn danach alles da ist."""
         cfg, db = self.cfg, self.server.db
-        if not cfg.auto_boards or self._retrying or not (link.host or link.use_nodelist):
+        if not cfg.auto_boards or self._retrying or not self._auto_allowed(link, tag):
             return False                                    # nur Gegenstellen, die wir selbst anrufen, nie Downlinks
-        if not AUTO_TAG_RE.match(tag) or not any(fnmatch.fnmatchcase(tag, p) for p in cfg.auto_patterns):
-            return False
         if tag not in cfg.areas:
             existing = db.area_by_echotag(tag)
             if existing is not None:                         # Brett gibt es schon (von Hand), nur bekannt machen
                 cfg.areas[tag] = {"area": existing["tag"], "name": existing["name"]}
             else:
-                today = time.strftime("%Y-%m-%d")
-                if self._auto["day"] != today:
-                    self._auto["day"], self._auto["count"] = today, 0
-                if self._auto["count"] >= cfg.auto_daily:
-                    if not self._auto_warned:
-                        log.warning("FTN: Tageslimit von %d neuen Brettern erreicht, weitere Echos werden heute nicht angelegt", cfg.auto_daily)
-                        self._auto_warned = True
+                if not self._auto_budget():
                     return False
                 local = self._auto_local(tag)
                 db.create_area(local, tag, "FidoNet echo %s" % tag)
-                db.set_echotag(db.area_by_tag(local)["id"], tag)
+                area = db.area_by_tag(local)
+                db.set_echotag(area["id"], tag)
+                self._auto_folder("m", area["id"])
                 cfg.areas[tag] = {"area": local, "name": tag}
                 self._auto["areas"][tag] = local
                 self._auto["count"] += 1

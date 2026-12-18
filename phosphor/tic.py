@@ -233,7 +233,7 @@ class TicHandler:
 
     @staticmethod
     def link_allows(link, tag: str) -> bool:
-        return "*" in link.tic_areas or tag.upper() in link.tic_areas
+        return "*" in link.tic_areas or tag.upper() in link.tic_areas or tag.upper() in link.tic_add
 
     # --- Eigene Dateien verteilen (Auto-Hatch) ---
     def _seen(self) -> Dict[str, List[str]]:
@@ -355,7 +355,7 @@ class TicHandler:
                 raise TicError("TIC too large")
             tic = parse(p.read_bytes())
             sender = self._authenticate(tic)
-            local = self.local_area(tic.area)
+            local = self.local_area(tic.area) or self.mgr.auto_file_area(sender, tic.area)
             if local is None:
                 raise TicError("area %s not configured" % tic.area)
             if not self.link_allows(sender, tic.area):

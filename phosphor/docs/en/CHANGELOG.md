@@ -1,5 +1,10 @@
 # Changes by version
 
+## 0.51.0 (2026-12-18)
+- New: **create file areas for new TIC areas automatically** (switch per network, like for boards). If your uplink sends a file for an unknown TIC area, the BBS creates the file area and subscribes it at the uplink. Only with the right TIC password, only for uplinks you call yourself, and only for areas matching the patterns
+- New: **folder per network.** Automatically created boards and file areas go into a folder named after the network (for example "Fidonet") and appear grouped below it in the message and file menus. Can be switched off
+- Changed: boards and file areas share the daily limit for new areas
+
 ## 0.50.0 (2026-12-18)
 - Fixed: **replies to netmail now go back out as netmail.** Before, "Reply" in the mailbox only said "user not found", because the sender ("Name (2:240/1)") is not a local user. Now the BBS fills in name and address itself, the subject becomes "Re: …", and the reply lands in the netmail outbox
 - New: **netmail is marked with `@` before the sender in the mailbox list**, ordinary mail is not

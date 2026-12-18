@@ -56,3 +56,9 @@ Wer wie bei Mystic alle Echos eines Hubs lesen will, schaltet unter **FidoNet �
 Die Bretter heißen wie das Echo (Kürzel kleingeschrieben, höchstens 20 Zeichen). Nachrichten, die vor dem Einschalten verworfen wurden, kommen nicht zurück; dafür kannst du beim Uplink per AreaFix `%RESCAN` anfragen. Willst du ein Echo doch nicht, löschst du das Brett auf der Echomail-Seite und bestellst es beim Uplink ab.
 
 Für den Start: Mit **„Rückblick 2 Tage“** (oder 7) beim Uplink fordert die BBS per AreaFix `%RESCAN D=n` die letzten Tage aller abonnierten Echos noch einmal an. Die Antwort kommt beim nächsten Abruf, und dank des Schalters entstehen dabei sofort alle Bretter samt Nachrichten.
+
+## Dateibereiche automatisch anlegen (TIC)
+
+Wie bei den Brettern gibt es je Netz den Schalter **„Dateibereiche für neue TIC-Bereiche automatisch anlegen“** (unter „Weitere Einstellungen“). Voraussetzungen: TIC ist unter „Dateien & FREQ“ eingeschaltet, und der Uplink hat ein **TIC-Passwort**. Kommt dann eine `.TIC` für einen Bereich, den du nicht eingetragen hast, legt die BBS den Dateibereich an (Kürzel aus dem Bereichsnamen, höchstens 20 Zeichen) und trägt ihn beim Uplink als bestellt ein. Es gelten dieselben Muster und dasselbe Tageslimit wie bei den Brettern. Ein falsches TIC-Passwort legt nie einen Bereich an. Die Liste steht in `data/ftn/auto_areas.json`.
+
+Mit **„Neue Bretter und Dateibereiche in einen Ordner mit dem Netznamen legen“** (Standard: an) stehen alle automatisch angelegten Bretter und Dateibereiche gesammelt unter einem Ordner, zum Beispiel „Fidonet“, im Nachrichten- und im Dateimenü.

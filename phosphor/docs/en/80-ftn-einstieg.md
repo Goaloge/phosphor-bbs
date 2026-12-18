@@ -56,3 +56,9 @@ If you want to read all echoes of a hub, as in Mystic, switch on "Create boards 
 Boards are named like the echo (short code in lower case, at most 20 characters). Messages that were discarded before you switched it on do not come back; ask the uplink for `%RESCAN` via AreaFix for that. If you do not want an echo after all, delete the board on the Echomail page and unsubscribe it at the uplink.
 
 To get started: **"Look back 2 days"** (or 7) at the uplink makes the BBS ask for the last days of all subscribed echoes again via AreaFix `%RESCAN D=n`. The answer arrives with the next call, and thanks to the switch all boards are created at once, with their messages.
+
+## Creating file areas automatically (TIC)
+
+As for boards, each network has the switch **"Create file areas for new TIC areas automatically"** (under "More settings"). Requirements: TIC is switched on under "Files & FREQ", and the uplink has a **TIC password**. If a `.TIC` then arrives for an area you have not entered, the BBS creates the file area (short code from the area name, at most 20 characters) and subscribes it at the uplink. The same patterns and the same daily limit as for boards apply. A wrong TIC password never creates an area. The list is kept in `data/ftn/auto_areas.json`.
+
+With **"Put new boards and file areas into a folder named after the network"** (default: on), all automatically created boards and file areas appear grouped under one folder, for example "Fidonet", in the message and file menus.

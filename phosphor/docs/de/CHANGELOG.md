@@ -1,5 +1,10 @@
 # Änderungen nach Version
 
+## 0.51.0 (2026-12-18)
+- Neu: **Dateibereiche für neue TIC-Bereiche automatisch anlegen** (Schalter je Netz, wie bei den Brettern). Kommt von deinem Uplink eine Datei für einen unbekannten TIC-Bereich, legt die BBS den Dateibereich an und trägt ihn beim Uplink ein. Nur mit richtigem TIC-Passwort, nur für Uplinks, die du selbst anrufst, und nur für Bereiche, die zu den Mustern passen
+- Neu: **Ordner je Netz.** Automatisch angelegte Bretter und Dateibereiche kommen in einen Ordner mit dem Namen des Netzes (zum Beispiel „Fidonet“) und stehen im Nachrichten- und im Dateimenü gesammelt darunter. Abschaltbar
+- Geändert: Bretter und Dateibereiche teilen sich das Tageslimit für neue Bereiche
+
 ## 0.50.0 (2026-12-18)
 - Behoben: **Antworten auf Netmail gehen jetzt als Netmail zurück.** Bisher meldete das Postfach bei „Antworten“ nur „Benutzer nicht gefunden“, weil der Absender („Name (2:240/1)“) kein lokaler Benutzer ist. Jetzt setzt die BBS Name und Adresse selbst ein, der Betreff wird „Re: …“, und die Antwort liegt im Netmail-Ausgang
 - Neu: **Netmail ist in der Postfachliste mit `@` vor dem Absender gekennzeichnet**, normale Post nicht
