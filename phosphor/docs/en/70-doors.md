@@ -10,6 +10,7 @@ Main menu `G`. Doors live in `config/doors.json` (`init` creates an example):
 - `command` is an argument list, not a shell. Placeholders: `{python}` `{node}` `{handle}` `{dir}` `{dropfile}` `{door32}`.
 - Each start gets its own folder with **DOOR.SYS**, **DOOR32.SYS**, **CHAIN.TXT** and **DOOR.JSON** (user, node, time left, language, terminal), removed afterwards.
 - **CHAIN.TXT** follows the WWIV layout with 32 lines for older games; commands can use `{chain}`. Not yet tried with a real game.
+- `"socket": true` (macOS/Linux only, since 0.53.0) gives the program a **socket handle** instead of pipes, as Mystic does: the number is in `DOOR32.SYS` (line 2) and in the placeholder `{socket}`. Needed for Door32 programs that expect a handle, for example uMRC. Input passes through raw (Enter is CR). Use `"encoding": "cp437"` for ANSI programs.
 - `"pty": true` (macOS/Linux) runs the program on a pseudo terminal, needed for curses programs. Without it pipes are used and the BBS echoes input (`"echo": false` turns that off).
 - `"encoding": "cp437"` for classic ANSI doors.
 - The program gets a minimal environment. It ends when the caller hangs up or time runs out.
@@ -35,6 +36,7 @@ In the menu editor add an item with the action `telnet:host:port`, for example `
 In the control panel, **System → Doors** starts with the card "Order and visibility":
 
 - **▲** and **▼** move a game up or down. The games appear in the BBS menu in exactly this order (in a theme picture from top to bottom, in columns of five).
+- The games list is a menu ("doors" in the menu workshop): picture, places, keys and colours are set there. `"x"`, `"y"` and `"width"` in the door entry fix a game's place on the picture.
 - "**show in menu**" hides a game without deleting it (`"hidden": true` in `doors.json`). Callers no longer see it; settings and game folder stay.
 - A **key used twice** is marked red. Saving only works once every key appears once.
 

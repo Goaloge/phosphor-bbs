@@ -7,7 +7,7 @@ Sysops (Stufe 200+) können einem Anrufer live zusehen: Sysop-Menü `[N]` (Nodes
 - **Einstellungen:** `spy_enabled` schaltet Zusehen und Übernahme ganz ab, `spy_takeover` nur die Übernahme (beide im Sysop-Menü `[C]` oder in `config/bbs.json`).
 - **Nicht dabei:** Mitschnitt in eine Datei, ein Hinweis an den Anrufer schon beim bloßen Zusehen und Übernahme über das Web-Dashboard.
 
-In der Oberfläche stellst du alles mit Eingabefeldern ein: **FidoNet → Server** (Adressen, Gegenstellen mit allen Passwörtern, Routing, Hub, Nodelist, weitere Netze), **Echomail** (Bretter, AreaFix-Bestellung) und **Dateien & FREQ** (TIC, Dateianforderungen).
+In der Oberfläche stellst du alles mit Eingabefeldern ein: **Netzwerk → Netze und Uplinks** (Adressen, Gegenstellen mit allen Passwörtern, Routing, Hub, Nodelist, weitere Netze), **Echomail** (Bretter, AreaFix-Bestellung) und **Dateien & FREQ** (TIC, Dateianforderungen).
 
 - `"uplink_password"`: dein AreaFix-Passwort bei dieser Gegenstelle. „Bretter bestellen“ und „Liste anfordern“ legen damit eine Netmail an `AreaFix` in den Ausgang (braucht `netmail`).
 - `"active": false`: Gegenstelle ruht; Beiträge für ihre Echos bleiben liegen.

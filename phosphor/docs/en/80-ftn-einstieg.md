@@ -12,17 +12,17 @@
 2. Your uplink gives you: address, host name and port, session password, packet password, AreaFix password.
 
 ## Enter it
-1. Panel → FidoNet → Server: your address, origin text.
+1. Panel → Netzwerk → Netze und Uplinks: your address, origin text.
 2. Add the link: address, host, passwords, netmail on.
 3. Polling interval, e.g. 60 minutes.
 
 ## Order boards
-1. FidoNet → Echomail: "Liste anfordern" puts a netmail to AreaFix into the outbound.
+1. Netzwerk → Bretter (Echomail): "Liste anfordern" puts a netmail to AreaFix into the outbound.
 2. After the next call the answer is in your mail.
 3. Start with **one test echo** and map each echo to a local area.
 
 ## First call
-In the panel: **FidoNet → Server**, at the uplink **"Jetzt abrufen"** (also next to "Liste anfordern" under **Echomail**). The call is made by the running BBS, so it must be running, and the link must be saved and the BBS restarted afterwards. Next to the button you see when it last called and what came out (for example `ok: sent 0, received 3` or the reason for the failure); this also covers the automatic calls at the "Abrufen alle … Minuten" interval.
+In the panel: **Netzwerk → Netze und Uplinks**, at the uplink **"Jetzt abrufen"** (also next to "Liste anfordern" under **Echomail**). The call is made by the running BBS, so it must be running, and the link must be saved and the BBS restarted afterwards. Next to the button you see when it last called and what came out (for example `ok: sent 0, received 3` or the reason for the failure); this also covers the automatic calls at the "Abrufen alle … Minuten" interval.
 
 Or in the sysop menu `W` with `P`: poll and check for errors; `bbs.log` has details. Then write a test message in the test echo.
 
@@ -46,7 +46,7 @@ FidoNet functions are tested only between Phosphor instances, not against binkd,
 
 ### Creating boards automatically
 
-If you want to read all echoes of a hub, as in Mystic, switch on "Create boards for new echoes automatically" under **FidoNet → network → More settings**. From then on the BBS creates a board for every new echo that comes from one of your uplinks and subscribes it at the uplink.
+If you want to read all echoes of a hub, as in Mystic, switch on "Create boards for new echoes automatically" under **Network → Networks and uplinks → More settings**. From then on the BBS creates a board for every new echo that comes from one of your uplinks and subscribes it at the uplink.
 
 | Setting | Meaning |
 |---|---|

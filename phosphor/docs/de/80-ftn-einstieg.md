@@ -12,17 +12,17 @@
 2. Von deinem Uplink erhältst du: seine Adresse, Rechnername und Port, Sitzungspasswort, Paketpasswort, AreaFix-Passwort.
 
 ## Eintragen
-1. Oberfläche → FidoNet → Server: eigene Adresse, Origin-Text.
+1. Oberfläche → Netzwerk → Netze und Uplinks: eigene Adresse, Origin-Text.
 2. Gegenstelle anlegen: Adresse, Rechnername, Passwörter, „Netmail“ an.
 3. Anruftakt, zum Beispiel 60 Minuten.
 
 ## Bretter bestellen
-1. FidoNet → Echomail: „Liste anfordern“. Das legt eine Netmail an AreaFix in den Ausgang.
+1. Netzwerk → Bretter (Echomail): „Liste anfordern“. Das legt eine Netmail an AreaFix in den Ausgang.
 2. Nach dem nächsten Anruf steht die Antwort in deiner Post.
 3. Zuerst **ein Test-Echo** bestellen und jedem Echo einen lokalen Bereich zuordnen.
 
 ## Erster Anruf
-In der Oberfläche: **FidoNet → Server**, beim Uplink **„Jetzt abrufen“** (gleich bei „Liste anfordern“ unter **Echomail**). Der Anruf kommt aus der laufenden BBS, deshalb muss sie laufen, und die Gegenstelle muss gespeichert und die BBS danach neu gestartet sein. Neben dem Knopf steht, wann zuletzt angerufen wurde und was dabei herauskam (zum Beispiel `ok: sent 0, received 3` oder der Fehlergrund); das gilt auch für die automatischen Anrufe im Takt von „Abrufen alle … Minuten“.
+In der Oberfläche: **Netzwerk → Netze und Uplinks**, beim Uplink **„Jetzt abrufen“** (gleich bei „Liste anfordern“ unter **Echomail**). Der Anruf kommt aus der laufenden BBS, deshalb muss sie laufen, und die Gegenstelle muss gespeichert und die BBS danach neu gestartet sein. Neben dem Knopf steht, wann zuletzt angerufen wurde und was dabei herauskam (zum Beispiel `ok: sent 0, received 3` oder der Fehlergrund); das gilt auch für die automatischen Anrufe im Takt von „Abrufen alle … Minuten“.
 
 Oder im Sysop-Menü `W` mit `P`: anrufen, dann prüfen, ob ein Fehler gemeldet wird. `bbs.log` zeigt die Einzelheiten. Danach eine Testnachricht im Test-Echo schreiben.
 
@@ -46,7 +46,7 @@ Die FidoNet-Funktionen sind nur zwischen Phosphor-Instanzen getestet, nicht gege
 
 ### Bretter automatisch anlegen
 
-Wer wie bei Mystic alle Echos eines Hubs lesen will, schaltet unter **FidoNet → Netz → Weitere Einstellungen** „Bretter für neue Echos automatisch anlegen“ ein. Danach legt die BBS für jedes neue Echo, das von einem deiner Uplinks kommt, selbst ein Brett an und trägt es beim Uplink ein.
+Wer wie bei Mystic alle Echos eines Hubs lesen will, schaltet unter **Netzwerk → Netze und Uplinks → Weitere Einstellungen** „Bretter für neue Echos automatisch anlegen“ ein. Danach legt die BBS für jedes neue Echo, das von einem deiner Uplinks kommt, selbst ein Brett an und trägt es beim Uplink ein.
 
 | Einstellung | Bedeutung |
 |---|---|

@@ -83,7 +83,7 @@ def _date(v: Any, label: str) -> Optional[int]:
 
 
 class Data:
-    READS = {"users", "user", "groups", "levels", "areas", "polls", "bbslist", "menus", "menu", "screens", "screen_get", "art_load", "texts", "overview", "online", "poll_state", "poll_log", "held_state"}
+    READS = {"users", "user", "groups", "levels", "areas", "polls", "bbslist", "menus", "menu", "screens", "screen_get", "art_load", "texts", "overview", "online", "poll_state", "poll_log", "held_state", "stats", "network", "events"}
     WRITES = {"user_create", "user_update", "user_password", "user_groups", "user_credits", "user_delete",
               "group_save", "group_delete", "group_members", "levels_save", "mass_upload", "area_save", "area_delete",
               "folder_save", "folder_delete", "reorder", "poll_create", "poll_close", "poll_delete",
@@ -152,6 +152,20 @@ class Data:
         data["programs"] = syscheck.check(self.base, cfg)
         data["system"] = syscheck.current_system()
         return data
+
+    def stats(self) -> Dict[str, Any]:
+        from . import gui_stats
+        with self._db() as db:
+            return gui_stats.stats(db)
+
+    def network(self) -> Dict[str, Any]:
+        from . import gui_stats
+        with self._db() as db:
+            return gui_stats.network(self.base, db)
+
+    def events(self, limit: int = 80) -> Dict[str, Any]:
+        from . import gui_stats
+        return gui_stats.events(self.base, int(limit))
 
     def online(self) -> Dict[str, Any]:
         from . import control

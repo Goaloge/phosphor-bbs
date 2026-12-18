@@ -273,6 +273,22 @@ class SshTests(Base):
         self.assertIsNotNone(self.db.get_user_by_handle("sshuser"))
         conn.close()
 
+    async def test_old_terminal_clients_can_connect_with_rsa_or_ecdsa_and_cbc(self):
+        """SyncTERM & Co. können oft kein Ed25519 und keine GCM/CTR-Chiffren: Der Server bietet RSA, ECDSA und CBC zusätzlich an."""
+        cfg = self.base / "config"
+        for name in ("ssh_host_key", "ssh_host_key_rsa", "ssh_host_key_ecdsa"):
+            self.assertTrue((cfg / name).exists(), name)
+        conn = await asyncssh.connect("127.0.0.1", self.server.ssh_port, username="alice", password="password1",     # genau das Angebot von SyncTERM (cryptlib)
+                                      known_hosts=None, public_key_auth=False, kbdint_auth=False, kex_algs=["ecdh-sha2-nistp256"],
+                                      server_host_key_algs=["rsa-sha2-256"], encryption_algs=["aes256-ctr"], mac_algs=["hmac-sha2-256"])
+        conn.close()
+        for alg in ("ssh-rsa", "rsa-sha2-256", "ecdsa-sha2-nistp256", "ssh-ed25519"):
+            conn = await asyncssh.connect("127.0.0.1", self.server.ssh_port, username="alice", password="password1",
+                                          known_hosts=None, public_key_auth=False, kbdint_auth=False,
+                                          server_host_key_algs=[alg], encryption_algs=["aes128-cbc"])
+            self.assertEqual(conn.get_extra_info("send_cipher"), "aes128-cbc")
+            conn.close()
+
     async def test_binary_upload_over_ssh(self):
         data = os.urandom(2500) + b"\xff\xff\xff" + b"\r\n\r\x00" * 50 + b"END"
         src = Path(self.tmp.name) / "blob.bin"

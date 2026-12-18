@@ -792,5 +792,6 @@
   "adm.user.noidle": "|14Ohne Leerlaufgrenze.",
   "fse.spell.none": "Keine Wortliste eingerichtet.",
   "fse.spell.ok": "Keine unbekannten Wörter gefunden.",
-  "fse.spell.found": "Unbekannt: {word}  (Strg-P: weiter)"
+  "fse.spell.found": "Unbekannt: {word}  (Strg-P: weiter)",
+  "menu.doors.title": "Doors / Spiele"
 }

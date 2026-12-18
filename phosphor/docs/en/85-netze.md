@@ -2,7 +2,7 @@
 
 ## In the control panel
 
-FidoNet → Server (addresses, links, routing, hub, nodelist, further networks), Echomail (boards, AreaFix orders), Files & FREQ. `"uplink_password"` is your AreaFix password at that uplink; `"active": false` pauses a link.
+Netzwerk → Netze und Uplinks (addresses, links, routing, hub, nodelist, further networks), Echomail (boards, AreaFix orders), Files & FREQ. `"uplink_password"` is your AreaFix password at that uplink; `"active": false` pauses a link.
 
 ## Several networks
 
@@ -20,7 +20,7 @@ The top level of `ftn.json` is the main network; more go under `networks`:
 }
 ```
 
-Each network needs its **own zone** and unique echo and TIC names. One BinkP port serves all. **Domain (since 0.42.0):** some uplinks expect the address with a domain, for example `21:1/100@fsxnet`. Set it per network (panel: FidoNet → Server, field "Domain", or `"domain"` in `ftn.json`): lower-case letters, digits, `_`, `.` and `-`. Empty means no domain, as before. It is not inherited from the main network. Addresses the other side sends with a domain were accepted before. Folders: `data/ftn/nets/<name>/`.
+Each network needs its **own zone** and unique echo and TIC names. One BinkP port serves all. **Domain (since 0.42.0):** some uplinks expect the address with a domain, for example `21:1/100@fsxnet`. Set it per network (panel: Netzwerk → Netze und Uplinks, field "Domain", or `"domain"` in `ftn.json`): lower-case letters, digits, `_`, `.` and `-`. Empty means no domain, as before. It is not inherited from the main network. Addresses the other side sends with a domain were accepted before. Folders: `data/ftn/nets/<name>/`.
 
 ## Encrypted: BinkP over TLS
 

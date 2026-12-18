@@ -52,9 +52,11 @@ Du brauchst **Python 3.9 oder neuer**. Lade das passende Paket unter [Releases](
 | System | Paket |
 |---|---|
 | Raspberry Pi OS, Debian, Ubuntu | `phosphor-bbs_VERSION_all.deb` |
-| Andere Linux-Systeme | `phosphor-bbs-VERSION-linux.tar.gz` |
+| Andere Linux-Systeme | `phosphor-bbs-VERSION-linux.tar.gz` (auch als `…-linux.zip`) |
 | macOS | `phosphor-bbs-VERSION-macos.zip` |
 | Windows | `phosphor-bbs-VERSION-windows.zip` |
+
+Für die Dateibereiche einer Mailbox gibt es alle Pakete auch als `.zip` mit `FILE_ID.DIZ` (das Debian-Paket als `phosphor-bbs-VERSION-debian.zip`); die Beschreibung steht dann beim Hochladen von selbst da.
 
 ### Raspberry Pi, Debian, Ubuntu
 

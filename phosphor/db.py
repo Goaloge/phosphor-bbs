@@ -495,7 +495,8 @@ class Database:
         return ref < (now or int(time.time())) - max_age_days * 86400
 
     def count_users(self) -> int:
-        return self.conn.execute("SELECT COUNT(*) FROM users WHERE system=0").fetchone()[0]
+        """Echte Konten: ohne das Netzkonto und ohne gelöschte (anonymisierte) Konten, die nur für alte Nachrichten bleiben."""
+        return self.conn.execute("SELECT COUNT(*) FROM users WHERE system=0 AND pw_hash!='!'").fetchone()[0]
 
     def list_users(self) -> List[Dict[str, Any]]:
         rows = self.conn.execute("SELECT * FROM users WHERE system=0 ORDER BY handle").fetchall()

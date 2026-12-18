@@ -1,5 +1,35 @@
 # Changes by version
 
+## 0.55.2 (2026-12-18)
+- SSH: besides Ed25519 the BBS now also offers RSA and ECDSA host keys and CBC ciphers so that older terminal programs (SyncTERM) can connect over SSH
+
+## 0.55.1 (2026-12-18)
+- New: **Insert all games as items** in the menu editor. Every door becomes a menu item of its own that can be renamed, given another key, moved or deleted; the games list is no longer a single automatic list
+
+## 0.55.0 (2026-12-18)
+- Changed: the **games list is a menu** ("doors" in the menu workshop). Before it had an ANSI picture with fixed places you could not set and no menu. Now you set the ANSI file, columns, first row, rows per column and width there; the caller's doors appear as menu items `door:key`, plus fixed items such as "Back". Single games can be put at a place of their own with `x`/`y`/`width` in `doors.json`. New in the menu editor: "Insert the caller's games"; the arrange window shows the game places as dashed boxes
+- The Enter key in the games list now starts the marked game (the games are on top, "Back" with key Q below)
+
+## 0.54.1 (2026-12-18)
+- New: **FILE_ID.DIZ** for all download packages. Every `.zip` holds it at the top, and there are `…-linux.zip` and `…-debian.zip` (the `.deb` with FILE_ID.DIZ); this lets the packages be uploaded into a board's file areas and describe themselves. The file is also in the project's main folder and is rewritten with the version at build time (45 characters wide, 14 lines, frame and blocks in CP437, no control codes)
+
+## 0.54.0 (2026-12-18)
+- New: **arrange items on the picture** in the menu workshop. Shows the menu's ANSI file; items are placed with a click and moved with the mouse (column and row go into x and y). A new item such as "MRC chat" with `door:C` can be put on the picture without counting cells
+
+## 0.53.1 (2026-12-18)
+- New: handbook page "MRC chat with uMRC"; `door:KEY` also starts **hidden** doors (level and groups still apply), so a door such as the MRC chat sits in the main menu instead of the games list
+
+## 0.53.0 (2026-12-18)
+- New: **socket handle for doors** (`"socket": true`, macOS/Linux only). As with Mystic the program gets a handle whose number is in DOOR32.SYS and as `{socket}`; in the door editor as "Socket-Handle statt Pipes". Door32 programs such as uMRC (Multi-Relay Chat) run this way
+- Fixed (tests): two tests adjusted to the intended behaviour of 0.49 to 0.51.1 (files that are not mail go to `other/`; filed files count from the day they were filed)
+
+## 0.52.0 (2026-12-18)
+- New: **tabs in the overview.** Statistik (14 days, logins by hour, busiest users, largest boards), Live-Netz (connections, folders and uplinks per network with "Jetzt abrufen") and Ereignisse (operating log and administration, filterable)
+- New: **menu workshop with an action picker.** "Aktion wählen …" lists every function of the BBS with a description; `goto`/`gosub` ask for the target menu
+- New: **Mystic codes** as actions (GO, GS, GR, FA, MN, MC …) and the action **`door:KEY`**, which starts a door directly
+- Changed: the sidebar group "FidoNet" is now **Netzwerk** (networks and uplinks, boards, files); the uplink card is tidied (passwords, netmail, hub, files in collapsible groups)
+- Fixed: the **user count** in the overview counted deleted (anonymised) accounts
+
 ## 0.51.1 (2026-12-18)
 - Fixed: **filed files from the hub were deleted too early.** Files in `other` (for example `.tic` and ZIPs while TIC is off) were deleted after 30 days, counted from the timestamp the hub gives the file, not from the day it arrived. Old files from a hub were gone at once. Now the day the BBS filed them counts
 

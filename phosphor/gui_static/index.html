@@ -40,6 +40,14 @@ main{max-width:1068px;margin:0 auto;padding:18px 28px 28px}
 .tile{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px}
 .tile b{display:block;font:600 26px ui-monospace,Menlo,Consolas,monospace;color:var(--acc)}
 .tile span{font-size:12.5px;color:var(--dim)}
+.subtabs{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0 16px;border-bottom:1px solid var(--line)}
+.subtabs button{background:transparent;color:var(--dim);border:0;border-bottom:3px solid transparent;padding:9px 16px;font:600 14px inherit;cursor:pointer}
+.subtabs button:hover{color:var(--fg)}.subtabs button.act{color:var(--acc);border-bottom-color:var(--acc)}
+.chart-bar{display:inline-block;height:10px;background:var(--acc2);vertical-align:middle;min-width:2px;border-radius:3px;margin-right:8px}
+.chart-bar.alt{background:var(--warn)}
+.hours{display:flex;align-items:flex-end;gap:3px;height:96px;margin-top:8px}
+.hours div{flex:1;background:var(--acc2);min-height:2px;border-radius:2px 2px 0 0}
+.hourlab{display:flex;gap:3px;font-size:11px;color:var(--dim)}.hourlab span{flex:1;text-align:center}
 .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(420px,1fr));gap:0 18px;align-items:start}
 .att{display:flex;gap:10px;align-items:flex-start;padding:9px 12px;border-radius:8px;border-left:3px solid var(--dim);background:#ffffff08;margin-bottom:8px;font-size:14px}
 .att.bad{border-color:var(--bad);background:#f8717112}.att.warn{border-color:var(--warn);background:#fbbf2412}.att.info{border-color:var(--acc2)}
@@ -219,7 +227,7 @@ const NAV = [                         // [Gruppe, [[Reiter-Kennung, Beschriftung
   [null, [["start","Übersicht"]]],
   ["Benutzer & Bereiche", [["users","Benutzer"],["groups","Gruppen"],["levels","Stufen"],["areas","Bereiche"],["polls","Umfragen"],["bbs","BBS-Liste"]]],
   ["Aussehen", [["menus","Menüs"],["ansi","ANSI-Editor"],["texts","Texte"]]],
-  ["FidoNet", [["ftnserver","Server"],["echomail","Echomail"],["ftnfiles","Dateien & FREQ"]]],
+  ["Netzwerk", [["ftnserver","Netze und Uplinks"],["echomail","Bretter (Echomail)"],["ftnfiles","Dateien (TIC, FREQ)"]]],
   ["System", [["config","Einstellungen"],["doors","Doors"],["log","Protokoll"],["tools","Werkzeuge"]]],
   ["Hilfe", [["manual","Handbuch"]]],
 ];
@@ -400,6 +408,7 @@ function field(label, input, help, err) {
 const ACT_NAME = {login:"Anmeldung", menu:"Menü", main:"Hauptmenü", messages:"Nachrichten", files:"Dateien", mail:"Post", profile:"Profil", sysop:"Sysop", chat:"Chat", oneliners:"One-Liner", qwk:"Offline-Post (QWK)",
   "voting booth":"Umfragen", "polls admin":"Umfragen verwalten", "bbs list":"BBS-Liste", "bbs list admin":"BBS-Liste verwalten", who:"Wer ist online", news:"Neuigkeiten"};
 function actName(a) { return !a ? "–" : a.startsWith("door:") ? "Door " + a.slice(5) : (ACT_NAME[a] || a); }
+let ovTab = "start";                 // gewählter Reiter der Übersicht, bleibt beim Neuzeichnen erhalten
 const VIA_NAME = {telnet:"Telnet", tls:"Telnet/TLS", ssh:"SSH", web:"Web", local:"Lokal"};
 function viewStart() {
   const run = S.status.running;
@@ -455,7 +464,7 @@ function viewStart() {
     });
   }
   async function load() { try { fill(await api("/api/q/overview")); } catch (e) { /* die Oberfläche hat gerade keine Verbindung: beim nächsten Takt wieder */ } }
-  load(); logTimer = setInterval(load, 3000);
+  load(); logTimer = setInterval(() => { load(); loadTab(false); }, 3000);
   const status = el("div", {class:"card"},
     el("div", {class:"row", style:"justify-content:space-between"},
       el("div", {}, el("div", {class:"big", style:"color:" + (run ? "var(--acc)" : "var(--dim)")}, run ? "läuft" : "gestoppt"),
@@ -491,7 +500,84 @@ function viewStart() {
     el("b", {}, "Neue Version " + up.latest + " ist erschienen"), " (installiert: " + S.version + "). ",
     el("a", {href: up.url, target:"_blank", rel:"noopener noreferrer"}, "Änderungen und Pakete ansehen"),
     ". So aktualisierst du: Handbuch → „Update“.");
-  return [news, status, outside, tiles, online, el("div", {class:"cols"}, attention, recent), programs, el("div", {class:"cols"}, ports, local), inst];
+  // --- Reiter: Übersicht, Statistik, Live-Netz, Ereignisse -------------------------------------------------------
+  const OV_TABS = [["start","Übersicht"], ["stats","Statistik"], ["net","Live-Netz"], ["events","Ereignisse"]];
+  const bodies = {start: el("div", {}, online, el("div", {class:"cols"}, attention, recent), programs, el("div", {class:"cols"}, ports, local), inst),
+                  stats: el("div"), net: el("div"), events: el("div")};
+  const tabBar = el("div", {class:"subtabs", role:"tablist", "aria-label":"Ansicht"}), shown = el("div");
+  let statsAt = 0, evFilter = "Alle", busy = false;
+  function showTab(id) {
+    ovTab = id;
+    tabBar.replaceChildren(...OV_TABS.map(([i, l]) => el("button", {type:"button", role:"tab", class: i === id ? "act" : "", "aria-selected": String(i === id), onclick: () => showTab(i)}, l)));
+    shown.replaceChildren(bodies[id]);
+    loadTab(true);
+  }
+  async function loadTab(force) {
+    if (busy || ovTab === "start") return;
+    if (ovTab === "stats" && !force && Date.now() - statsAt < 30000) return;
+    busy = true;
+    try {
+      if (ovTab === "stats") { drawStats(await api("/api/q/stats")); statsAt = Date.now(); }
+      else if (ovTab === "net") { const [n, o] = await Promise.all([api("/api/q/network"), api("/api/q/online")]); drawNet(n, o); }
+      else if (ovTab === "events") drawEvents((await api("/api/q/events?limit=120")).events);
+    } catch (e) { /* beim nächsten Takt wieder */ } finally { busy = false; }
+  }
+  const nbar = (n, max, alt) => el("span", {class:"chart-bar" + (alt ? " alt" : ""), style:"width:" + Math.round(100 * n / Math.max(1, max)) + "px", "aria-hidden":"true"});
+  function drawStats(r) {
+    const t = r.totals, maxC = Math.max(1, ...r.days.map(d => d.calls)), maxM = Math.max(1, ...r.days.map(d => d.messages)), maxH = Math.max(1, ...r.hours);
+    const tile = (n, label) => el("div", {class:"tile"}, el("b", {}, String(n)), el("span", {}, label));
+    const dayName = d => new Date(d + "T12:00:00").toLocaleDateString("de-DE", {weekday:"short", day:"2-digit", month:"2-digit"});
+    bodies.stats.replaceChildren(
+      el("div", {class:"tiles"}, tile(t.users, "Benutzer"), tile(t.calls, "Anrufe gesamt"), tile(t.calls_period, "Anrufe (14 Tage)"), tile(t.messages, "Nachrichten"), tile(t.messages_period, "Nachrichten (14 Tage)"), tile(t.files, "Dateien"), tile(t.areas, "Bereiche")),
+      el("div", {class:"card"}, el("h2", {}, "Die letzten 14 Tage"),
+        el("div", {style:"overflow-x:auto"}, el("table", {}, el("thead", {}, el("tr", {}, ["Tag", "Anrufe", "Nachrichten", "Neue Benutzer"].map(h => el("th", {}, h)))),
+          el("tbody", {}, ...r.days.slice().reverse().map(d => el("tr", {}, el("td", {}, dayName(d.day)),
+            el("td", {}, nbar(d.calls, maxC), String(d.calls)), el("td", {}, nbar(d.messages, maxM, true), String(d.messages)), el("td", {}, d.users ? String(d.users) : "–"))))))),
+      el("div", {class:"card"}, el("h2", {}, "Anmeldungen nach Uhrzeit"), el("p", {class:"sub"}, "Die letzten 30 Tage, nach der Stunde des Anrufs."),
+        el("div", {class:"hours", role:"img", "aria-label":"Anmeldungen je Stunde: " + r.hours.map((n, h) => h + " Uhr " + n).join(", ")}, ...r.hours.map((n, h) => el("div", {style:"height:" + Math.max(2, Math.round(90 * n / maxH)) + "px", title: h + " Uhr: " + n}))),
+        el("div", {class:"hourlab", "aria-hidden":"true"}, ...r.hours.map((n, h) => el("span", {}, h % 3 === 0 ? String(h) : "")))),
+      el("div", {class:"cols"},
+        el("div", {class:"card"}, el("h2", {}, "Fleißigste Anrufer"), r.top_users.length ? el("table", {}, el("tbody", {}, ...r.top_users.map(u => el("tr", {}, el("td", {}, u.handle), el("td", {}, u.calls + " Anrufe"))))) : el("p", {class:"sub"}, "Noch keine Anrufe.")),
+        el("div", {class:"card"}, el("h2", {}, "Größte Bretter"), r.top_areas.length ? el("table", {}, el("tbody", {}, ...r.top_areas.map(a => el("tr", {}, el("td", {}, a.name), el("td", {}, a.messages + " Nachrichten"))))) : el("p", {class:"sub"}, "Noch keine Nachrichten."))));
+  }
+  function drawNet(n, o) {
+    const now = Math.floor(Date.now() / 1000), nodes = (o && o.nodes) || [];
+    const nodeRows = nodes.map(x => el("tr", {}, el("td", {}, String(x.node)), el("td", {}, x.handle ? x.handle : el("i", {style:"color:var(--dim)"}, "nicht angemeldet")),
+      el("td", {}, VIA_NAME[x.via] || x.via), el("td", {}, x.ip || ""), el("td", {}, fmtDur(Math.max(0, now - x.since))), el("td", {}, actName(x.activity))));
+    const cards = [el("div", {class:"card"}, el("h2", {}, "Verbindungen jetzt"),
+      el("p", {class:"sub"}, !n.online ? "Die BBS ist gestoppt." : nodes.length ? nodes.length + " verbunden. Die Ansicht aktualisiert sich alle paar Sekunden." : "Gerade ist niemand verbunden."),
+      nodes.length ? el("div", {style:"overflow-x:auto"}, el("table", {style:"white-space:nowrap"}, el("thead", {}, el("tr", {}, ["Node","Name","Zugang","Adresse","Seit","Bereich"].map(h => el("th", {}, h)))), el("tbody", {}, ...nodeRows))) : null)];
+    if (!n.enabled) cards.push(el("div", {class:"card"}, el("h2", {}, "Netzwerk"), el("p", {class:"sub"}, "FidoNet ist ausgeschaltet. Unter „Netzwerk“ richtest du es ein."),
+      el("button", {class:"b sec", type:"button", onclick: () => go("ftnserver")}, "Netzwerk einrichten")));
+    else {
+      const h = n.held || {};
+      cards.push(el("div", {class:"tiles"}, el("div", {class:"tile"}, el("b", {}, String(n.netmail_pending)), el("span", {}, "Netmail im Ausgang")),
+        el("div", {class:"tile"}, el("b", {}, String(h.total || 0)), el("span", {}, "Post zurückgehalten")), el("div", {class:"tile"}, el("b", {}, String(h.dropped_total || 0)), el("span", {}, "Post verworfen"))));
+      for (const net of n.networks) {
+        const f = net.folders, tile = (v, l) => el("div", {class:"tile"}, el("b", {}, String(v)), el("span", {}, l));
+        cards.push(el("div", {class:"card"}, el("h2", {}, (net.main ? "Hauptnetz" : "Netz " + net.name) + (net.address ? " · " + net.address : "") + (net.domain ? "@" + net.domain : "")),
+          el("div", {class:"tiles"}, tile(f.inbound, "im Eingang"), tile(f.outbound, "im Ausgang"), tile(f.held, "zurückgehalten"), tile(f.other, "abgelegt"), tile(f.bad, "defekt")),
+          net.links.length ? el("div", {style:"overflow-x:auto"}, el("table", {style:"white-space:nowrap"}, el("thead", {}, el("tr", {}, ["Uplink","Adresse","Rechner","Takt","Letzter Anruf",""].map(x => el("th", {}, x)))),
+            el("tbody", {}, ...net.links.map(l => el("tr", {}, el("td", {}, l.name || "–"), el("td", {}, l.address), el("td", {}, l.host || el("i", {style:"color:var(--dim)"}, "ruft nur an")),
+              el("td", {}, l.poll_minutes ? "alle " + l.poll_minutes + " min" : "von Hand"),
+              el("td", {}, !l.last ? el("i", {style:"color:var(--dim)"}, "noch nicht") : l.last.running ? el("span", {class:"tag ok"}, "läuft …") : fmtTime(l.last.time) + " – " + l.last.text),
+              el("td", {}, l.host ? el("button", {class:"b sec sm", type:"button", disabled: !n.online, onclick: async () => {
+                try { const r = await op("poll_now", {address: l.address}); toast(r.message); setTimeout(() => loadTab(true), 1500); } catch (e) { toast(e.message, true); }
+              }}, "Jetzt abrufen") : null)))))) : el("p", {class:"sub"}, "Noch kein Uplink eingetragen.")));
+      }
+    }
+    bodies.net.replaceChildren(...cards);
+  }
+  function drawEvents(list) {
+    const KINDS = ["Alle", "Anrufer", "Netz", "Verwaltung", "Fehler", "System"];
+    const rows = list.filter(e => evFilter === "Alle" || e.kind === evFilter);
+    bodies.events.replaceChildren(el("div", {class:"card"}, el("h2", {}, "Ereignisse"), el("p", {class:"sub"}, "Das Jüngste aus dem Betriebsprotokoll und der Verwaltung, neueste zuerst."),
+      el("div", {class:"row", style:"margin-bottom:10px"}, ...KINDS.map(k => el("button", {type:"button", class:"b sm " + (k === evFilter ? "" : "sec"), onclick: () => { evFilter = k; drawEvents(list); }}, k))),
+      rows.length ? el("div", {style:"overflow-x:auto"}, el("table", {}, el("thead", {}, el("tr", {}, ["Zeit","Art","Ereignis"].map(h => el("th", {}, h)))),
+        el("tbody", {}, ...rows.map(e => el("tr", {}, el("td", {style:"white-space:nowrap"}, e.time.slice(5)), el("td", {}, el("span", {class:"tag" + (e.kind === "Fehler" ? " bad" : "")}, e.kind)), el("td", {style:"word-break:break-word"}, e.text)))))) : el("p", {class:"sub"}, "Keine Ereignisse in dieser Auswahl.")));
+  }
+  showTab(ovTab);
+  return [news, status, outside, tiles, tabBar, shown];
 }
 
 // --- Einstellungen --------------------------------------------------------------------------------------------
@@ -637,14 +723,17 @@ function viewFtn(part) {
       el("div", {class:"grid"},
         field("Name des Uplinks", inp(link, "name")), field("Adresse", inp(link, "address", {ph:"21:1/1"})),
         field("Rechner (Host)", inp(link, "host"), "Leer = dieser Link ruft nur uns an."), field("Port", inp(link, "port", {type:"number", ph:"24554"})),
-        field("Sitzungs-Passwort", inp(link, "password", {type:"password"}), "BinkP"), field("Paket-Passwort", inp(link, "packet_password", {type:"password"})),
-        field("Abrufen alle … Minuten", inp(link, "poll_minutes", {type:"number", ph:"0"}), "0 = nur von Hand"),
-        field("AreaFix-Passwort beim Uplink", pw(link, "uplink_password"), "Damit bestellst du bei ihm Bretter.")),
-      chk(link, "tls", "Beim Anruf verschlüsseln (TLS)", "Als Port den TLS-Port der Gegenstelle eintragen."),
-      field("TLS-Fingerabdruck", inp(link, "tls_fingerprint"), "SHA-256 ihres Zertifikats. Leer = nur Zertifikate einer Zertifizierungsstelle."),
-      chk(link, "netmail", "Netmail über diesen Link"),
-      chk(link, "bundle", "Pakete als ZIP senden"),
-      more("Netmail-Weiterleitung",
+        field("Sitzungs-Passwort", inp(link, "password", {type:"password"}), "BinkP"),
+        field("Abrufen alle … Minuten", inp(link, "poll_minutes", {type:"number", ph:"0"}), "0 = nur von Hand")),
+      pollRow(link),
+      more("Passwörter und Verschlüsselung",
+        el("div", {class:"grid"}, field("Paket-Passwort", inp(link, "packet_password", {type:"password"})),
+          field("AreaFix-Passwort beim Uplink", pw(link, "uplink_password"), "Damit bestellst du bei ihm Bretter.")),
+        chk(link, "tls", "Beim Anruf verschlüsseln (TLS)", "Als Port den TLS-Port der Gegenstelle eintragen."),
+        field("TLS-Fingerabdruck", inp(link, "tls_fingerprint"), "SHA-256 ihres Zertifikats. Leer = nur Zertifikate einer Zertifizierungsstelle.")),
+      more("Netmail und Pakete",
+        chk(link, "netmail", "Netmail über diesen Link"),
+        chk(link, "bundle", "Pakete als ZIP senden"),
         el("div", {class:"grid"}, field("Netmail an diese Adressen", list(link, "route", {ph:"2:240/* 2:*"}), "* als Platzhalter")),
         chk(link, "default_route", "Standardweg für alle übrige Netmail"),
         chk(link, "use_nodelist", "Ohne Host: Adresse aus der Nodelist nehmen")),
@@ -660,7 +749,6 @@ function viewFtn(part) {
           field("TIC-Bereiche dieser Gegenstelle", list(link, "tic_areas", {ph:"* oder UTIL NODELIST"})),
           field("FREQ-Passwort", pw(link, "freq_password"), "Leer = ohne Passwort")),
         chk(link, "freq", "Darf Dateien bei dir anfordern (FREQ)")),
-      pollRow(link),
       el("div", {class:"row", style:"margin-top:8px"}, btn("Uplink löschen", () => removeAsk("Uplink „" + (link.name || link.address || "?") + "“ löschen?", () => net.links.splice(net.links.indexOf(link), 1)), "danger sm")));
   }
   function serverCard(net, n) {
@@ -788,7 +876,7 @@ function viewFtn(part) {
         (net.links || []).map(l => { const c = el("input", {type:"checkbox"}); c.checked = r.links.has(l);
           c.addEventListener("change", () => { c.checked ? r.links.add(l) : r.links.delete(l); touch(); });
           return el("label", {}, c, " " + (l.name || l.address || "?")); }),
-        (net.links || []).length ? null : el("span", {class:"h"}, "Erst unter „Server“ einen Uplink anlegen."),
+        (net.links || []).length ? null : el("span", {class:"h"}, "Erst unter „Netze und Uplinks“ einen Uplink anlegen."),
         btn("Brett löschen", async () => {
           if (!(await askConfirm("Brett „" + (r.tag || "?") + "“ aus deiner BBS entfernen? Der Nachrichtenbereich bleibt erhalten.", {ok:"Löschen"}))) return;
           for (const l of r.links) if (r.old && l.uplink_password && await askConfirm("Auch bei „" + (l.name || l.address) + "“ per AreaFix abbestellen?", {ok:"Abbestellen"}))
@@ -820,7 +908,7 @@ function viewFtn(part) {
         await act(save, () => api("/api/file", {name:"ftn", text: JSON.stringify(cfg)})); dirty = false;
       } catch (e) { info.textContent = e.message; info.style.color = "var(--bad)"; }
     }}, "Prüfen & speichern");
-    const intro = part === "files" ? "Dateiverteilung (TIC) und Dateianforderungen (FREQ). Passwörter je Gegenstelle stehen unter „Server“."
+    const intro = part === "files" ? "Dateiverteilung (TIC) und Dateianforderungen (FREQ). Passwörter je Gegenstelle stehen unter „Netze und Uplinks“."
       : part === "server"
       ? "Eigene Adressen und Uplinks. Passwörter gibt dir der Betreiber des Netzes."
       : "Welche Bretter du aus welchem Netz beziehst. Bestellt wird beim Uplink wie gewohnt per AreaFix.";
@@ -900,7 +988,7 @@ function viewDoors() {
                field("Startbefehl (DOS)", many, "Eine Zeile je Befehl. {node} = Leitung, {drop} = Ordner der Dropfiles (C:\\NODE1)"),
                field("Pfad zu DOSBox-X", pickable(inp(d, "dosbox", {ph:"automatisch"}), "file"), "Leer = selbst suchen")]
         : [field("Programm", pickable(prog, "file"), "Voller Pfad zum Programm. {python} = das Python der BBS."),
-        field("Parameter (einer je Zeile)", args, "Platzhalter: {node} {handle} {dir} {dropfile} {door32}"),
+        field("Parameter (einer je Zeile)", args, "Platzhalter: {node} {handle} {dir} {dropfile} {door32} {socket}"),
         field("Arbeitsordner", pickable(inp(d, "cwd"), "dir"), "Leer = eigener Ordner je Anruf")],
         field("Ab Stufe", inp(d, "level", {type:"number", ph:"0"})),
         field("Höchstdauer in Minuten", inp(d, "max_minutes", {type:"number"}), "Leer = Restzeit des Anrufers"),
@@ -909,7 +997,8 @@ function viewDoors() {
         field("Nur für diese Gruppen", groups, "Namen mit Komma getrennt. Leer = alle")),
       checkRow(box("single"), "Nur ein Anrufer zur Zeit", "Für Spiele, die nicht mehrfach laufen können."),
       dos ? checkRow(box("window"), "DOSBox-Fenster zeigen", "Zum Einrichten und zur Fehlersuche.")
-          : [checkRow(pty, "Pseudo-Terminal", "Für Programme mit Vollbild (curses). Nur Mac und Linux."), checkRow(echo, "Eingaben anzeigen", "Nur ohne Pseudo-Terminal.")],
+          : [checkRow(pty, "Pseudo-Terminal", "Für Programme mit Vollbild (curses). Nur Mac und Linux."), checkRow(echo, "Eingaben anzeigen", "Nur ohne Pseudo-Terminal."),
+            checkRow(box("socket"), "Socket-Handle statt Pipes", "Für Door32-Programme, die ein Handle erwarten (zum Beispiel uMRC). Die Nummer steht in DOOR32.SYS und als {socket}. Nur Mac und Linux.")],
       el("div", {class:"row"}, dos ? el("button", {type:"button", class:"b sec sm", onclick: async () => {
         if (dirty) return toast("Erst speichern.", true);
         const program = (prompts[d.key] || "");
@@ -1494,6 +1583,47 @@ function openArea(kind, a, groups, folders, done) {
 window.addEventListener("beforeunload", e => { if (dirty) { e.preventDefault(); e.returnValue = ""; } });
 // --- Menüs und ANSI-Dateien -----------------------------------------------------------------------------------------
 const SRC = {builtin: "eingebaut", changed: "geändert", custom: "eigenes"};
+// Auswahl einer Aktion für einen Menüpunkt: nach Gruppen, mit Beschreibung, Parameter und dem Mystic-Kürzel.
+function pickAction(info, current, onPick) {
+  const q = el("input", {type:"search", placeholder:"Suchen: Name, Beschreibung oder Mystic-Kürzel (GO, FA, MN …)", style:"width:100%", autocomplete:"off"});
+  const list = el("div", {style:"max-height:42vh;overflow:auto;margin-top:10px"});
+  const step = el("div", {style:"margin-top:12px"});
+  const append = el("input", {type:"checkbox"});
+  const appendRow = current.trim() ? el("label", {style:"display:block;margin-top:8px"}, append, " An die vorhandenen Aktionen anhängen (mit ; getrennt)") : null;
+  let m = null;
+  const done = spec => { onPick(append.checked && current.trim() ? current.replace(/;\s*$/, "") + ";" + spec : spec); m.close(); };
+  function ask(e) {                                       // Aktionen mit Parameter fragen noch nach dem Wert
+    const field = e.kind === "menu"
+      ? el("select", {}, info.menus.map(x => el("option", {value:x.id}, x.id + (x.title && x.title[info.languages[0]] ? " – " + x.title[info.languages[0]] : ""))))
+      : el("input", {type:"text", placeholder:e.param, style:"width:260px", spellcheck:"false"});
+    const ok = el("button", {class:"b", type:"button", onclick: () => {
+      const v = field.value.trim();
+      if (!v) return toast("Bitte einen Wert eintragen: " + e.param + ".", true);
+      done(e.name + ":" + v);
+    }}, "Übernehmen");
+    step.replaceChildren(el("b", {}, e.name), el("span", {class:"h", style:"margin-left:8px"}, e.param + ":"), el("div", {class:"row", style:"margin-top:6px"}, field, ok));
+    field.focus();
+  }
+  function draw() {
+    const t = q.value.trim().toLowerCase(), out = [];
+    let group = null;
+    for (const e of info.catalog) {
+      if (t && !(e.name + " " + e.text + " " + e.group + " " + e.mystic.join(" ")).toLowerCase().includes(t)) continue;
+      if (e.group !== group) { group = e.group; out.push(el("h3", {style:"margin:12px 0 4px"}, group)); }
+      out.push(el("button", {type:"button", class:"b sec", style:"display:block;width:100%;text-align:left;margin:3px 0;font-weight:400",
+          onclick: () => e.kind ? ask(e) : done(e.name)},
+        el("b", {}, e.name + (e.param ? ":" + e.param : "")),
+        e.mystic.length ? el("span", {class:"tag", style:"margin-left:8px"}, "Mystic " + e.mystic.join(", ")) : null,
+        el("div", {class:"h"}, e.text)));
+    }
+    list.replaceChildren(...(out.length ? out : [el("div", {class:"h"}, "Nichts gefunden.")]));
+  }
+  q.addEventListener("input", draw); draw();
+  m = modal("Aktion wählen", el("div", {}, q, list, step, appendRow), [], null, "Abbrechen");
+  m.ov.firstChild.style.width = "min(680px,100%)";
+  q.focus();
+}
+
 function viewMenus() {
   const tbody = el("tbody"), stbody = el("tbody");
   let data;
@@ -1548,6 +1678,76 @@ async function openScreen(name, done) {
   }}, "Löschen");
   const m = modal(name, el("div", {}, el("div", {class:"h"}, "Beim Speichern wird die Datei als UTF-8 abgelegt (eine CP437-Grafik wird dabei umgewandelt; zum Behalten stattdessen neu hochladen)."), ta), [{node: save}, {node: del, right: true}]);
 }
+
+// --- Menüpunkte auf dem Bild anordnen ---------------------------------------------------------------------------------
+// Zeigt die ANSI-Datei des Menüs; jeder Punkt ist ein Kästchen, das man mit der Maus verschiebt. Klick auf eine freie Stelle setzt
+// den gewählten Punkt dorthin. Die Stellen (x, y; zählen ab 1) landen in den Punkten des Menü-Editors.
+async function placeOnArt(screen, items, langs, labelsOn, redraw, doorSlots) {
+  if (!screen.trim()) return toast("Trage zuerst oben die ANSI-Datei des Menüs ein.", true);
+  let art = null, last = "";
+  for (const suffix of [".ans", ".de.ans", ".en.ans"]) {
+    try { art = await api("/api/q/art_load?name=" + encodeURIComponent(screen.trim() + suffix)); break; } catch (e) { last = e.message; }
+  }
+  if (!art) return toast("Die ANSI-Datei „" + screen + "“ ist nicht lesbar: " + last, true);
+  const grid = artGrid(art, 25), W = art.width, H = grid.length;
+  const cv = el("canvas", {width: W * CW, height: H * CH, style:"display:block"}), g = cv.getContext("2d");
+  g.font = "bold 15px Menlo, Consolas, monospace"; g.textBaseline = "middle";
+  grid.forEach((row, y) => row.forEach(([ch, fg, bg], x) => {
+    g.fillStyle = VGA[bg & 7]; g.fillRect(x * CW, y * CH, CW, CH);
+    if (ch !== " ") { g.fillStyle = VGA[fg]; g.fillText(ch, x * CW, y * CH + CH / 2); }
+  }));
+  const label = it => {
+    const t = langs.map(l => it.text[l]).find(Boolean) || it.text_key || "(ohne Text)";
+    return labelsOn ? "[" + (it.key || "?") + "] " + t : t;
+  };
+  const stage = el("div", {style:"position:relative;width:" + W * CW + "px;height:" + H * CH + "px;cursor:crosshair;user-select:none"}, cv);
+  if (doorSlots) {                                   // Plätze der automatischen Spiele: gestrichelte Kästchen, die man nicht belegen sollte
+    const xs = String(doorSlots.x).split(",").map(Number).filter(Boolean), rows = Number(doorSlots.rows) || 5, y0 = Number(doorSlots.y) || 5, w = Number(doorSlots.width) || 34;
+    xs.forEach((x, c) => { for (let r = 0; r < rows; r++) stage.append(el("div", {title:"Platz für ein Spiel (automatisch)", style:"position:absolute;left:" + (x - 1) * CW + "px;top:" + (y0 - 1 + r) * CH + "px;width:" + w * CW + "px;height:" + CH + "px;border:1px dashed #ffb000;box-sizing:border-box;pointer-events:none;color:#ffb000;font:11px monospace;line-height:" + (CH - 2) + "px;padding-left:3px", }, "Spiel")); });
+  }
+  let sel = items.findIndex(i => i.x && i.y); if (sel < 0) sel = 0;
+  const side = el("div", {style:"min-width:230px;max-width:260px;max-height:60vh;overflow:auto"});
+  const info = el("div", {class:"h", style:"margin-top:6px"});
+  const num = v => (v === "" || v == null ? 0 : Number(v)) || 0;
+  const widthOf = it => num(it.width) || Math.min(label(it).length, 40);
+  function paint() {
+    stage.querySelectorAll(".pl").forEach(n => n.remove());
+    items.forEach((it, n) => {
+      if (!num(it.x) || !num(it.y)) return;
+      const b = el("div", {class:"pl", title:"ziehen zum Verschieben"}, label(it));
+      b.style.cssText = "position:absolute;left:" + (num(it.x) - 1) * CW + "px;top:" + (num(it.y) - 1) * CH + "px;width:" + widthOf(it) * CW + "px;height:" + CH + "px;overflow:hidden;white-space:nowrap;"
+        + "font:bold 15px Menlo,Consolas,monospace;line-height:" + CH + "px;cursor:move;box-sizing:border-box;"
+        + (n === sel ? "background:#ffffff;color:#000;outline:2px solid #ff5555;z-index:3" : "background:rgba(0,170,170,.85);color:#fff;outline:1px solid #fff;z-index:2");
+      b.addEventListener("mousedown", e => { e.preventDefault(); e.stopPropagation(); sel = n; dragging = {n, dx: e.offsetX}; list(); paint(); });
+      stage.append(b);
+    });
+    const it = items[sel];
+    info.textContent = it ? "Gewählt: " + label(it) + (num(it.x) ? "  (Spalte " + it.x + ", Zeile " + it.y + ", Breite " + widthOf(it) + ")" : "  – noch nicht platziert: auf das Bild klicken") : "";
+  }
+  let dragging = null;
+  const cellAt = e => { const r = stage.getBoundingClientRect(); return [Math.max(1, Math.min(W, Math.floor((e.clientX - r.left) / CW) + 1)), Math.max(1, Math.min(H, Math.floor((e.clientY - r.top) / CH) + 1))]; };
+  const setPos = (it, x, y) => { it.x = Math.max(1, Math.min(W - widthOf(it) + 1, x)); it.y = y; };
+  stage.addEventListener("mousedown", e => { const it = items[sel]; if (!it) return; const [x, y] = cellAt(e); setPos(it, x, y); list(); paint(); });
+  const move = e => { if (!dragging) return; const it = items[dragging.n], [x, y] = cellAt(e); setPos(it, x - Math.floor(dragging.dx / CW), y); paint(); };
+  const up = () => { if (dragging) { dragging = null; list(); } };
+  window.addEventListener("mousemove", move); window.addEventListener("mouseup", up);
+  function list() {
+    side.replaceChildren(...items.map((it, n) => el("div", {style:"padding:4px 6px;margin:2px 0;border-radius:4px;cursor:pointer;" + (n === sel ? "background:#2a4d6e;color:#fff" : ""),
+      onclick: () => { sel = n; list(); paint(); }}, (num(it.x) ? "● " : "○ ") + label(it))));
+    if (!items.length) side.append(el("div", {class:"h"}, "Das Menü hat noch keine Punkte. Lege sie im Editor mit „+ Punkt“ an."));
+  }
+  const narrow = el("button", {class:"b sec", type:"button", onclick: () => { const it = items[sel]; if (it) { it.width = Math.max(4, widthOf(it) - 1); paint(); } }}, "Schmaler");
+  const wide = el("button", {class:"b sec", type:"button", onclick: () => { const it = items[sel]; if (it) { it.width = Math.min(W, widthOf(it) + 1); paint(); } }}, "Breiter");
+  const clear = el("button", {class:"b sec", type:"button", onclick: () => { const it = items[sel]; if (it) { it.x = null; it.y = null; list(); paint(); } }}, "Von der Stelle nehmen");
+  list(); paint();
+  const ok = el("button", {class:"b", onclick: () => { cleanup(); m.close(); redraw(); }}, "Übernehmen");
+  const cleanup = () => { window.removeEventListener("mousemove", move); window.removeEventListener("mouseup", up); };
+  const body = el("div", {}, el("div", {class:"h"}, "Punkt links wählen, dann auf das Bild klicken oder das Kästchen ziehen. „Übernehmen“ trägt die Stellen in den Menü-Editor ein; gespeichert wird erst dort."),
+    el("div", {style:"display:flex;gap:12px;align-items:flex-start;margin-top:8px"}, el("div", {style:"overflow:auto;max-height:60vh;max-width:100%;border:1px solid #444"}, stage), el("div", {}, side, el("div", {class:"row", style:"gap:6px;flex-wrap:wrap;margin-top:6px"}, narrow, wide, clear))),
+    info);
+  const m = modal("Punkte auf dem Bild anordnen", body, [{node: ok}], cleanup);
+  m.ov.querySelector(".dlg").style.width = "min(1100px,100%)";
+}
 async function openMenu(id, done, copyOf) {
   let info, m0;
   try {
@@ -1564,8 +1764,12 @@ async function openMenu(id, done, copyOf) {
   const screenIn = el("input", {type:"text", value:m0.screen, maxlength:41, placeholder:"leer = normale Liste"}),
         enterIn = el("input", {type:"text", value:m0.on_enter, placeholder:"z. B. show:regeln,nopause"}), pyIn = numInput(m0.prompt_y, 1, 255, "unterste Zeile");
   const keysIn = el("input", {type:"checkbox", checked: !!m0.art_labels});
+  const dz = m0.doors || {on:false, x:"4,42", y:5, rows:5, width:34};
+  const dOn = el("input", {type:"checkbox", checked: !!dz.on}), dX = el("input", {type:"text", value: dz.x, style:"width:90px"}),
+        dY = numInput(dz.y, 1, 255, ""), dRows = numInput(dz.rows, 1, 100, ""), dW = numInput(dz.width, 1, 255, "");
+  const doorLayout = () => ({on: dOn.checked, x: dX.value, y: dY.value, rows: dRows.value, width: dW.value});
   const barIn = el("input", {type:"text", value: m0.bar || "", maxlength:10, placeholder:"leer = wie überall", list:"barlist"});
-  const list = el("div"), acts = el("datalist", {id:"actlist"}, info.actions.map(a => el("option", {value:a})));
+  const list = el("div"), acts = el("datalist", {id:"actlist"}, info.actions.concat(info.catalog.flatMap(e => e.mystic)).map(a => el("option", {value:a})));
   const items = m0.items.map(i => ({...i, text: {...i.text}}));
   function draw() {
     list.replaceChildren(...items.map((it, n) => {
@@ -1574,8 +1778,9 @@ async function openMenu(id, done, copyOf) {
       const txt = langs.map(l => el("input", {type:"text", value:it.text[l] || "", maxlength:80, placeholder:"Text " + l, oninput: e => { it.text[l] = e.target.value; }}));
       const f = (k, ph, w) => el("input", {type:"text", value: it[k] == null ? "" : it[k], placeholder:ph, style:"width:" + w + "px", oninput: e => { it[k] = e.target.value; }});
       const act = el("input", {type:"text", list:"actlist", value:it.actions, placeholder:"Aktion, z. B. goto:spiele oder msg_areas", style:"flex:1;min-width:220px", oninput: e => { it.actions = e.target.value; }});
+      const pick = el("button", {class:"b sec", type:"button", onclick: () => pickAction(info, act.value, spec => { act.value = spec; it.actions = spec; })}, "Aktion wählen …");
       return el("div", {class:"card", style:"margin:8px 0;padding:10px"},
-        el("div", {class:"row", style:"gap:8px;flex-wrap:wrap"}, el("b", {}, "Taste"), key, ...txt, act),
+        el("div", {class:"row", style:"gap:8px;flex-wrap:wrap"}, el("b", {}, "Taste"), key, ...txt, act, pick),
         el("div", {class:"row", style:"gap:8px;flex-wrap:wrap;margin-top:6px"},
           el("span", {class:"h"}, "Stufe"), f("level", "0", 56), el("span", {class:"h"}, "Ausdruck"), f("acs", "z. B. g:vips", 130),
           el("span", {class:"h"}, "x"), f("x", "", 50), el("span", {class:"h"}, "y"), f("y", "", 50), el("span", {class:"h"}, "Breite"), f("width", "", 56),
@@ -1586,6 +1791,23 @@ async function openMenu(id, done, copyOf) {
     if (!items.length) list.append(el("div", {class:"h"}, "Noch kein Punkt."));
   }
   draw();
+  const place = el("button", {class:"b sec", type:"button", onclick: () => placeOnArt(screenIn.value, items, langs, keysIn.checked, draw, dOn.checked ? doorLayout() : null)}, "Auf dem Bild anordnen …");
+  const games = el("button", {class:"b sec", type:"button", title:"Jedes Spiel aus der Door-Verwaltung wird ein eigener Menüpunkt, den du umbenennen, anders belegen und auf dem Bild verschieben kannst.", onclick: () => {
+    const have = new Set(items.map(i => String(i.key).toUpperCase())), lay = doorLayout(), xs = String(lay.x).split(",").map(Number).filter(Boolean);
+    const rows = Number(lay.rows) || 5, y0 = Number(lay.y) || 5, w = Number(lay.width) || 34;
+    const taken = new Set(items.filter(i => i.x && i.y).map(i => i.x + "," + i.y));
+    const free = []; xs.forEach(x => { for (let r = 0; r < rows; r++) if (!taken.has(x + "," + (y0 + r))) free.push([x, y0 + r]); });
+    let added = 0;
+    for (const g of (info.games || [])) {
+      if (have.has(g.key)) continue;
+      const at = free.shift();
+      items.splice(items.findIndex(i => !String(i.actions).startsWith("door:")) < 0 ? items.length : items.findIndex(i => !String(i.actions).startsWith("door:")), 0,
+        {key:g.key, text: Object.fromEntries(langs.map(l => [l, g.name])), text_key:"", actions:"door:" + g.key, level:g.level, acs:g.acs, x: at ? at[0] : null, y: at ? at[1] : null, width: at ? w : null, fg:"", hl:""});
+      added++;
+    }
+    dOn.checked = false;
+    draw(); toast(added ? added + " Spiele als Menüpunkte eingefügt. Neue Doors musst du hier selbst ergänzen." : "Alle Spiele sind schon Menüpunkte.");
+  }}, "Alle Spiele als Punkte einfügen");
   const add = el("button", {class:"b sec", onclick: () => { items.push({key:"", text: Object.fromEntries(langs.map(l => [l, ""])), text_key:"", actions:"", level:0, acs:"", x:null, y:null, width:null, fg:"", hl:""}); draw(); }}, "+ Punkt");
   const barNames = el("datalist", {id:"barlist"}, ["blue","cyan","green","red","magenta","brown","gray","black"].map(a => el("option", {value:a})));
   const body = el("div", {style:"max-height:68vh;overflow:auto;padding-right:6px"}, acts, barNames,
@@ -1593,12 +1815,15 @@ async function openMenu(id, done, copyOf) {
       field("ANSI-Datei (ganzer Bildschirm)", screenIn, "Name ohne .ans aus „ANSI-Dateien“. Punkte mit x und y werden darin per Pfeiltasten markiert, dann nimmt die BBS nur diese Datei und keine Liste."),
       field("Beim Betreten ausführen", enterIn, "Aktionen mit ; getrennt. Mit „;back“ am Ende verlässt das Menü sofort wieder."), field("Eingabezeile (y)", pyIn, "Wo der Cursor steht (nur mit ANSI-Datei)"),
       field("Farbe des Auswahlbalkens", barIn, "Nur für dieses Menü: Name (blue, cyan, green, red, magenta, brown, gray, black) oder Code wie |17|15. Die eigene Wahl des Anrufers im Profil geht vor; ein Punkt kann mit „Balken“ unten eine eigene Farbe haben."),
+      field("Spiele des Anrufers einfügen", dOn, "Die Doors, die der Anrufer sehen darf (Stufe, Gruppen, nicht ausgeblendet), erscheinen als Menüpunkte mit ihrer Taste. So wird aus dem Menü die Spieleliste."),
+      field("Spiele: Spalten (x)", dX, "Linke Spalte jeder Reihe, mit Komma, zum Beispiel 4,42"), field("Spiele: erste Zeile (y)", dY), field("Spiele: Zeilen je Spalte", dRows),
+      field("Spiele: Breite", dW, "Zeichen je Eintrag mit „[Taste] Name“"),
       field("Texte von der BBS zeichnen", keysIn, "Die BBS schreibt alle Punkte mit x und y selbst in die ANSI-Datei, mit [Taste] davor. Das Bild lässt diese Stellen leer; Themes und ausgeblendete Punkte funktionieren dann von selbst.")])),
-    el("h3", {}, "Menüpunkte"), el("p", {class:"h"}, "Mehrere Aktionen mit ; trennen. Beispiele: goto:main, back, logout, show:regeln, msg_areas, file_areas. x und y (Spalte, Zeile ab 1) nur bei einer ANSI-Datei: dort steht der Text des Punktes; Breite, Farbe und Balken sind optional."),
-    list, add);
+    el("h3", {}, "Menüpunkte"), el("p", {class:"h"}, "Mehrere Aktionen mit ; trennen. Mit „Aktion wählen …“ siehst du alle Funktionen der BBS mit Beschreibung. Menüwechsel: goto:Menü (Mystic: GO), gosub:Menü (GS), back (GR). Auch Mystic-Kürzel gehen (FA, MN, MC …). Beispiele: goto:main, back, logout, show:regeln, door:R, msg_areas, file_areas. x und y (Spalte, Zeile ab 1) nur bei einer ANSI-Datei: dort steht der Text des Punktes; Breite, Farbe und Balken sind optional."),
+    list, add, " ", games, " ", place);
   const save = el("button", {class:"b", onclick: async () => {
     const payload = {id: isNew ? idIn.value : id, is_new: isNew, title_key: m0.title_key, title: Object.fromEntries(langs.map(l => [l, titles[l].value])),
-      on_enter: enterIn.value, screen: screenIn.value, prompt_y: pyIn.value === "" ? null : pyIn.value, art_labels: keysIn.checked, bar: barIn.value,
+      on_enter: enterIn.value, screen: screenIn.value, prompt_y: pyIn.value === "" ? null : pyIn.value, art_labels: keysIn.checked, bar: barIn.value, doors: doorLayout(),
       items: items.map(i => ({key: i.key, text_key: i.text_key || "", text: i.text, actions: i.actions, level: i.level || 0, acs: i.acs || "",
         x: i.x === "" ? null : i.x, y: i.y === "" ? null : i.y, width: i.width === "" ? null : i.width, fg: i.fg || "", hl: i.hl || "", keyfg: i.keyfg || ""}))};
     const r = await guard(m, save, () => op("menu_save", payload)); if (r) { m.close(); toast(r.message); done(); }

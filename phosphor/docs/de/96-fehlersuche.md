@@ -57,7 +57,7 @@ Dec 18 18:10:05 Sending: 00000089.su0 (784 bytes)
 Dec 18 18:10:06 Session ended (1 sent, 1 rcvd, 0 skip)
 ```
 
-- **Wo ansehen:** In der Oberfläche bei jedem Uplink (FidoNet → Server und Echomail) der Knopf **„Protokoll“**. Er zeigt den **letzten Anruf bei dieser Gegenstelle** und aktualisiert sich, solange ein Anruf läuft. Die ganze Datei steht unter **System → Protokoll** („FidoNet-Anrufe“).
+- **Wo ansehen:** In der Oberfläche bei jedem Uplink (Netzwerk → Netze und Uplinks und Echomail) der Knopf **„Protokoll“**. Er zeigt den **letzten Anruf bei dieser Gegenstelle** und aktualisiert sich, solange ein Anruf läuft. Die ganze Datei steht unter **System → Protokoll** („FidoNet-Anrufe“).
 - **Was drinsteht:** Verbindung zu Rechner und Port, die Angaben der Gegenstelle (System, SysOp, Location, Mailer, Info …), jede Datei mit Größe, das Ende der Sitzung mit gesendet, empfangen und übersprungen, und bei Fehlern der Grund (`Unable to connect: …`, `Session failed: …`). Ein eingetragener Rechner fehlt? Dann steht `No host configured for …`.
 - **Anrufe bei dir:** Kommt ein Hub zu dir, steht `Incoming BINKP from <Adresse>`, `Remote is …` und das Sitzungsende.
 - **Größe:** Wie die anderen Protokolle wechselt die Datei bei `log_max_kb` in die nächste und behält `log_keep` Stück.
@@ -69,14 +69,14 @@ Dec 18 18:10:06 Session ended (1 sent, 1 rcvd, 0 skip)
 
 Schickt dir der Hub Nachrichten für ein Echo, das bei dir kein Brett hat (oder bei dem der Uplink nicht eingetragen ist), **wirft Phosphor sie nicht mehr weg**, sondern hebt das Paket in `data/ftn/held` auf.
 
-- **Sehen:** Auf **FidoNet → Echomail** erscheint oben „Zurückgehaltene Post: N Nachrichten“ mit den Echo-Kürzeln und ihrer Anzahl. Im Poll-Protokoll steht `Held N message(s) for echoes without a local board: …`.
+- **Sehen:** Auf **Netzwerk → Bretter (Echomail)** erscheint oben „Zurückgehaltene Post: N Nachrichten“ mit den Echo-Kürzeln und ihrer Anzahl. Im Poll-Protokoll steht `Held N message(s) for echoes without a local board: …`.
 - **Einsortieren:** Brett für das Echo anlegen („+ Brett“), den Uplink dort ankreuzen, speichern und die BBS neu starten. Beim nächsten Durchgang wird die wartende Post einsortiert; schon vorhandene Nachrichten werden nicht doppelt angelegt.
 - **Aufräumen:** Zurückgehaltene Post wird nach 30 Tagen gelöscht und ist auf 5000 Pakete und 256 MB begrenzt. Ist die Grenze erreicht, steht eine Warnung im Betriebsprotokoll, und neue Pakete werden wie früher verworfen.
 - **Wichtig:** Das gilt nur für Post, die ab 0.45.0 ankommt. Was ein früherer Abruf schon verworfen hat, ist nicht mehr da.
 
 ## Dateien, die keine Post sind (ab 0.45.0)
 
-`.tic`-Steuerdateien, Knotenlisten (zum Beispiel `BBSNnode.011`) und andere Dateien, die der Hub mitschickt, aber keine Nachrichtenpakete sind, landen in `data/ftn/other` und nicht mehr als „unbrauchbar“ in `bad`. Das ist kein Fehler. Sie werden nach 30 Tagen gelöscht. Wer sie verarbeiten will, schaltet unter **FidoNet → Dateien & FREQ** TIC ein. Eine abgelehnte Dateianforderung (`.req`) bleibt weiter in `bad`.
+`.tic`-Steuerdateien, Knotenlisten (zum Beispiel `BBSNnode.011`) und andere Dateien, die der Hub mitschickt, aber keine Nachrichtenpakete sind, landen in `data/ftn/other` und nicht mehr als „unbrauchbar“ in `bad`. Das ist kein Fehler. Sie werden nach 30 Tagen gelöscht. Wer sie verarbeiten will, schaltet unter **Netzwerk → Dateien (TIC, FREQ)** TIC ein. Eine abgelehnte Dateianforderung (`.req`) bleibt weiter in `bad`.
 
 ## Anruf bricht ab: „unexpected data frame“ (behoben in 0.45.1)
 
@@ -89,11 +89,11 @@ Hatte der Hub einen großen Rückstau, brach der Anruf mit `Session failed: unex
 
 Bei der ersten Verbindung hat ein Hub oft Tage an Post für dich gesammelt, als **Wochentags-Bündel** (`….mo0` bis `….su0`, ZIP) von mehreren zehn oder hundert MB. Phosphor holt sie jetzt ab und verarbeitet sie **Paket für Paket**, ohne die BBS dabei anzuhalten: Telnet-Sitzungen laufen weiter. Grenzen: 1 GB je Datei, 2 GB je Anruf, mindestens 512 MB bleiben auf der Platte frei.
 
-- **Was mit Post für Echos ohne Brett passiert,** stellst du je Netz ein: **FidoNet → Server → „Post für Echos ohne Brett“**.
+- **Was mit Post für Echos ohne Brett passiert,** stellst du je Netz ein: **Netzwerk → Netze und Uplinks → „Post für Echos ohne Brett“**.
   - **Automatisch** (Standard): normale Post wird aufgehoben, Post aus großen Bündeln (ab 32 MB) wird verworfen. Ein Rückstau besteht fast nur aus Echos, die du nie bestellt hast, und würde sonst die Ablage füllen.
   - **Immer aufheben:** alles wartet in `data/ftn/held` (30 Tage, 5000 Pakete, 256 MB; ist sie voll, wird der Rest verworfen).
   - **Immer verwerfen:** nur Post für vorhandene Bretter bleibt.
-- **Was verworfen wurde,** steht auf **FidoNet → Echomail** („Verworfene Post“ mit den häufigsten Echos) und als `Dropped …` im Poll-Protokoll. Willst du eines davon lesen, lege ein Brett an und bestelle es per AreaFix.
+- **Was verworfen wurde,** steht auf **Netzwerk → Bretter (Echomail)** („Verworfene Post“ mit den häufigsten Echos) und als `Dropped …` im Poll-Protokoll. Willst du eines davon lesen, lege ein Brett an und bestelle es per AreaFix.
 - **Pakete mit sehr vielen Nachrichten** sind erlaubt (bis 50 000 je Paket, vorher 2000). Sehr stark gepackte Einträge (Verhältnis über 400:1 bei mehr als 1 MB) gelten als Zip-Bombe und kommen nach `bad`.
 - **Dauer:** Rund 30 000 Nachrichten pro Sekunde auf einem Mac, auf einem Raspberry Pi deutlich weniger. Ein Bündel von mehreren hundert MB kann Minuten dauern.
 

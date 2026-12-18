@@ -10,6 +10,7 @@ Hauptmenü `[G]`. Doors stehen in `config/doors.json` (beim `init` wird ein Beis
 - `command` ist eine Argumentliste, keine Shell. Platzhalter: `{python}` `{node}` `{handle}` `{dir}` `{dropfile}` `{door32}`.
 - Pro Start gibt es einen eigenen Ordner mit **DOOR.SYS**, **DOOR32.SYS**, **CHAIN.TXT** und **DOOR.JSON** (Benutzer, Node, Restzeit, Sprache, Terminal); er wird danach gelöscht.
 - **CHAIN.TXT** folgt dem WWIV-Aufbau mit 32 Zeilen für ältere Spiele; im Befehl steht sie als `{chain}` zur Verfügung. Noch nicht mit einem echten Spiel geprüft.
+- `"socket": true` (nur macOS/Linux, ab 0.53.0) gibt dem Programm statt Pipes ein **Socket-Handle**, wie Mystic es tut: Die Nummer steht in `DOOR32.SYS` (Zeile 2) und als Platzhalter `{socket}`. Nötig für Door32-Programme, die ein Handle erwarten, zum Beispiel uMRC. Eingaben gehen roh durch (Enter ist CR). Mit `"encoding": "cp437"` für ANSI-Programme.
 - `"pty": true` (nur macOS/Linux) startet das Programm an einem Pseudo-Terminal, nötig für curses-Programme. Ohne `pty` laufen Pipes überall; dann schreibt das BBS die Eingabe mit (`"echo": false` schaltet das ab) und wandelt Enter in LF um.
 - `"encoding": "cp437"` für klassische ANSI-Doors; die Ausgabe wird auf den Zeichensatz des Anrufers umgesetzt.
 - Das Programm bekommt nur eine minimale Umgebung (PATH, TERM, LANG, `PHOSPHOR_*`), nicht die Variablen des BBS. Es endet, wenn der Anrufer auflegt oder die Zeit abläuft. Native DOS-Doors brauchen einen Emulator (DOSBox) in `command`; das ist nicht mitgeliefert.
@@ -35,6 +36,7 @@ Lege im Menü-Editor einen Punkt mit der Aktion `telnet:host:port` an, zum Beisp
 In der Steuer-Oberfläche steht unter **System → Doors** oben die Karte „Reihenfolge und Sichtbarkeit“:
 
 - Mit **▲** und **▼** schiebst du ein Spiel nach oben oder unten. Genau in dieser Reihenfolge erscheinen die Spiele im Menü der BBS (im Themenbild von oben nach unten, in Spalten zu je fünf).
+- Die Spieleliste ist ein Menü („doors“ in der Menü-Werkstatt): Bild, Plätze, Tasten und Farben stellst du dort ein. `"x"`, `"y"` und `"width"` im Door-Eintrag legen die Stelle eines Spiels im Bild fest.
 - „**im Menü zeigen**“ blendet ein Spiel aus, ohne es zu löschen (`"hidden": true` in `doors.json`). Anrufer sehen es nicht mehr; Einstellungen und Spielordner bleiben erhalten.
 - Eine **doppelt vergebene Taste** wird rot markiert. Gespeichert wird erst, wenn jede Taste nur einmal vorkommt.
 

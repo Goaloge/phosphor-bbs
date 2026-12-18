@@ -223,8 +223,9 @@ class InboundOffTests(NodelistBase):
     async def test_disabled_by_default(self):
         (self.mgr.inbound / "NODEDIFF.010").write_bytes(make_diff(OLD, NEW))
         res = await self.mgr.toss()
-        self.assertEqual((res["nodelist"], res["bad"]), (0, 1))
+        self.assertEqual((res["nodelist"], res["bad"]), (0, 0))     # keine Post: wird abgelegt (other/), nicht als defekt verworfen
         self.assertEqual(self.mgr.nodelist.path, "nodelist.003")
+        self.assertEqual([p.name.split("_", 1)[1] for p in self.mgr.other.iterdir()], ["NODEDIFF.010"])
 
 
 if __name__ == "__main__":

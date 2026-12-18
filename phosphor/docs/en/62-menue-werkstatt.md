@@ -44,3 +44,62 @@ python3 -m phosphor menucheck --dir instance
 - **Copy as new menu:** in an open menu the button creates a copy under a new id, with all items and texts. Handy to use a built-in menu as a template without changing it.
 - **Colour of the selection bar** per menu (`"bar"`), and "Bar" per item (`"hl"`). The order of levels is described in the manual under "Themes".
 - The menu check (`menucheck`) knows `bar` and reports an invalid value.
+
+## Choosing functions, jumping between menus and Mystic codes (since 0.52.0)
+
+- **Pick a function:** at every menu item **"Aktion wählen …"** opens a list of all functions of the BBS, by group and with a description. There is a search (name, description or Mystic code). Actions with a parameter ask for it: with `goto` and `gosub` you choose the target menu from your own menus. With the "append" tick the action is added to the existing ones (separated by `;`).
+- **Jump between menus:** `goto:menu` (Mystic: `GO`) opens a menu, `gosub:menu` (`GS`) too, and `back` (`GR`) returns. The key letter, for example for files, is only the key on the menu item: `F` with the action `file_areas` jumps straight into the file areas, `F` with `goto:files` opens the files menu.
+- **Start a game directly:** `door:KEY` starts a door without the list, with the same rights as in the list. The key is shown under "Doors".
+- **Mystic codes:** instead of the name you may write the code, lowercase too: `GO:main`, `FA`, `MN;MQ`. The mapping to the nearest action of the BBS:
+
+| Code | Action | Code | Action |
+|---|---|---|---|
+| `GO` | goto | `MA`, `MR` | msg_areas |
+| `GS` | gosub | `MC` | mail |
+| `GR` | back | `MS` | msg_search |
+| `GH`, `GI` | logout | `MN` | msg_newscan |
+| `GD`, `GV` | show | `MQ` | msg_quickscan |
+| `GL` | callers | `MD` | msg_pointers |
+| `GU` | userlist | `MZ` | msg_scan_areas |
+| `GN` | oneliners | `MW` | email_send |
+| `GP`, `NC` | chat | `ML` | nodelist |
+| `G?` | help_manual | `OD`, `OU`, `OS` | qwk_download, qwk_upload, qwk_areas |
+| `GA` | gallery | `NS` | node_msg |
+| `GE` | edit_profile | `NW` | who |
+| `BL`, `BS`, `BA` | bbslist | `TD`, `TW` | timebank |
+| `IT` | telnet | `VV`, `VN`, `VR` | poll |
+| `FA`, `FL` | file_areas | `VA`, `VD` | adm_polls |
+| `FN` | file_newscan | `FD`, `QL` | file_queue |
+| `FS` | file_search | `F1` | file_massupload |
+| `FF` | file_master | `UF`, `XV`, `AE` | twit_list, verify_email, edit_signature |
+
+There are no codes for scripts (MPL, Python), semaphores and DOSXTRN. Doors start with `door:KEY`.
+
+## The games list is a menu
+
+The list under `[G]` Doors is a menu like any other: **doors** (built in) appears in the list of menus. There you set:
+
+- **ANSI file:** `doors_menu` (default). "Arrange on the picture …" shows the picture and the places of the games.
+- **Insert the caller's games:** the doors the caller may see (level, groups, not hidden) appear as menu items with their key and `door:key` as the action. New doors show up by themselves.
+- **Columns, first row, rows per column, width:** they give the places, default 4 and 42, from row 5, five rows, width 34. In the arrange window the places are drawn as yellow dashed boxes. More games than places appear in the list without a picture.
+- **Every game as an item of its own:** the button **Insert all games as items** (below the item list) turns every door of the door administration into an ordinary menu item (key, text, `door:key`, level, access expression, place on the picture). You can rename them, give them other keys, move them with "Arrange on the picture …" or delete them. Afterwards "Insert the caller's games" is off; you add new doors as items yourself (the button only adds missing ones). Hidden doors and group restrictions are not copied: a door the caller may not start says there is none when chosen.
+- **A place of its own for a game:** set `"x"`, `"y"` (and `"width"`) on the door in `doors.json`; it then sits there instead of at the next free place.
+- **More items:** you can add your own items to the menu (for example "Back" with key Q and action `back`, or `goto:...`); they come below the games. A game with the same key as a fixed item gives way to it.
+
+Without an ANSI file the BBS draws the games as a list. With a theme of your own, copy the menu "doors" into your theme and change it there; without one the built-in menu applies.
+
+## Arranging items on the picture
+
+If a menu has an ANSI file, **Arrange on the picture …** (below the item list) opens the picture with all items of the menu:
+
+- Choose an item on the left (● = already has a position, ○ = none yet), then click on the picture: the item goes there.
+- A box on the picture can be **dragged**. "Narrower" and "Wider" change the width, "Take off the picture" detaches the item.
+- **Apply** puts column and row (x, y, from 1) into the items of the editor. Nothing is saved until you press "Save" in the editor.
+
+To add a new item (for example "MRC chat" with the action `door:C`): "+ Item", enter key, text and action, then drop it on a free spot of the picture. Without an ANSI file the list the BBS draws itself stays.
+
+## Colours and keys
+
+- **Key (hotkey):** the "Taste" field of the menu item, one character. You may assign any key, digits and symbols too.
+- **Colour of an item:** "Farbe" at the menu item, for example `|07` or `|14`.
+- **Colour of the selection bar:** for everyone in **Einstellungen → Farbe des Auswahlbalkens** (`bar_color`), for one menu in the menu editor, for one item in the "Balken" field. Every caller can change it in their profile (action `set_bar_color`); their choice wins.

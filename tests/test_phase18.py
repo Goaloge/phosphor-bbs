@@ -51,6 +51,57 @@ BACK = item("B", "back")
 
 
 class PureTests(unittest.TestCase):
+    def test_mystic_codes_and_catalog(self):
+        from phosphor import menu_catalog, session  # noqa: F401
+        from phosphor.menus import MYSTIC, canon
+        self.assertEqual((canon("GO"), canon("go"), canon("FA"), canon("MN"), canon("msg_areas"), canon("nix")), ("goto", "goto", "file_areas", "msg_newscan", "msg_areas", "nix"))
+        self.assertEqual({k: v for k, v in MYSTIC.items() if v not in ACTIONS}, {})        # jedes Kürzel zeigt auf eine echte Aktion
+        self.assertEqual([a for a in ACTIONS if a not in menu_catalog.CATALOG and not a.startswith("t")], [])   # kein Eintrag vergessen
+        names = [e["name"] for e in menu_catalog.entries()]
+        self.assertIn("door", names)
+        self.assertEqual([e["mystic"] for e in menu_catalog.entries() if e["name"] == "goto"], [["GO"]])
+        menus = {"main": {"items": [{"key": "A", "text": "x", "action": "GO:sub"}, {"key": "B", "text": "x", "action": "GO:weg"}, {"key": "C", "text": "x", "action": "ZZ"}]},
+                 "sub": {"items": [{"key": "Q", "text": "x", "action": "GR"}]}}
+        problems = check_menus(menus, {"en": {"x": "x"}})
+        self.assertTrue(any("weg" in p for p in problems))
+        self.assertTrue(any("ZZ" in p for p in problems))
+        self.assertFalse(any("„GO“" in p or "„GR“" in p for p in problems))
+
+    def test_doors_in_a_menu_get_their_places_in_the_picture(self):
+        from phosphor import doors as doors_mod
+        menu = {"items": [item("Q", "back")], "doors": {"x": [4, 42], "y": 5, "rows": 2, "width": 30}}
+        listed = [{"key": "a", "name": "Alpha"}, {"key": "B", "name": "Beta"}, {"key": "Q", "name": "Quatsch"},
+                  {"key": "C", "name": "Gamma"}, {"key": "D", "name": "Eigene Stelle", "x": 10, "y": 20, "width": 12},
+                  {"key": "E", "name": "Kein Platz mehr"}]
+        real = doors_mod.listed_doors
+        doors_mod.listed_doors = lambda s: listed
+        try:
+            class Sess:
+                level = 50
+                user = None
+            got = menus_mod._visible(Sess(), menu)
+        finally:
+            doors_mod.listed_doors = real
+        by = {i["key"]: i for i in got}
+        self.assertEqual([i["key"] for i in got], ["A", "B", "C", "D", "E", "Q"])   # Spiele zuerst, dann die festen Punkte
+        self.assertEqual(sorted(by), ["A", "B", "C", "D", "E", "Q"])                 # das Spiel mit Taste Q weicht dem festen Punkt
+        self.assertEqual(by["Q"]["action"], "back")
+        self.assertEqual([(by[k]["x"], by[k]["y"]) for k in "ABC"], [(4, 5), (4, 6), (42, 5)])
+        self.assertEqual((by["D"]["x"], by["D"]["y"], by["D"]["width"]), (10, 20, 12))
+        self.assertEqual((by["A"]["action"], by["A"]["width"]), ("door:A", 30))
+        self.assertEqual(by["A"]["keyfg"], "|12")                                    # Taste rot wie in der alten Spieleliste
+        self.assertNotIn("x", by["E"])                                                # mehr Spiele als Plätze: in der Liste, nicht im Bild
+        self.assertIsNone(menus_mod.door_layout({"items": []}))
+        self.assertEqual(menus_mod.door_layout({"doors": True}), {"x": [4], "y": 5, "rows": 5, "width": 34})
+        self.assertEqual(menus_mod.door_layout({"doors": {"x": [0, "a", 7], "rows": 0}})["x"], [7])
+        self.assertTrue(any("doors" in p for p in check_menus({"main": {"title": "t", "items": [item("Q", "back")], "doors": "ja"}}, {"en": {"t": "t", "tm.i": "i"}})))
+
+    def test_default_theme_has_a_doors_menu(self):
+        theme = Theme(Path(tempfile.mkdtemp()), "default")
+        menu = theme.menus()["doors"]
+        self.assertTrue(menus_mod.door_layout(menu) and menu["screen"] == "doors_menu")
+        self.assertEqual(check_menus(theme.menus(), {l: theme._lang[l] for l in theme.languages}), [])
+
     def test_specs(self):
         self.assertEqual(specs("a;b:x,y; ;c"), ["a", "b:x,y", "c"])
         self.assertEqual(specs(["a", " b ", "", 5, "c;d"]), ["a", "b", "c;d"])
@@ -168,6 +219,28 @@ class MenuFlowTests(test_phase2.Phase2Tests):
         c.send("R")
         await c.expect("Test Main")
         self.assertEqual(self.server.marks, ["r"])
+
+    async def test_mystic_codes_work_as_actions(self):
+        self.install({"main": {"title": "tm.main", "items": [item("G", "GO:sub"), item("S", "gs:sub"), QUIT]},
+                      "sub": {"title": "tm.sub", "items": [item("R", "tmark:r;GR"), QUIT]}})
+        c = await self.start()
+        c.send("G")
+        await c.expect("Test Sub")
+        c.send("R")
+        await c.expect("Test Main")
+        c.send("S")
+        await c.expect("Test Sub")
+        c.send("R")
+        await c.expect("Test Main")
+        self.assertEqual(self.server.marks, ["r", "r"])
+
+    async def test_direct_door_with_unknown_key_does_not_break_the_menu(self):
+        self.install({"main": {"title": "tm.main", "items": [item("D", "door:NOPE"), QUIT]}})
+        c = await self.start()
+        c.send("D")
+        await asyncio.sleep(0.3)
+        c.send(" ")
+        await c.expect("Test Main")
 
     async def test_on_enter_runs_once_per_entry_and_not_on_redraw(self):
         self.install({"main": {"title": "tm.main", "items": [item("S", "goto:entry"), QUIT]},

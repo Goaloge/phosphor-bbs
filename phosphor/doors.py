@@ -8,6 +8,8 @@ Definition in `config/doors.json`, eine Liste von Einträgen:
 - `command` ist eine Argumentliste (keine Shell!). Platzhalter: {python} {node} {handle} {dir} {dropfile} {chain}
   {door32}. `{dir}` ist ein eigenes Arbeitsverzeichnis pro Node und Anruf; dort liegen DOOR.SYS,
   DOOR32.SYS und DOOR.JSON.
+- `socket: true` (nur macOS/Linux): das Programm bekommt keine Pipes, sondern ein Socket-Handle, dessen Nummer in
+  DOOR32.SYS (Zeile 2) und als `{socket}` steht. So starten Door32-Programme, die ein Handle erwarten (zum Beispiel uMRC).
 - `pty: true` startet das Programm an einem Pseudo-Terminal (nur macOS/Linux), nötig für Programme mit
   curses. Sonst läuft es mit Pipes (überall).
 - `echo`: bei Pipe-Doors (Standard: an) schreibt das BBS die Eingabe mit; bei `pty` übernimmt das Pseudo-Terminal.
@@ -29,13 +31,14 @@ import logging
 import os
 import re
 import shutil
+import socket
 import sys
 import time
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
 from . import barcolor, choice
-from .menus import LogoutRequest, action
+from .menus import LogoutRequest, action, run_menu
 from .telnet import Disconnected, IdleTimeout
 from .terminal import esc
 
@@ -152,7 +155,7 @@ def chain_txt(sess, folder: str, minutes_left: int) -> List[str]:
 
 
 def write_dropfiles(sess, door: Dict[str, Any], folder: Path, minutes_left: int,
-                    seen_as: str = "") -> Dict[str, Path]:
+                    seen_as: str = "", handle: int = 0) -> Dict[str, Path]:
     """DOOR.SYS (52 Zeilen), DOOR32.SYS, CHAIN.TXT und DOOR.JSON schreiben.
 
     `seen_as`: unter welchem Pfad das Programm den Ordner sieht (DOS); leer = der wirkliche."""
@@ -169,7 +172,7 @@ def write_dropfiles(sess, door: Dict[str, Any], folder: Path, minutes_left: int,
         time.strftime("%H:%M"), "", "", str(sess.term.height), "", "", "", "", "", "", "", "", "", "", "", "", "",
     ]
     door_sys = (door_sys + [""] * 52)[:52]
-    door32 = ["2", "0", "57600", cfg.bbs_name, str(u["id"]), u["real_name"] or name, name, str(u["level"]),
+    door32 = ["2", str(handle), "57600", cfg.bbs_name, str(u["id"]), u["real_name"] or name, name, str(u["level"]),
               str(minutes_left), "1" if sess.term.ansi else "0", str(sess.node)]
     files = {
         "DOOR.SYS": "\r\n".join(door_sys) + "\r\n",
@@ -246,8 +249,14 @@ async def _run_door(s, door: Dict[str, Any]) -> int:
     cap = int(door.get("max_minutes") or 0)
     if cap:
         minutes = min(minutes, cap)
-    files = write_dropfiles(s, door, folder, minutes)
-    values = {"python": sys.executable, "node": str(s.node), "handle": s.user["handle"], "dir": str(folder),
+    # `"socket": true`: Das Programm bekommt statt Pipes ein Socket-Handle (wie Mystic, DOOR32.SYS Zeile 2). Nur macOS/Linux.
+    pair = None
+    if door.get("socket") and os.name != "nt" and door.get("type") != "dos":
+        pair = socket.socketpair()
+        pair[1].set_inheritable(True)
+    handle = pair[1].fileno() if pair else 0
+    files = write_dropfiles(s, door, folder, minutes, handle=handle)
+    values = {"socket": str(handle), "python": sys.executable, "node": str(s.node), "handle": s.user["handle"], "dir": str(folder),
               "dropfile": str(files["DOOR.SYS"]), "door32": str(files["DOOR32.SYS"]), "chain": str(files["CHAIN.TXT"])}
     dos = door.get("type") == "dos"
     argv = [] if dos else [_expand(a, values) for a in door["command"]]
@@ -259,6 +268,7 @@ async def _run_door(s, door: Dict[str, Any]) -> int:
     code = -1
     master = None
     bridge = drop = None
+    sock_reader = sock_writer = None
     modem = asyncio.get_running_loop().create_future()            # DOS: (reader, writer) der COM1-Verbindung
 
     def _connected(reader, writer) -> None:
@@ -291,12 +301,20 @@ async def _run_door(s, door: Dict[str, Any]) -> int:
                 *argv, cwd=str(cwd), env=_env(s, folder), stdin=slave, stdout=slave, stderr=slave,
                 start_new_session=True)
             os.close(slave)
+        elif pair:
+            proc = await asyncio.create_subprocess_exec(
+                *argv, cwd=str(cwd), env=_env(s, folder), stdin=asyncio.subprocess.DEVNULL,
+                stdout=asyncio.subprocess.DEVNULL, stderr=asyncio.subprocess.DEVNULL, pass_fds=(handle,))
+            pair[1].close()                                       # das Programm hat sein Ende; unseres bleibt
+            sock_reader, sock_writer = await asyncio.open_connection(sock=pair[0])
         else:
             proc = await asyncio.create_subprocess_exec(
                 *argv, cwd=str(cwd), env=_env(s, folder), stdin=asyncio.subprocess.PIPE,
                 stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.DEVNULL)
     except (OSError, ValueError) as exc:
         log.error("Door %s konnte nicht starten: %s", door["key"], exc)
+        for end in pair or ():
+            end.close()
         if bridge:
             bridge.close()
         if drop:
@@ -312,6 +330,11 @@ async def _run_door(s, door: Dict[str, Any]) -> int:
             reader, _writer = await asyncio.shield(modem)
             try:
                 return await reader.read(4096)
+            except ConnectionError:
+                return b""
+        if sock_reader is not None:
+            try:
+                return await sock_reader.read(4096)
             except ConnectionError:
                 return b""
         if master is None:
@@ -344,6 +367,13 @@ async def _run_door(s, door: Dict[str, Any]) -> int:
                 continue
             if master is not None:
                 os.write(master, data)
+                continue
+            if sock_writer is not None:                           # Socket: roh weitergeben, das Programm erwartet CR
+                try:
+                    sock_writer.write(data)
+                    await sock_writer.drain()
+                except (BrokenPipeError, ConnectionError):
+                    return
                 continue
             if dos:
                 if modem.done():                              # roh weitergeben, DOS erwartet CR
@@ -405,6 +435,8 @@ async def _run_door(s, door: Dict[str, Any]) -> int:
             except ProcessLookupError:
                 pass
             await proc.wait()
+        if sock_writer is not None:
+            sock_writer.close()
         if bridge:
             bridge.close()
             if modem.done() and not modem.cancelled():
@@ -499,8 +531,31 @@ async def _art_key(s, doors: List[Dict[str, Any]], sel: int):
             sel = new
 
 
+@action("door")
+async def door_direct(s, arg: str) -> None:
+    """Ein bestimmtes Door direkt starten (`door:KENNUNG`); ohne Kennung die Liste. Stufe und Gruppen gelten wie in der Liste;
+    ein ausgeblendetes Door (`hidden`) lässt sich auf diesem Weg trotzdem starten."""
+    key = arg.strip().upper()
+    if not key:
+        return await doors_menu(s, "")
+    # Auch ausgeblendete Doors ("hidden") lassen sich so aus einem Menü starten; Stufe und Gruppen gelten weiterhin.
+    door = next((d for d in load_doors(s.server.base_dir) if str(d["key"]).upper() == key
+                 and s.level >= int(d.get("level", 0)) and _door_groups_ok(s, d)), None)
+    if door is None:
+        await s.say("doors.none")
+        return await s.pause()
+    await s.enforce_limits()
+    code = await run_door(s, door)
+    await s.term.send("|07\n")
+    if code not in (0, -1):
+        await s.say("door.exit", code=code)
+    await s.pause()
+
+
 @action("doors")
 async def doors_menu(s, arg: str) -> None:
+    if "doors" in s.theme.menus():                      # die Spieleliste ist ein Menü (Menü-Werkstatt): Bild, Tasten, Farben dort
+        return await run_menu(s, "doors")
     doors = listed_doors(s)
     sel = 0
     while True:

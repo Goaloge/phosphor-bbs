@@ -79,6 +79,15 @@ def _art_width(value: Any) -> int:
     return value
 
 
+def _doors_view(menu: Dict[str, Any]) -> Dict[str, Any]:
+    """Die Spiele-Einstellung eines Menüs für die Oberfläche: an/aus, Spalten (Text), erste Zeile, Zeilen je Spalte, Breite."""
+    from .menus import door_layout
+    lay = door_layout(menu)
+    if lay is None:
+        return {"on": False, "x": "4,42", "y": 5, "rows": 5, "width": 34}
+    return {"on": True, "x": ",".join(str(x) for x in lay["x"]), "y": lay["y"], "rows": lay["rows"], "width": lay["width"]}
+
+
 class MenuStore:
     def __init__(self, base: Path, audit: Callable[[str], None] = lambda _t: None):
         self.base = Path(base)
@@ -138,7 +147,12 @@ class MenuStore:
             source = ("changed" if mid in own else "builtin") if mid in built.menus() else "custom"
             out.append({"id": mid, "source": source, "items": len(menu.get("items", [])), "screen": menu.get("screen") or "",
                         "title": {l: theme.t(l, menu.get("title", "")) for l in langs}})
-        return {"menus": out, "languages": langs, "actions": self._actions(), "theme": self._theme_name()}
+        from . import menu_catalog
+        from .doors import load_doors
+        games = [{"key": str(d["key"]).upper()[:1], "name": str(d["name"])[:60], "level": int(d.get("level", 0) or 0), "acs": str(d.get("acs") or "")}
+                 for d in load_doors(self.base) if not d.get("hidden")]
+        return {"menus": out, "languages": langs, "actions": self._actions(), "catalog": menu_catalog.entries(), "theme": self._theme_name(),
+                "games": games}
 
     def menu(self, id: str) -> Dict[str, Any]:
         theme, built = self._effective(), self._builtin()
@@ -159,13 +173,13 @@ class MenuStore:
                 "title": {l: theme.t(l, menu.get("title", "")) for l in langs}, "items": items,
                 "on_enter": ";".join(on_enter) if isinstance(on_enter, list) else str(on_enter),
                 "screen": menu.get("screen") or "", "prompt_y": menu.get("prompt_y"), "art_labels": bool(menu.get("art_labels")),
-                "bar": menu.get("bar") or "",
+                "bar": menu.get("bar") or "", "doors": _doors_view(menu),
                 "source": ("changed" if id in self._own_menus() else "builtin") if id in built.menus() else "custom"}
 
     # -- Menü speichern und löschen
     def menu_save(self, id: str, title: Dict[str, str], items: List[Dict[str, Any]], title_key: str = "", on_enter: str = "",
                   screen: str = "", prompt_y: Any = None, is_new: bool = False,
-                  art_labels: Any = None, bar: Any = None) -> Dict[str, Any]:
+                  art_labels: Any = None, bar: Any = None, doors: Any = None) -> Dict[str, Any]:
         from .acs import validate as acs_validate
         from .menus import specs
         if not isinstance(id, str) or not MENU_ID.match(id):
@@ -268,6 +282,17 @@ class MenuStore:
             if resolve(bar) is None:
                 raise ValueError("Balkenfarbe: ein Name (blue, cyan, green, red, magenta, brown, gray, black) oder ein Code wie |17|15.")
             menu["bar"] = bar
+        if doors is None:                                          # alte Aufrufe ohne das Feld: bisherigen Wert behalten
+            if (theme.menus().get(id) or {}).get("doors"):
+                menu["doors"] = theme.menus()[id]["doors"]
+        elif isinstance(doors, dict) and doors.get("on"):
+            xs = [_int(v, "Spalten der Spiele", 1, 255) for v in str(doors.get("x") or "4").replace(";", ",").split(",") if v.strip()]
+            if not xs or None in xs or len(xs) > 6:
+                raise ValueError("Spalten der Spiele: ein bis sechs Zahlen von 1 bis 255, mit Komma getrennt (zum Beispiel 4,42).")
+            menu["doors"] = {"x": xs, "y": _int(doors.get("y"), "Erste Zeile der Spiele", 1, 255, 5),
+                             "rows": _int(doors.get("rows"), "Zeilen je Spalte", 1, 100, 5), "width": _int(doors.get("width"), "Breite der Spiele", 1, 255, 34)}
+        elif doors not in (False, {}) and not (isinstance(doors, dict) and not doors.get("on")):
+            raise ValueError("Ungültige Angabe zu den Spielen.")
         old_timer = (theme.menus().get(id) or {}).get("timer")   # nur in der Datei pflegbar: beim Speichern behalten
         if old_timer is not None:
             menu["timer"] = old_timer

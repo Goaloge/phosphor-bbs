@@ -114,11 +114,25 @@ CP437 = "import sys; sys.stdout.buffer.write(b'BLOCK:\\xb0\\xdb END\\r\\n'); sys
 ECHO = "import sys\nfor line in sys.stdin:\n    sys.stdout.write('GOT:' + line.strip() + '\\r\\n'); sys.stdout.flush()\n"
 
 
+SOCKDOOR = r"""
+import socket, sys
+fd = int(open(sys.argv[1]).read().split()[1])
+s = socket.socket(fileno=fd)
+s.sendall(b"HELLO-SOCK\r\n")
+buf = b""
+while b"\r" not in buf:
+    buf += s.recv(100)
+s.sendall(b"GOT:" + buf.strip() + b"\r\n")
+s.sendall(b"handle-ok\r\n" if str(fd) == sys.argv[2] else b"handle-BAD\r\n")
+"""
+
+
 class DoorTests(Base):
     def prepare(self):
         (self.base / "config").mkdir(parents=True)
         env = self.base / "envdoor.py"
         env.write_text(ENVDOOR)
+        (self.base / "sock.py").write_text(SOCKDOOR)
         echo = self.base / "echo.py"
         echo.write_text(ECHO)
         doors = [
@@ -127,6 +141,7 @@ class DoorTests(Base):
             {"key": "P", "name": "Pty", "level": 10, "pty": True, "command": [sys.executable, str(env)]},
             {"key": "C", "name": "Cp", "level": 10, "encoding": "cp437", "command": [sys.executable, "-c", CP437]},
             {"key": "I", "name": "Echo", "level": 10, "command": [sys.executable, str(echo)]},
+            {"key": "K", "name": "Sock", "level": 10, "socket": True, "command": [sys.executable, str(self.base / "sock.py"), "{door32}", "{socket}"]},
             {"key": "X", "name": "Broken", "level": 10, "command": ["/nonexistent/program"]},
             {"key": "S", "name": "SysopOnly", "level": 200, "command": GUESS},
             {"key": "B", "name": "Bad", "command": "not a list"},
@@ -141,7 +156,7 @@ class DoorTests(Base):
     async def open_doors(self, who="alice"):
         c = await self.telnet_login(who)
         c.send("G")
-        await c.expect("Doors / Games ===")
+        await c.expect("Doors / Games ]")
         return c
 
     async def test_list_respects_level_and_invalid_entries(self):
@@ -149,7 +164,7 @@ class DoorTests(Base):
         await c.expect("[G] Guess")
         self.assertNotIn("SysopOnly", c.buf)
         self.assertNotIn("Bad", c.buf)
-        c.send(ENTER)
+        c.send("Q")                                                   # Spiele zuerst, dann der feste Punkt „Zurück“ (Taste Q)
         await c.expect("Main Menu")
         s = await self.open_doors("sysop")
         await s.expect("[S] SysopOnly")
@@ -200,6 +215,52 @@ class DoorTests(Base):
         c.w.close()                                                   # Auflegen mitten im Door
         await asyncio.sleep(1.5)
         self.assertEqual(self.server.nodes, {})                       # Prozess wurde beendet, Node frei
+
+    async def test_socket_door_gets_a_handle_in_door32_sys(self):
+        if os.name == "nt":
+            self.skipTest("Socket-Handles gibt es nur unter macOS und Linux")
+        c = await self.open_doors()
+        c.send("K")
+        await c.expect("HELLO-SOCK")
+        c.send("ping" + ENTER)
+        await c.expect("GOT:ping")
+        await c.expect("handle-ok")                                   # DOOR32.SYS und {socket} nennen dieselbe Nummer
+        await c.expect("press any key")
+        c.send(" ")
+        await c.expect("Doors / Games")
+
+    async def test_hidden_door_starts_from_a_menu_but_not_from_the_list(self):
+        from phosphor import doors
+        (self.base / "config").mkdir(parents=True, exist_ok=True)
+        (self.base / "config" / "doors.json").write_text(json.dumps([
+            {"key": "H", "name": "Hidden", "level": 10, "hidden": True, "command": ["x"]},
+            {"key": "Z", "name": "TooHigh", "level": 250, "hidden": True, "command": ["x"]}]))
+        started = []
+
+        async def fake_run(sess, door):
+            started.append(door["key"])
+            return 0
+        real = doors.run_door
+        doors.run_door = fake_run
+        try:
+            class Srv:
+                base_dir = self.base
+            class Sess:
+                server = Srv()
+                level = 50
+                activity = ""
+                async def say(self, *a, **k): pass
+                async def pause(self): pass
+                async def enforce_limits(self): pass
+                class term:
+                    @staticmethod
+                    async def send(x): pass
+            await doors.door_direct(Sess(), "H")
+            await doors.door_direct(Sess(), "Z")                       # Stufe zu niedrig: bleibt zu
+            self.assertEqual(started, ["H"])
+            self.assertEqual(doors.listed_doors(Sess()), [])
+        finally:
+            doors.run_door = real
 
     async def test_missing_program_does_not_hurt(self):
         c = await self.open_doors()

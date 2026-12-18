@@ -89,6 +89,8 @@ GROUPS = [
                     "Directory of other BBSes: page, search, details, suggest new ones (from `bbslist_level`)."),
         "doors": ("", "Liste der Doors aus `config/doors.json`; nur die, die der Anrufer nach Stufe, Gruppe und ACS nutzen darf.",
                   "Lists the doors from `config/doors.json`; only those the caller may use by level, group and ACS."),
+        "door": ("KENNUNG", "Startet ein bestimmtes Door direkt, ohne die Liste, mit denselben Rechten wie dort. Ohne Kennung: die Liste. Mystic: DD.",
+                 "Starts one door directly, without the list, with the same rights as there. Without a key: the list. Mystic: DD."),
         "help_manual": ("", "Dieses Handbuch in der BBS, in der Sprache des Anrufers. Anrufer sehen die Anrufer-Kapitel, Sysops alles.",
                         "This manual inside the BBS, in the caller's language. Callers see the caller chapters, sysops see everything."),
     }),

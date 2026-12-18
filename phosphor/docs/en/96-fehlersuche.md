@@ -57,7 +57,7 @@ Dec 18 18:10:05 Sending: 00000089.su0 (784 bytes)
 Dec 18 18:10:06 Session ended (1 sent, 1 rcvd, 0 skip)
 ```
 
-- **Where to look:** in the panel, the **"Protokoll"** button at every uplink (FidoNet → Server and Echomail). It shows the **last call to that link** and refreshes while a call is running. The whole file is under **System → Protokoll** ("FidoNet-Anrufe").
+- **Where to look:** in the panel, the **"Protokoll"** button at every uplink (Netzwerk → Netze und Uplinks and Echomail). It shows the **last call to that link** and refreshes while a call is running. The whole file is under **System → Protokoll** ("FidoNet-Anrufe").
 - **What is in it:** connection to host and port, the remote's details (System, SysOp, Location, Mailer, Info …), every file with its size, the end of the session with sent, received and skipped, and on errors the reason (`Unable to connect: …`, `Session failed: …`). No host entered? Then it says `No host configured for …`.
 - **Calls to you:** when a hub calls you, you see `Incoming BINKP from <address>`, `Remote is …` and the session end.
 - **Size:** like the other logs the file rolls over at `log_max_kb` and keeps `log_keep` files.
@@ -69,14 +69,14 @@ Dec 18 18:10:06 Session ended (1 sent, 1 rcvd, 0 skip)
 
 If the hub sends you messages for an echo that has no board on your side (or whose uplink is not entered), **Phosphor no longer throws them away** but keeps the packet in `data/ftn/held`.
 
-- **See it:** on **FidoNet → Echomail** a notice at the top reads "Zurückgehaltene Post: N Nachrichten" with the echo tags and their counts. The poll log says `Held N message(s) for echoes without a local board: …`.
+- **See it:** on **Netzwerk → Bretter (Echomail)** a notice at the top reads "Zurückgehaltene Post: N Nachrichten" with the echo tags and their counts. The poll log says `Held N message(s) for echoes without a local board: …`.
 - **Sort it in:** create a board for the echo ("+ Brett"), tick the uplink there, save and restart the BBS. On the next pass the waiting mail is sorted in; messages that already exist are not created twice.
 - **Cleaning up:** held mail is deleted after 30 days and limited to 5000 packets and 256 MB. At the limit a warning appears in the operating log and new packets are discarded as before.
 - **Important:** this only covers mail that arrives from 0.45.0 on. What an earlier call already discarded is gone.
 
 ## Files that are not mail (since 0.45.0)
 
-`.tic` control files, nodelists (for example `BBSNnode.011`) and other files the hub sends along that are not message packets now go to `data/ftn/other` instead of ending up as "unusable" in `bad`. That is not an error. They are deleted after 30 days. To process them, switch on TIC under **FidoNet → Dateien & FREQ**. A refused file request (`.req`) still stays in `bad`.
+`.tic` control files, nodelists (for example `BBSNnode.011`) and other files the hub sends along that are not message packets now go to `data/ftn/other` instead of ending up as "unusable" in `bad`. That is not an error. They are deleted after 30 days. To process them, switch on TIC under **Netzwerk → Dateien (TIC, FREQ)**. A refused file request (`.req`) still stays in `bad`.
 
 ## Call aborts: "unexpected data frame" (fixed in 0.45.1)
 
@@ -89,11 +89,11 @@ When the hub had a large backlog, the call aborted with `Session failed: unexpec
 
 On the first connection a hub often has days of mail collected for you, as **weekday bundles** (`….mo0` to `….su0`, ZIP) of tens or hundreds of MB. Phosphor now fetches them and processes them **packet by packet** without stopping the BBS: telnet sessions keep running. Limits: 1 GB per file, 2 GB per call, at least 512 MB stay free on the disk.
 
-- **What happens to mail for echoes without a board** you set per network: **FidoNet → Server → "Post für Echos ohne Brett"**.
+- **What happens to mail for echoes without a board** you set per network: **Netzwerk → Netze und Uplinks → "Post für Echos ohne Brett"**.
   - **Automatic** (default): normal mail is kept, mail from large bundles (from 32 MB) is discarded. A backlog almost only consists of echoes you never ordered and would fill the store otherwise.
   - **Always keep:** everything waits in `data/ftn/held` (30 days, 5000 packets, 256 MB; when full the rest is discarded).
   - **Always discard:** only mail for existing boards stays.
-- **What was discarded** shows on **FidoNet → Echomail** ("Verworfene Post" with the most frequent echoes) and as `Dropped …` in the poll log. If you want to read one of them, create a board and order it via AreaFix.
+- **What was discarded** shows on **Netzwerk → Bretter (Echomail)** ("Verworfene Post" with the most frequent echoes) and as `Dropped …` in the poll log. If you want to read one of them, create a board and order it via AreaFix.
 - **Packets with very many messages** are allowed (up to 50,000 per packet, before: 2,000). Very strongly packed entries (ratio over 400:1 above 1 MB) count as a zip bomb and go to `bad`.
 - **Duration:** about 30,000 messages per second on a Mac, noticeably fewer on a Raspberry Pi. A bundle of several hundred MB can take minutes.
 

@@ -408,5 +408,26 @@
         "action": "back"
       }
     ]
+  },
+  "doors": {
+    "title": "menu.doors.title",
+    "screen": "doors_menu",
+    "art_labels": true,
+    "doors": {
+      "x": [
+        4,
+        42
+      ],
+      "y": 5,
+      "rows": 5,
+      "width": 34
+    },
+    "items": [
+      {
+        "key": "Q",
+        "text": "menu.back",
+        "action": "back"
+      }
+    ]
   }
 }

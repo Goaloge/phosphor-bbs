@@ -14,7 +14,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 DIST = ROOT / "dist"
 VERSION = re.search(r'^version = "([^"]+)"', (ROOT / "pyproject.toml").read_text(), re.M).group(1)
-COMMON = ["phosphor", "LICENSE", "README.md", "KONZEPT.md", "pyproject.toml", "docs"]
+COMMON = ["phosphor", "LICENSE", "README.md", "KONZEPT.md", "pyproject.toml", "docs", "FILE_ID.DIZ"]
 EXTRA = {
     "windows": ["Phosphor installieren.bat", "Phosphor starten.bat", "Phosphor Pi verbinden.bat", "Entpacker installieren.bat"],
     "macos": ["Phosphor installieren.command", "Phosphor starten.command", "Phosphor Pi verbinden.command", "Zusatzpakete installieren.command", "tools/build_mac_app.sh", "tools/mac_app"],
@@ -22,6 +22,41 @@ EXTRA = {
 }
 EXECUTABLE = (".command", ".sh")
 PRIVATE = "phosphor/themes/gehirn/"          # bleibt in der eigenen Mailbox
+
+
+DIZ_BULLETS = [
+    "Message + file bases, lightbar, ANSI",
+    "FidoNet: BinkP, echo, netmail, TIC,|AreaFix/FileFix, many networks",
+    "Doors: native, DOS, socket (MRC chat)",
+    "QWK, ZMODEM, web terminal, SSH, panel",
+    "German + English; Win/Mac/Linux/Pi",
+    "Python 3.9+, no extras. MIT license",
+]
+DIZ_WIDTH = 45
+
+
+def diz() -> bytes:
+    """FILE_ID.DIZ mit der aktuellen Version: 45 Zeichen breit, 14 Zeilen, Rahmen und Blöcke in CP437, Zeilenende CR LF.
+    Liegt auch im Hauptordner des Projekts. Keine Steuerzeichen und keine ANSI-Farben: Die Datei soll überall lesbar bleiben."""
+    inner = DIZ_WIDTH - 2
+
+    def row(text: str, center: bool = False) -> str:
+        if len(text) > inner:
+            raise SystemExit("FILE_ID.DIZ: Zeile zu lang: %r" % text)
+        return "\u2551" + (text.center(inner) if center else text.ljust(inner)) + "\u2551"
+
+    bar = lambda l, r: l + "\u2550" * inner + r
+    lines = [bar("\u2554", "\u2557"),
+             row("\u2591\u2592\u2593\u2588 PHOSPHOR BBS v%s \u2588\u2593\u2592\u2591" % VERSION, True),
+             row("Telnet/SSH BBS in pure Python", True),
+             bar("\u2560", "\u2563")]
+    for item in DIZ_BULLETS:
+        for n, part in enumerate(item.split("|")):
+            lines.append(row((" \u25a0 " if n == 0 else "   ") + part))
+    lines += [bar("\u2560", "\u2563"), row("github.com/Goaloge/phosphor-bbs", True), bar("\u255a", "\u255d")]
+    data = ("\r\n".join(lines) + "\r\n").encode("cp437")
+    (ROOT / "FILE_ID.DIZ").write_bytes(data)
+    return data
 
 
 def files(names):
@@ -41,10 +76,12 @@ def tar_add(tar, name, data, mode=0o644):
     tar.addfile(info, io.BytesIO(data))
 
 
-def archive(system):
+def archive(system, zipped=False):
+    """Archiv eines Systems. Linux ist ein .tar.gz, mit `zipped` ein .zip (für Dateibereiche von Mailboxen). In jedem .zip liegt
+    FILE_ID.DIZ ganz oben, wo eine Mailbox sie sucht."""
     top = "phosphor-bbs-%s" % VERSION
     names = COMMON + EXTRA[system]
-    if system == "linux":
+    if system == "linux" and not zipped:
         out = DIST / ("%s-linux.tar.gz" % top)
         with tarfile.open(out, "w:gz") as tar:
             for f, rel in files(names):
@@ -52,11 +89,21 @@ def archive(system):
     else:
         out = DIST / ("%s-%s.zip" % (top, system))
         with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
+            z.writestr("FILE_ID.DIZ", diz())
             for f, rel in files(names):
                 info = zipfile.ZipInfo("%s/%s" % (top, rel))
                 info.compress_type = zipfile.ZIP_DEFLATED
                 info.external_attr = (0o100755 if rel.endswith(EXECUTABLE) else 0o100644) << 16
                 z.writestr(info, f.read_bytes())
+    return out
+
+
+def deb_zip(package: Path) -> Path:
+    """Das .deb in einem .zip mit FILE_ID.DIZ, damit es sich in einen Dateibereich hochladen lässt."""
+    out = DIST / ("phosphor-bbs-%s-debian.zip" % VERSION)
+    with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
+        z.writestr("FILE_ID.DIZ", diz())
+        z.write(package, package.name)
     return out
 
 
@@ -103,5 +150,7 @@ def deb():
 
 if __name__ == "__main__":
     DIST.mkdir(exist_ok=True)
-    for path in [archive(s) for s in EXTRA] + [deb()]:
+    diz()
+    package = deb()
+    for path in [archive(s) for s in EXTRA] + [archive("linux", zipped=True), package, deb_zip(package)]:
         print("%s  %d KB" % (path.relative_to(ROOT), path.stat().st_size // 1024))

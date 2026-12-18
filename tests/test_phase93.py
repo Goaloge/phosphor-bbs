@@ -121,8 +121,10 @@ class HeldTests(unittest.IsolatedAsyncioTestCase):
         self.drop("x.tic", b"AREA X\r\n")
         await self.m.toss()
         old = time.time() - 40 * 86400
-        for p in list(self.m.held.glob("*.pkt")) + list(self.m.other.iterdir()):
+        for p in self.m.held.glob("*.pkt"):
             os.utime(p, (old, old))
+        for p in list(self.m.other.iterdir()):                        # abgelegte Dateien zählen ab dem Ablage-Tag im Namen (0.51.1)
+            p.rename(p.with_name("%d_%s" % (old, p.name.split("_", 1)[1])))
         self.m._pruned = 0.0
         await self.m.toss()
         self.assertEqual(self.held_files(), [])

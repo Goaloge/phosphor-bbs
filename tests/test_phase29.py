@@ -451,6 +451,38 @@ def item(key, de, en, actions="back", **kw):
     return dict({"key": key, "text": {"de": de, "en": en}, "actions": actions}, **kw)
 
 
+class DoorsArtTests(Base):
+    """Die Spieleliste ist ein Menü: mit eigenem Bild stehen die Spiele an den Plätzen, mit mehr Spielen als Plätzen gibt es die Liste."""
+    login = ArtMenuFlowTests.login
+
+    def prepare(self):
+        theme = self.base / "themes" / "default"
+        (theme / "screens").mkdir(parents=True)
+        (theme / "screens" / "doors_menu.ans").write_text("\x1b[2J\x1b[HDOORS-ART-MARKER\n", encoding="utf-8")
+        (self.base / "config").mkdir(parents=True, exist_ok=True)
+        (self.base / "config" / "doors.json").write_text(json.dumps([
+            {"key": "A", "name": "Alpha", "level": 10, "command": ["x"]}, {"key": "B", "name": "Beta", "level": 10, "command": ["x"]}]))
+
+    async def test_games_stand_at_their_places_in_the_picture(self):
+        c = await self.login()
+        c.send("G")
+        shown = await raw_until(c, "\x1b[6;4H")                     # zweites Spiel: Spalte 4, Zeile 6
+        self.assertIn("DOORS-ART-MARKER", shown)
+        self.assertIn("\x1b[5;4H", shown)                             # erstes Spiel: Spalte 4, Zeile 5
+        rest = await raw_until(c, "Beta")
+        self.assertIn("[B]", rest)
+        c.send("Q")                                                  # der feste Punkt „Zurück“
+        await until(c, "Main Menu")
+
+    async def test_more_games_than_places_show_the_plain_list(self):
+        many = [{"key": k, "name": "Spiel " + k, "level": 10, "command": ["x"]} for k in "ABCDEFGHIJK"]
+        (self.base / "config" / "doors.json").write_text(json.dumps(many))
+        c = await self.login()
+        c.send("G")
+        await until(c, "Spiel K")
+        self.assertNotIn("DOORS-ART-MARKER", c.buf)
+
+
 class MenuStoreTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -474,7 +506,7 @@ class MenuStoreTests(unittest.TestCase):
 
     def test_lists_the_built_in_menus(self):
         data = self.store.menus()
-        self.assertEqual([m["id"] for m in data["menus"]], ["files", "main", "messages", "profile", "sysop"])
+        self.assertEqual([m["id"] for m in data["menus"]], ["doors", "files", "main", "messages", "profile", "sysop"])
         self.assertTrue(all(m["source"] == "builtin" for m in data["menus"]))
         self.assertEqual(data["languages"], ["de", "en"])
         self.assertIn("goto", data["actions"])
@@ -483,6 +515,31 @@ class MenuStoreTests(unittest.TestCase):
         self.assertEqual(main["items"][0]["actions"], "goto:messages")
         with self.assertRaises(ValueError):
             self.store.menu("gibtsnicht")
+
+    def test_the_doors_menu_is_editable_and_keeps_its_layout(self):
+        d = self.store.menu("doors")
+        self.assertEqual((d["screen"], d["doors"]), ("doors_menu", {"on": True, "x": "4,42", "y": 5, "rows": 5, "width": 34}))
+        items = [{k: i[k] for k in ("key", "text_key", "text", "actions")} for i in d["items"]]
+        def save(**kw):
+            return self.store.menu_save(id="doors", title=d["title"], title_key=d["title_key"], items=items, screen="doors_menu", **kw)
+        save()                                                            # ohne Angabe: Aufstellung bleibt
+        self.assertEqual(Theme(self.base, "default").menus()["doors"]["doors"]["x"], [4, 42])
+        save(doors={"on": True, "x": "3, 40", "y": "6", "rows": "4", "width": "30"})
+        self.assertEqual(Theme(self.base, "default").menus()["doors"]["doors"], {"x": [3, 40], "y": 6, "rows": 4, "width": 30})
+        self.assertEqual(self.store.menu("doors")["doors"]["x"], "3,40")
+        with self.assertRaises(ValueError):
+            save(doors={"on": True, "x": "zwei"})
+        save(doors={"on": False})                                         # ausgeschaltet: das Menü bleibt eine feste Liste
+        self.assertNotIn("doors", Theme(self.base, "default").menus()["doors"])
+        self.assertFalse(self.store.menu("doors")["doors"]["on"])
+
+    def test_the_editor_gets_the_games_to_insert_as_single_items(self):
+        (self.base / "config").mkdir(exist_ok=True)
+        (self.base / "config" / "doors.json").write_text(json.dumps([
+            {"key": "g", "name": "Zahlenraten", "level": 10, "command": ["x"]}, {"key": "S", "name": "Geheim", "level": 200, "hidden": True, "command": ["x"]},
+            {"key": "L", "name": "Lord", "acs": "g:vips", "command": ["x"]}]))
+        self.assertEqual(self.store.menus()["games"], [{"key": "G", "name": "Zahlenraten", "level": 10, "acs": ""},
+                                                       {"key": "L", "name": "Lord", "level": 0, "acs": "g:vips"}])    # ausgeblendete fehlen
 
     def test_create_a_custom_menu_and_use_it(self):
         r = self.save()

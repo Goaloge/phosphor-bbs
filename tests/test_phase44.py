@@ -48,7 +48,7 @@ class DosDoorTests(Base):
     async def test_output_and_input_go_through_the_virtual_modem(self):
         c = await self.telnet_login("alice")
         c.send("G")
-        await c.expect("Doors / Games ===")
+        await c.expect("Doors / Games ]")
         c.send("D")
         await c.expect("DOS-SPIEL alice START=True")
         c.send("hallo" + ENTER)
@@ -63,7 +63,7 @@ class DosDoorTests(Base):
         self.server.__dict__["busy_doors"] = {"D"}
         c = await self.telnet_login("alice")
         c.send("G")
-        await c.expect("Doors / Games ===")
+        await c.expect("Doors / Games ]")
         c.send("D")
         await c.expect("in use")
 

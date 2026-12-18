@@ -1,5 +1,35 @@
 # Änderungen nach Version
 
+## 0.55.2 (2026-12-18)
+- SSH: Zusätzlich zu Ed25519 bietet die BBS jetzt RSA- und ECDSA-Hostschlüssel und CBC-Chiffren an, damit ältere Terminalprogramme (SyncTERM) per SSH verbinden können
+
+## 0.55.1 (2026-12-18)
+- Neu: **Alle Spiele als Punkte einfügen** im Menü-Editor. Jedes Door wird ein eigener Menüpunkt, den man umbenennen, anders belegen, verschieben oder löschen kann; die Spieleliste ist so nicht mehr eine einzige automatische Liste
+
+## 0.55.0 (2026-12-18)
+- Geändert: Die **Spieleliste ist ein Menü** („doors“ in der Menü-Werkstatt). Bisher hatte sie ein ANSI-Bild mit festen, nicht einstellbaren Plätzen und kein Menü. Jetzt stellst du ANSI-Datei, Spalten, erste Zeile, Zeilen je Spalte und Breite dort ein; die Doors des Anrufers erscheinen als Menüpunkte `door:Taste`, dazu feste Punkte wie „Zurück“. Einzelne Spiele lassen sich mit `x`/`y`/`width` in `doors.json` an eine eigene Stelle setzen. Neu im Menü-Editor: „Spiele des Anrufers einfügen“; das Anordnungsfenster zeigt die Spielplätze gestrichelt
+- Die Taste Enter in der Spieleliste startet jetzt das markierte Spiel (die Spiele stehen oben, „Zurück“ mit Taste Q darunter)
+
+## 0.54.1 (2026-12-18)
+- Neu: **FILE_ID.DIZ** für alle Download-Pakete. Jedes `.zip` enthält sie ganz oben, dazu gibt es `…-linux.zip` und `…-debian.zip` (das `.deb` mit FILE_ID.DIZ); damit lassen sich die Pakete in die Dateibereiche einer Mailbox laden und beschreiben sich selbst. Die Datei liegt auch im Hauptordner des Projekts und wird beim Bauen mit der Version neu geschrieben (45 Zeichen breit, 14 Zeilen, Rahmen und Blöcke in CP437, ohne Steuerzeichen)
+
+## 0.54.0 (2026-12-18)
+- Neu: **Punkte auf dem Bild anordnen** in der Menü-Werkstatt. Zeigt die ANSI-Datei des Menüs; Punkte setzt man mit einem Klick und verschiebt sie mit der Maus (Spalte und Zeile landen in x und y). So lässt sich ein neuer Punkt, etwa „MRC Chat“ mit `door:C`, ohne Zahlenrechnen ins Bild setzen
+
+## 0.53.1 (2026-12-18)
+- Neu: Handbuchseite „MRC-Chat mit uMRC“; `door:KENNUNG` startet auch **ausgeblendete** Doors (Stufe und Gruppen gelten weiter), so liegt ein Door wie der MRC-Chat im Hauptmenü statt in der Spieleliste
+
+## 0.53.0 (2026-12-18)
+- Neu: **Socket-Handle für Doors** (`"socket": true`, nur macOS/Linux). Das Programm bekommt wie bei Mystic ein Handle, dessen Nummer in DOOR32.SYS und als `{socket}` steht; im Door-Editor als „Socket-Handle statt Pipes“. Damit laufen Door32-Programme wie uMRC (Multi-Relay Chat)
+- Behoben (Tests): zwei Tests auf das gewollte Verhalten von 0.49 bis 0.51.1 angepasst (Dateien, die keine Post sind, kommen nach `other/`; abgelegte Dateien zählen ab dem Ablage-Tag)
+
+## 0.52.0 (2026-12-18)
+- Neu: **Reiter in der Übersicht.** Statistik (14 Tage, Anmeldungen nach Uhrzeit, Fleißigste, größte Bretter), Live-Netz (Verbindungen, Ordner und Uplinks je Netz mit „Jetzt abrufen“) und Ereignisse (Betriebsprotokoll und Verwaltung, filterbar)
+- Neu: **Menü-Werkstatt mit Aktionsauswahl.** „Aktion wählen …“ zeigt alle Funktionen der BBS mit Beschreibung; `goto`/`gosub` fragen das Zielmenü ab
+- Neu: **Mystic-Kürzel** als Aktionen (GO, GS, GR, FA, MN, MC …) und die Aktion **`door:KENNUNG`**, die ein Door direkt startet
+- Geändert: Die Seitenleisten-Gruppe „FidoNet“ heißt jetzt **Netzwerk** (Netze und Uplinks, Bretter, Dateien); die Uplink-Karte ist aufgeräumt (Passwörter, Netmail, Hub, Dateien in aufklappbaren Gruppen)
+- Behoben: Die **Benutzerzahl** in der Übersicht zählte gelöschte (anonymisierte) Konten mit
+
 ## 0.51.1 (2026-12-18)
 - Behoben: **Abgelegte Dateien des Hubs wurden zu früh gelöscht.** Dateien in `other` (zum Beispiel `.tic` und ZIPs, solange TIC aus ist) wurden nach 30 Tagen gelöscht, gerechnet vom Zeitstempel, den der Hub der Datei mitgibt, nicht vom Tag des Eingangs. Alte Dateien eines Hubs waren so sofort wieder weg. Jetzt zählt der Tag, an dem die BBS sie abgelegt hat
 

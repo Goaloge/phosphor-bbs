@@ -792,5 +792,6 @@
   "adm.user.noidle": "|14No idle limit.",
   "fse.spell.none": "No word list installed.",
   "fse.spell.ok": "No unknown words found.",
-  "fse.spell.found": "Unknown: {word}  (Ctrl-P: next)"
+  "fse.spell.found": "Unknown: {word}  (Ctrl-P: next)",
+  "menu.doors.title": "Doors / Games"
 }

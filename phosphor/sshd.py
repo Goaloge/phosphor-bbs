@@ -70,13 +70,28 @@ async def start_ssh(bbs):
         return None
 
     cfg = bbs.config
-    key_path = bbs.base_dir / "config" / "ssh_host_key"
-    if not key_path.exists():
-        key_path.parent.mkdir(parents=True, exist_ok=True)
-        key = asyncssh.generate_private_key("ssh-ed25519")
-        key.write_private_key(str(key_path))
-        os.chmod(key_path, 0o600)
-        log.info("SSH-Hostschlüssel erzeugt: %s", key_path)
+    # Mehrere Hostschlüssel: Ed25519 für moderne Clients, RSA und ECDSA für ältere Terminalprogramme
+    # (SyncTERM, ältere PuTTY/cryptlib-Clients können nicht alle Arten).
+    key_paths = []
+    for name, alg, kw in (("ssh_host_key", "ssh-ed25519", {}), ("ssh_host_key_rsa", "ssh-rsa", {"key_size": 3072}),
+                          ("ssh_host_key_ecdsa", "ecdsa-sha2-nistp256", {})):
+        p = bbs.base_dir / "config" / name
+        if not p.exists():
+            try:
+                p.parent.mkdir(parents=True, exist_ok=True)
+                asyncssh.generate_private_key(alg, **kw).write_private_key(str(p))
+                os.chmod(p, 0o600)
+                log.info("SSH-Hostschlüssel erzeugt: %s", p)
+            except Exception:
+                log.exception("SSH-Hostschlüssel %s konnte nicht erzeugt werden", name)
+                continue
+        key_paths.append(str(p))
+    # Auch ältere Verfahren zulassen, aber hinter den modernen: CBC-Chiffren für alte Clients.
+    from asyncssh import encryption as _enc
+    ciphers = [a.decode() for a in _enc.get_default_encryption_algs()]
+    for extra in (b"aes256-cbc", b"aes192-cbc", b"aes128-cbc"):
+        if extra in _enc.get_encryption_algs() and extra.decode() not in ciphers:
+            ciphers.append(extra.decode())
 
     class BBSSSHServer(asyncssh.SSHServer):
         def __init__(self):
@@ -130,7 +145,7 @@ async def start_ssh(bbs):
             writer.close()
 
     listener = await asyncssh.listen(
-        cfg.host, cfg.ssh_port, server_factory=BBSSSHServer, server_host_keys=[str(key_path)],
+        cfg.host, cfg.ssh_port, server_factory=BBSSSHServer, server_host_keys=key_paths, encryption_algs=ciphers,
         process_factory=handle, encoding=None, line_editor=False, login_timeout=60,
         allow_scp=False)
     log.info("SSH aktiv auf Port %d", listener.get_port())

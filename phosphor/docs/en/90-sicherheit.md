@@ -16,7 +16,7 @@ Then set `"tls_port": 2325` and restart. The certificate is self-signed; put rea
 pip install "asyncssh>=2.14"
 ```
 
-Set `"ssh_port": 2222` and log in with BBS name and password: `ssh -p 2222 Sysop@localhost`. User `new` leads to registration without a password. Terminal sessions only: no commands, forwarding or SFTP. The host key is created on first start (`config/ssh_host_key`).
+Set `"ssh_port": 2222` and log in with BBS name and password: `ssh -p 2222 Sysop@localhost`. User `new` leads to registration without a password. Terminal sessions only: no commands, forwarding or SFTP. The host keys are created on first start (`config/ssh_host_key`, `ssh_host_key_rsa`, `ssh_host_key_ecdsa`): the BBS offers Ed25519, RSA and ECDSA, and also CBC ciphers behind the modern ones, so that older terminal programs such as SyncTERM can connect.
 
 If you are reachable from outside, keep the Telnet port inside your local network.
 

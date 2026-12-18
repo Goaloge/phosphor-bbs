@@ -18,7 +18,7 @@ Danach `"tls_port": 2325` setzen und neu starten. Das Zertifikat ist selbstsigni
 pip install "asyncssh>=2.14"
 ```
 
-Dann `"ssh_port": 2222` setzen. Anmeldung mit BBS-Benutzername und Passwort: `ssh -p 2222 Sysop@localhost`. Der Benutzername `new` führt ohne Passwort zur Registrierung. Es gibt nur Terminal-Sitzungen, keine Befehle, kein Port-Forwarding und kein SFTP. Der Hostschlüssel wird beim ersten Start erzeugt (`config/ssh_host_key`). Fehlversuche zählen für die IP-Sperre mit. Dateiübertragungen (Ymodem/Xmodem) laufen auch über SSH.
+Dann `"ssh_port": 2222` setzen. Anmeldung mit BBS-Benutzername und Passwort: `ssh -p 2222 Sysop@localhost`. Der Benutzername `new` führt ohne Passwort zur Registrierung. Die BBS bietet drei Hostschlüssel an (Ed25519, RSA und ECDSA, Dateien `ssh_host_key`, `ssh_host_key_rsa`, `ssh_host_key_ecdsa` im Ordner `config`) und zusätzlich CBC-Chiffren, damit auch ältere Terminalprogramme wie SyncTERM verbinden können; moderne Clients nehmen weiter das Beste. Es gibt nur Terminal-Sitzungen, keine Befehle, kein Port-Forwarding und kein SFTP. Die Hostschlüssel werden beim ersten Start erzeugt. Fehlversuche zählen für die IP-Sperre mit. Dateiübertragungen (Ymodem/Xmodem) laufen auch über SSH.
 
 Wer von außen erreichbar ist, sollte den Telnet-Port nur im lokalen Netz lassen.
 

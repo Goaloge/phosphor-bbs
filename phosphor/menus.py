@@ -63,6 +63,28 @@ async def _show(s, arg: str) -> None:
         await s.pause()
 
 
+# Mystic-Kürzel für Menübefehle, auf die nächstliegende Aktion der BBS abgebildet. So lassen sich Menüs und Wissen aus Mystic
+# übernehmen: `GO:main` statt `goto:main`. Kürzel ohne Gegenstück (Skripte, Semaphore, DOSXTRN …) gibt es hier nicht.
+MYSTIC: Dict[str, str] = {
+    "GO": "goto", "GS": "gosub", "GR": "back", "GH": "logout", "GI": "logout", "GD": "show", "GV": "show",
+    "GL": "callers", "GU": "userlist", "GN": "oneliners", "GP": "chat", "G?": "help_manual", "GA": "gallery", "GE": "edit_profile",
+    "BL": "bbslist", "BS": "bbslist", "BA": "bbslist", "IT": "telnet",
+    "MA": "msg_areas", "MR": "msg_areas", "MC": "mail", "MS": "msg_search", "MN": "msg_newscan", "MQ": "msg_quickscan",
+    "MD": "msg_pointers", "MZ": "msg_scan_areas", "MW": "email_send", "ML": "nodelist",
+    "OD": "qwk_download", "OU": "qwk_upload", "OS": "qwk_areas",
+    "NC": "chat", "NS": "node_msg", "NW": "who", "TD": "timebank", "TW": "timebank",
+    "VV": "poll", "VN": "poll", "VR": "poll", "VA": "adm_polls", "VD": "adm_polls",
+    "FA": "file_areas", "FL": "file_areas", "FN": "file_newscan", "FS": "file_search", "FF": "file_master",
+    "FD": "file_queue", "QL": "file_queue", "F1": "file_massupload", "UF": "twit_list", "XV": "verify_email", "AE": "edit_signature",
+}
+
+
+def canon(name: str) -> str:
+    """Name der Aktion: die eigene oder, falls es keine gibt, das Mystic-Kürzel dafür (GO, FA, MN …)."""
+    name = name.strip()
+    return name if name in ACTIONS else MYSTIC.get(name.upper(), name)
+
+
 MAX_CHAIN = 10          # Aktionen hintereinander in einem Menüpunkt
 MAX_DEPTH = 16          # geschachtelte Menüs (schützt vor Kreisen in menus.json)
 
@@ -77,6 +99,7 @@ async def run_action(s, spec: Any) -> Optional[str]:
     """Führt eine oder mehrere Aktionen nacheinander aus. Liefert eine `back`/`return` weiter und bricht dann ab."""
     for one in specs(spec):
         name, _, arg = one.partition(":")
+        name = canon(name)
         fn = ACTIONS.get(name)
         if fn is None:
             await s.say("action.unknown", name=name)
@@ -87,10 +110,56 @@ async def run_action(s, spec: Any) -> Optional[str]:
     return None
 
 
+def door_layout(menu: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    """`"doors"` eines Menüs: `true` oder `{"x": [4, 42], "y": 5, "rows": 5, "width": 34}` (Spalten, erste Zeile, Zeilen je Spalte,
+    Breite). Die Spiele des Anrufers werden dann als Menüpunkte angehängt. Ohne Bild (`screen`) sind es Zeilen in der Liste."""
+    raw = menu.get("doors")
+    if raw is True:
+        raw = {}
+    if not isinstance(raw, dict):
+        return None
+    xs = raw.get("x") if isinstance(raw.get("x"), list) else [raw.get("x", 4)]
+    xs = [x for x in xs if type(x) is int and 1 <= x <= 255] or [4]
+    def num(name: str, default: int, high: int) -> int:
+        v = raw.get(name)
+        return v if type(v) is int and 1 <= v <= high else default
+    return {"x": xs, "y": num("y", 5, 255), "rows": num("rows", 5, 100), "width": num("width", 34, 255)}
+
+
+def _door_items(s, menu: Dict[str, Any], taken: set) -> List[Dict[str, Any]]:
+    """Die Spiele dieses Anrufers (Stufe, Gruppen, nicht ausgeblendet) als Menüpunkte `door:Kennung`, im Bild an den freien Plätzen."""
+    layout = door_layout(menu)
+    if layout is None:
+        return []
+    from . import doors as _doors                       # doors importiert menus: erst hier, nicht oben
+    out: List[Dict[str, Any]] = []
+    slots = len(layout["x"]) * layout["rows"]
+    for door in _doors.listed_doors(s):
+        key = str(door["key"]).upper()[:1]
+        if not key or key in taken:
+            continue
+        taken.add(key)
+        n = len(out)
+        item: Dict[str, Any] = {"key": key, "text": str(door["name"])[:60], "action": "door:" + key, "width": layout["width"], "keyfg": "|12"}
+        own_x, own_y = door.get("x"), door.get("y")
+        if type(own_x) is int and type(own_y) is int and own_x >= 1 and own_y >= 1:         # eigene Stelle im Bild (doors.json)
+            item["x"], item["y"] = own_x, own_y
+            if type(door.get("width")) is int and door["width"] >= 1:
+                item["width"] = door["width"]
+        elif n < slots:
+            column, row = divmod(n, layout["rows"])
+            item["x"], item["y"] = layout["x"][column], layout["y"] + row
+        out.append(item)
+    return out
+
+
 def _visible(s, menu: Dict[str, Any]) -> List[Dict[str, Any]]:
-    """Menüpunkte, die Stufe UND optionalen ACS-Ausdruck (`"acs"` im Menüpunkt) erfüllen."""
-    return [i for i in menu["items"] if s.level >= i.get("level", 0)
-            and (not i.get("acs") or (s.user is not None and s.server.db.acs_ok(i["acs"], s.user["id"], s.level)))]
+    """Menüpunkte, die Stufe UND optionalen ACS-Ausdruck (`"acs"` im Menüpunkt) erfüllen; dazu die Spiele, wenn das Menü `doors` hat."""
+    items = [i for i in menu["items"] if s.level >= i.get("level", 0)
+             and (not i.get("acs") or (s.user is not None and s.server.db.acs_ok(i["acs"], s.user["id"], s.level)))]
+    if menu.get("doors"):                              # die Spiele zuerst, die festen Punkte (Zurück …) darunter
+        items = _door_items(s, menu, {str(i["key"]).upper() for i in items}) + items
+    return items
 
 
 def _lightbar(s) -> bool:
@@ -269,6 +338,9 @@ async def _menu_loop(s, menu_id: str, menu: Dict[str, Any]) -> None:
         if own_bar and not (s.user or {}).get("bar_color"):         # eigene Wahl des Anrufers geht vor
             items = [{**i, "hl": i.get("hl") or own_bar} for i in items]
         art = _art(s, menu)
+        if art is not None and menu.get("doors") and (s.term.height < 24 or s.term.columns < 80 or any(
+                not _pos(i) for i in items if str(i.get("action", "")).startswith("door:"))):
+            art = None                                # kleines Fenster oder mehr Spiele als Plätze im Bild: lieber die ganze Liste zeigen
         art_mode = art is not None
         if art_mode:                                  # eigene ANSI-Datei: Punkte mit x/y sind per Pfeiltasten wählbar
             sel = sel if 0 <= sel < len(items) and _pos(items[sel]) else _first_pos(items)
@@ -361,6 +433,7 @@ def check_menus(menus: Dict[str, Any], lang_tables: Dict[str, Dict[str, str]]) -
     def known(spec: Any, where: str) -> None:
         for one in specs(spec):
             name, _, arg = one.partition(":")
+            name = canon(name)
             if name not in ACTIONS:
                 problems.append("%s: unbekannte Aktion „%s“." % (where, name))
             elif name in ("goto", "gosub") and arg.strip() not in menus:
@@ -384,6 +457,8 @@ def check_menus(menus: Dict[str, Any], lang_tables: Dict[str, Dict[str, str]]) -
             problems.append("Menü „%s“: „screen“ ist kein gültiger Dateiname (Buchstaben, Ziffern, _ und -)." % mid)
         if menu.get("art_labels") is not None and not isinstance(menu["art_labels"], bool):
             problems.append("Menü „%s“: „art_labels“ ist wahr oder falsch (true/false)." % mid)
+        if menu.get("doors") is not None and not (menu["doors"] is True or isinstance(menu["doors"], dict)):
+            problems.append("Menü „%s“: „doors“ ist true oder eine Angabe wie {\"x\": [4, 42], \"y\": 5, \"rows\": 5, \"width\": 34}." % mid)
         if menu.get("bar") is not None and barcolor.resolve(menu["bar"]) is None:
             problems.append("Menü „%s“: „bar“ ist ein Farbname (blue, cyan, ...) oder ein Code wie |17|15." % mid)
         if menu.get("prompt_y") is not None and not (isinstance(menu["prompt_y"], int) and 1 <= menu["prompt_y"] <= 255):
