@@ -1,5 +1,19 @@
 # Änderungen nach Version
 
+## 0.41.0 (2026-12-18)
+- Neu: **Protokoll einstellbar** (`log_level`, `log_max_kb`, `log_keep`), **BinkP-Zeiten einstellbar** (`binkp_timeout`, `binkp_session_minutes`), **Ort der BBS** (`bbs_location`, Variable `|BL`)
+- Neu: Die Übersicht zeigt je Port, ob er auf diesem Rechner antwortet
+
+## 0.40.0 (2026-12-18)
+- Neu: Origin-Zeile **je Echo** (`areas` → `origin` in `ftn.json`), sonst die des Netzes, sonst der BBS-Name
+- Neu: Handbuchseite „Phosphor und Mystic: wo steckt was“
+
+## 0.39.0 (2026-12-18)
+- Neu: **Limits pro Sicherheitsstufe**. Die Seite „Stufen“ legt je Stufe Minuten, Download-MB, Nachrichten, **Anrufe pro Tag**, Ratio-Faktor, Start-Guthaben, Time Bank und Start-Menü fest (`config/levels.json`, gilt sofort). Vorrang: Benutzer vor Stufe vor allgemeiner Einstellung; ohne Datei ändert sich nichts
+
+## 0.38.0 (2026-12-18)
+- Neu: **Schutz vor Angriffen**. Sperre einer Adresse nach zu vielen Verbindungen in kurzer Zeit (auch ohne Anmeldeversuch), Zeit bis zur Anmeldung, **Länder sperren** über Adresslisten (`phosphor countries ru cn`), eigener Text für gesperrte Anrufer (`config/blocked.txt`) und ein Programm bei jeder IP-Sperre, zum Beispiel für die Firewall. Alles ist standardmäßig aus; Handbuch „Sicherheit“
+
 ## 0.37.0 (2026-12-18)
 - Neu: Die Übersicht der Steuer-Oberfläche zeigt, ob **Zmodem (lrzsz), Entpacker (7-Zip), DOSBox-X, asyncssh, openssl und pywebview** vorhanden sind. Fehlendes wird mit dem **Installationsbefehl für dein System** (Linux/Raspberry Pi, macOS, Windows) und einem Kopieren-Knopf angezeigt; rot, wenn die Einstellungen es brauchen
 

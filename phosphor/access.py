@@ -8,6 +8,8 @@ from __future__ import annotations
 
 from typing import Any, Dict, List
 
+from . import levels
+
 MB = 1048576
 
 
@@ -31,13 +33,13 @@ def factor_for(cfg, db, user: Dict[str, Any]) -> int:
     if user.get("ratio_factor") is not None:
         return user["ratio_factor"]
     values = [g["ratio_factor"] for g in db.user_groups(user["id"]) if g["ratio_factor"] is not None]
-    return max(values) if values else cfg.ratio_factor
+    return max(values) if values else levels.pick(cfg, user["level"], "ratio_factor")
 
 
 def balance(cfg, db, user_id: int) -> int:
     """Aktuelles Guthaben in Byte (frisch aus der Datenbank, kann durch Korrekturen negativ sein)."""
     row = db.get_user(user_id)
-    return cfg.ratio_start_mb * MB + (row["credits"] if row else 0)
+    return (levels.pick(cfg, row["level"], "ratio_start_mb") if row else cfg.ratio_start_mb) * MB + (row["credits"] if row else 0)
 
 
 def award_upload(cfg, db, user_id: int, size: int) -> int:

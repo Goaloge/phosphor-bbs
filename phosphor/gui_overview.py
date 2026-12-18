@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import importlib.util
 import shutil
+import socket
 import subprocess
 import time
 from datetime import datetime, timezone
@@ -79,6 +80,12 @@ def attention(base: Path, cfg: Config, counts: Dict[str, Any], now: Optional[flo
         add("warn", "SSH ist eingestellt, aber das Python-Paket asyncssh fehlt (pip install asyncssh). Ohne startet SSH nicht.")
     if cfg.web_port and cfg.web_host not in ("127.0.0.1", "localhost", "::1"):
         add("info", "Das Web-Terminal ist von außen erreichbar. Stelle einen Reverse-Proxy mit TLS davor.", "config")
+    if cfg.block_countries.strip():
+        from . import geoblock
+        lack = geoblock.CountryBlock(base, cfg.block_countries).missing()
+        if lack:
+            add("warn", "Für gesperrte Länder fehlen die Adresslisten (%s). Sie sperren erst, wenn die Listen da sind: "
+                        "python3 -m phosphor countries %s --dir %s" % (", ".join(c.upper() for c in lack), " ".join(lack), base), "config")
     lacking = archives.missing(cfg.archivers)
     if lacking:
         add("warn", archives.missing_hint(lacking))
@@ -114,6 +121,24 @@ def counts_and_recent(db, now: Optional[float] = None) -> Dict[str, Any]:
         "pending_bbs": one("SELECT COUNT(*) FROM bbs_list WHERE status='pending'"),
     }
     return {"counts": counts, "recent": db.recent_calls(8)}
+
+
+PORT_KEYS = ("port", "tls_port", "ssh_port", "web_port", "nntp_port", "smtp_port", "pop3_port", "ftp_port")
+
+
+def reach(cfg: Config, timeout: float = 0.25) -> Dict[str, bool]:
+    """Antwortet der Port gerade? Ein kurzer Verbindungsversuch auf diesem Rechner (ohne etwas zu senden), je eingestelltem Port."""
+    out: Dict[str, bool] = {}
+    for key in PORT_KEYS:
+        port = int(getattr(cfg, key, 0) or 0)
+        if not port:
+            continue
+        try:
+            with socket.create_connection(("127.0.0.1", port), timeout=timeout):
+                out[key] = True
+        except OSError:
+            out[key] = False
+    return out
 
 
 def online(base: Path) -> Dict[str, Any]:

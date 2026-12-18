@@ -44,6 +44,7 @@ MAX_BODY = 256 * 1024
 GROUPS: List[Tuple[str, List[Tuple[str, str, str, str, int, int]]]] = [
     ("Grundlagen", [
         ("bbs_name", "str", "Name der BBS", "Erscheint im Willkommensbildschirm und in Nachrichten.", 1, 60),
+        ("bbs_location", "str", "Ort der BBS", "Zum Beispiel „Berlin“. Themes können ihn mit |BL anzeigen.", 0, 60),
         ("sysop_name", "str", "Name des Sysops", "Handle des Verwalters. Ein bestehendes Konto wird dadurch nicht umbenannt.", 1, 30),
         ("host", "str", "Lauschadresse", "0.0.0.0 = von überall erreichbar, 127.0.0.1 = nur dieser Rechner.", 1, 100),
         ("port", "port", "Telnet-Port", "Standard 2323. Ports unter 1024 brauchen unter Linux/macOS Admin-Rechte.", 1, 65535),
@@ -93,6 +94,11 @@ GROUPS: List[Tuple[str, List[Tuple[str, str, str, str, int, int]]]] = [
         ("idle_timeout", "int", "Leerlauf bis Auflegen (Sekunden)", "", 30, 86400),
         ("ban_after_fails", "int", "Fehlversuche bis IP-Sperre", "Innerhalb von 10 Minuten.", 1, 1000),
         ("ban_minutes", "int", "Dauer der IP-Sperre (Minuten)", "", 1, 100000),
+        ("conn_ban_count", "int", "Verbindungen bis IP-Sperre", "Sperrt eine Adresse, die in kurzer Zeit zu oft verbindet, auch ohne Anmeldeversuch. 0 = aus. Mystic-Vorgabe: 4.", 0, 1000),
+        ("conn_ban_window", "int", "… innerhalb von (Sekunden)", "Zeitfenster dazu.", 1, 86400),
+        ("login_timeout", "int", "Zeit bis zur Anmeldung (Sekunden)", "Wer bis dahin nicht angemeldet ist, wird getrennt. Die Registrierung zählt dazu, also nicht zu knapp wählen (120 bis 300). 0 = aus.", 0, 3600),
+        ("block_countries", "str", "Gesperrte Länder", "Länderkürzel, aus denen nichts angenommen wird, zum Beispiel RU, CN. Die Adresslisten holt der Befehl python3 -m phosphor countries ru cn (siehe Handbuch). Wer ein VPN nutzt, erscheint aus einem anderen Land.", 0, 200),
+        ("ban_command", "str", "Programm bei IP-Sperre", "Wird bei jeder neuen Sperre gestartet, ohne Shell; {ip} wird durch die Adresse ersetzt. Zum Beispiel für die Firewall (Handbuch, „Schutz“).", 0, 300),
     ]),
     ("Limits & Ratios", [
         ("daily_minutes", "int", "Minuten pro Tag", "0 = unbegrenzt. Sysops sind ausgenommen.", 0, 1440),
@@ -132,6 +138,9 @@ GROUPS: List[Tuple[str, List[Tuple[str, str, str, str, int, int]]]] = [
         ("rz_path", "str", "Pfad zu rz (Zmodem empfangen)", "Leer = automatisch im PATH suchen.", 0, 300),
     ]),
     ("Sicherung & Wartung", [
+        ("log_level", "str", "Protokoll-Stufe", "warning (nur Wichtiges), info (Standard) oder debug (sehr ausführlich). Gilt nach einem Neustart.", 4, 7),
+        ("log_max_kb", "int", "Protokoll: Größe je Datei (KB)", "Bei dieser Größe beginnt die nächste Datei. Standard 1000.", 100, 100000),
+        ("log_keep", "int", "Protokoll: alte Dateien behalten", "Standard 5. Auf dem Raspberry Pi mit kleiner SD-Karte lieber wenige.", 1, 50),
         ("backup_time", "time", "Tägliche Sicherung um", "HH:MM, leer = aus.", 0, 0),
         ("cleanup_time", "time", "Tägliche Wartung um", "HH:MM, leer = aus.", 0, 0),
         ("backup_keep", "int", "Sicherungen behalten", "", 1, 1000),
@@ -147,6 +156,8 @@ GROUPS: List[Tuple[str, List[Tuple[str, str, str, str, int, int]]]] = [
         ("new_user_expire_to", "int", "Stufe nach Ablauf", "", 0, 199),
     ]),
     ("Zugänge", [
+        ("binkp_timeout", "int", "BinkP: Zeit ohne Daten (Sekunden)", "Danach wird eine Netzpost-Sitzung abgebrochen. Für langsame Gegenstellen erhöhen. Standard 60.", 10, 600),
+        ("binkp_session_minutes", "int", "BinkP: längste Sitzung (Minuten)", "Standard 15.", 1, 240),
         ("tls_port", "port", "Telnet über TLS", "0 = aus. Braucht Zertifikat (Reiter Werkzeuge).", 0, 65535),
         ("tls_cert", "str", "TLS-Zertifikat", "Pfad relativ zur Instanz oder absolut.", 1, 300),
         ("tls_key", "str", "TLS-Schlüssel", "", 1, 300),

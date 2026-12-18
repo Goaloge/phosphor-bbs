@@ -22,7 +22,7 @@ import zipfile
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
-from . import qwk
+from . import levels, qwk
 
 log = logging.getLogger("phosphor.qwknet")
 BATCH = 200                                          # Nachrichten je REP-Paket
@@ -44,7 +44,7 @@ def hub_import(db, cfg, user: Dict[str, Any], data: bytes) -> Tuple[int, List[st
     msgs = qwk.parse_rep(data, qwk.bbs_id(cfg))
     day = time.strftime("%Y-%m-%d")
     if not is_node(cfg, user):
-        limit = 0 if user["level"] >= 200 else cfg.daily_messages
+        limit = 0 if user["level"] >= 200 else levels.pick(cfg, user["level"], "daily_messages")
         remaining = max(0, limit - db.usage(user["id"], day)["msgs"]) if limit else None
         return qwk.import_messages(db, user, day, msgs, remaining)
     areas = {a["id"]: a for a in db.areas(user["level"], user["id"])}

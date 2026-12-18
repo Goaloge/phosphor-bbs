@@ -12,7 +12,7 @@ import time
 from typing import Any, Dict, List, Optional
 
 from . import actions, admin, chat, doors, extras, files, ftn, gallery, mailgw, messages, outbound, qwk, verify  # noqa: F401  (registrieren die Menüaktionen)
-from . import access, auth, localtickets, profile
+from . import access, auth, levels, localtickets, profile
 from .menus import LogoutRequest, run_menu
 from .telnet import IdleTimeout, TelnetStream
 from .terminal import Terminal, clean_text, esc
@@ -76,7 +76,7 @@ class Session:
             "RN": self.user["real_name"] if self.user else "",
             "SL": self.level,
             "LC": self.user["call_count"] if self.user else 0,
-            "BN": cfg.bbs_name, "SY": cfg.sysop_name, "ND": self.node,
+            "BN": cfg.bbs_name, "BL": cfg.bbs_location, "SY": cfg.sysop_name, "ND": self.node,
             "DT": time.strftime("%Y-%m-%d", now), "TM": time.strftime("%H:%M", now),
             "OL": len(self.server.nodes), "UC": self.server.db.count_users(),
             "TL": "--" if self.time_left() is None else max(0, self.time_left() // 60),
@@ -94,7 +94,7 @@ class Session:
         """Verbleibende Sekunden heute oder None (unbegrenzt / nicht angemeldet)."""
         if self.login_ts is None:
             return None
-        limit = self._limit("time_limit", self.server.config.daily_minutes)
+        limit = self._limit("time_limit", levels.pick(self.server.config, self.level, "daily_minutes"))
         if not limit:
             return None
         limit += access.group_extras(self.server.db, self.user["id"])["minutes"]
@@ -111,7 +111,7 @@ class Session:
         return self.server.download_remaining(self.user, self.day)
 
     def msgs_remaining(self) -> Optional[int]:
-        limit = self._limit("msg_limit", self.server.config.daily_messages)
+        limit = self._limit("msg_limit", levels.pick(self.server.config, self.level, "daily_messages"))
         if not limit:
             return None
         return max(0, limit - self.server.db.usage(self.user["id"], self.day)["msgs"])
@@ -219,7 +219,8 @@ class Session:
     def _start_menu(self) -> str:
         """Start-Menü des Benutzers, sonst das aus den Einstellungen, sonst `main`; unbekannte Namen fallen zurück."""
         menus = self.theme.menus()
-        for name in ((self.user or {}).get("start_menu"), self.server.config.start_menu, "main"):
+        by_level = levels.pick(self.server.config, self.level, "start_menu") if self.user else ""
+        for name in ((self.user or {}).get("start_menu"), by_level, self.server.config.start_menu, "main"):
             if name and name in menus:
                 return name
         return "main"
@@ -584,6 +585,10 @@ class Session:
             await self._force_password_change()
             user = self.user
         previous = user["last_login"]
+        calls = 0 if user["level"] >= 200 else levels.pick(self.server.config, user["level"], "calls_per_day")
+        if calls and db.calls_today(user["id"]) >= calls:
+            await self.say("limits.calls.up", n=calls)
+            raise LogoutRequest()
         db.log_call(user["id"], self.ip)
         self.user = db.get_user(user["id"])
         self.apply_prefs()

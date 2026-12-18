@@ -509,6 +509,12 @@ class Database:
             "UPDATE users SET last_login=?, call_count=call_count+1 WHERE id=?",
             (int(time.time()), user_id))
 
+    def calls_today(self, user_id: int, now: Optional[float] = None) -> int:
+        """Anrufe dieses Benutzers seit Mitternacht (Ortszeit)."""
+        t = time.localtime(time.time() if now is None else now)
+        start = int(time.mktime(t[:3] + (0, 0, 0, 0, 0, -1)))
+        return self.conn.execute("SELECT COUNT(*) FROM calls WHERE user_id=? AND at>=?", (user_id, start)).fetchone()[0]
+
     def recent_calls(self, limit: int = 10) -> List[Dict[str, Any]]:
         rows = self.conn.execute(
             "SELECT u.handle, u.location, c.at FROM calls c "

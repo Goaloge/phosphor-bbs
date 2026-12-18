@@ -99,6 +99,21 @@ def cmd_purge(args) -> int:
     return 0
 
 
+def cmd_countries(args) -> int:
+    from . import geoblock
+    base = Path(args.dir)
+    codes = geoblock.parse_codes(" ".join(args.codes))
+    if not codes:
+        print("Gib Länderkürzel an, zum Beispiel: python3 -m phosphor countries ru cn", file=sys.stderr)
+        return 2
+    print("Lade die Adresslisten von ipdeny.com nach %s ..." % (base / "config" / "countries"))
+    res = geoblock.fetch(base, codes)
+    for c, r in res.items():
+        print("  %s: %s" % (c.upper(), r))
+    print("Trage die Länder unter Einstellungen → „Benutzer & Anmeldung“ → „Gesperrte Länder“ ein und starte die BBS neu.")
+    return 0 if all(r == "ok" for r in res.values()) else 1
+
+
 def cmd_backup(args) -> int:
     base = Path(args.dir)
     if not (base / "config" / "bbs.json").exists():
@@ -532,6 +547,9 @@ def build_parser() -> argparse.ArgumentParser:
     pr.add_argument("--dir", default="instance")
     pr.add_argument("--port", type=int, default=0)
     pr.add_argument("--host", default="")
+    pco = sub.add_parser("countries", help="Adresslisten gesperrter Länder laden (config/countries/)")
+    pco.add_argument("codes", nargs="+", help="Länderkürzel, z. B. ru cn")
+    pco.add_argument("--dir", default="instance")
     pb = sub.add_parser("backup", help="Sicherung erstellen (data/backups/)")
     pb.add_argument("--dir", default="instance")
     px = sub.add_parser("restore", help="Sicherung wiederherstellen (BBS vorher stoppen!)")
@@ -615,7 +633,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv=None) -> int:
     args = build_parser().parse_args(argv)
-    return {"wiki": cmd_wiki, "init": cmd_init, "local": cmd_local, "gui": cmd_gui, "setup": cmd_setup, "launch": cmd_launch, "remote": cmd_remote, "app": cmd_app, "run": cmd_run, "backup": cmd_backup, "cert": cmd_cert,
+    return {"wiki": cmd_wiki, "init": cmd_init, "local": cmd_local, "gui": cmd_gui, "setup": cmd_setup, "launch": cmd_launch, "remote": cmd_remote, "app": cmd_app, "run": cmd_run, "backup": cmd_backup, "countries": cmd_countries, "cert": cmd_cert,
             "restore": cmd_restore, "passwd": cmd_passwd, "nodediff": cmd_nodediff, "purge": cmd_purge, "menucheck": cmd_menucheck, "import-files": cmd_import_files,
             "files-relocate": cmd_files_relocate, "files-check": cmd_files_check, "mass-upload": cmd_mass_upload, "unpack": cmd_unpack, "qwk-poll": cmd_qwk_poll, "import-echos": cmd_import_echos, "toplists": cmd_toplists, "archivers": cmd_archivers, "descriptions": cmd_descriptions}[args.cmd](args)
 

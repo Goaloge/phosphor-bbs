@@ -181,6 +181,7 @@
   "menu.sysop.system": "Sicherung & Wartung",
   "profile.timeleft": "Restzeit heute",
   "limits.time.up": "\n|12Deine Zeit für heute ist aufgebraucht. Bitte ruf morgen wieder an. Auf Wiedersehen!",
+  "limits.calls.up": "\n|12Du hast heute schon {n} Mal angerufen, mehr sind für deine Stufe nicht erlaubt. Bitte ruf morgen wieder an. Auf Wiedersehen!",
   "limits.time.warn": "\n|14Heute noch etwa {min} Minute(n) übrig.",
   "limits.dl.over": "|12Tageslimit für Downloads: Du darfst noch {left} laden, diese Auswahl braucht {need}.",
   "limits.msgs.over": "|12Du hast das Nachrichtenlimit für heute erreicht.",

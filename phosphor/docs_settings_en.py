@@ -6,6 +6,7 @@ GROUP_TITLES = {"Grundlagen": "Basics", "Sprache": "Language", "Benutzer & Anmel
 
 _TEXT = """
 bbs_name|BBS name|Shown on the welcome screen and in messages.
+bbs_location|BBS location|For example "Berlin". Themes can show it with |BL.
 sysop_name|Sysop name|Handle of the administrator. An existing account is not renamed by this.
 host|Listen address|0.0.0.0 = reachable from anywhere, 127.0.0.1 = this computer only.
 port|Telnet port|Default 2323. Ports below 1024 need admin rights on Linux/macOS.
@@ -52,6 +53,16 @@ login_attempts|Login attempts per call|
 idle_timeout|Idle time before hang-up (seconds)|
 ban_after_fails|Failures before IP ban|Within 10 minutes.
 ban_minutes|IP ban duration (minutes)|
+log_level|Log level|warning (important only), info (default) or debug (very detailed). Applies after a restart.
+log_max_kb|Log: size per file (KB)|The next file starts at this size. Default 1000.
+log_keep|Log: old files to keep|Default 5. On a Raspberry Pi with a small SD card prefer few.
+binkp_timeout|BinkP: time without data (seconds)|After this a mail session is aborted. Raise it for slow links. Default 60.
+binkp_session_minutes|BinkP: longest session (minutes)|Default 15.
+conn_ban_count|Connections before IP ban|Bans an address that connects too often in a short time, even without a login attempt. 0 = off. Mystic default: 4.
+conn_ban_window|… within (seconds)|Time window for this.
+login_timeout|Time to log in (seconds)|Callers who are not logged in by then are disconnected. Registration counts, so do not set it too tight (120 to 300). 0 = off.
+block_countries|Blocked countries|Country codes from which nothing is accepted, for example RU, CN. Fetch the address lists with python3 -m phosphor countries ru cn (see the handbook). Callers on a VPN appear from another country.
+ban_command|Program on IP ban|Started on every new ban, without a shell; {ip} is replaced by the address. For example for the firewall (handbook, "Protection").
 daily_minutes|Minutes per day|0 = unlimited. Sysops are exempt.
 daily_download_mb|Download MB per day|0 = unlimited.
 daily_messages|Messages per day|0 = unlimited.

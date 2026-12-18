@@ -68,6 +68,7 @@ Ein fehlerhafter Eintrag wird übersprungen und im Protokoll gemeldet.
 | `\|LC` | Anzahl der Anrufe |
 | `\|TL` | verbleibende Minuten (`--` = unbegrenzt) |
 | `\|BN` | Name der BBS |
+| `\|BL` | Ort der BBS (`bbs_location`) |
 | `\|SY` | Name des Sysops |
 | `\|ND` | Node |
 | `\|OL` | Anrufer online |

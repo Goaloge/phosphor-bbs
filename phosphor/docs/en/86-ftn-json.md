@@ -11,7 +11,7 @@
 | `binkp_port` | 0 | port for incoming calls, 0 = none |
 | `binkp_host` | 0.0.0.0 | listen address for it |
 | `links` | [] | the other systems, see below |
-| `areas` | {} | echo tag → `{"area": tag, "name": name}` |
+| `areas` | {} | Echo tag → `{"area": tag, "name": name, "group": group, "origin": text}`; `origin` (since 0.40.0) replaces the origin line for this echo only (at most 56 characters), `group` bundles echoes for `@GROUP` in AreaFix |
 | `hub` | false | hub operation |
 | `max_hops` | 20 | drop netmail with more Via lines (1–60) |
 | `nodelist` | nodelist.* | file pattern of the nodelist |

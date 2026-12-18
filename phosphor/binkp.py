@@ -49,6 +49,9 @@ def _safe_name(name: str) -> str:
 class Session:
     def __init__(self, reader, writer, mgr, originator: bool, link=None):
         self.r, self.w, self.mgr = reader, writer, mgr
+        cfg = getattr(getattr(mgr, "server", None), "config", None)
+        self.idle_timeout = float(max(10, min(600, getattr(cfg, "binkp_timeout", IDLE_TIMEOUT))))
+        self.session_timeout = float(max(1, min(240, getattr(cfg, "binkp_session_minutes", SESSION_TIMEOUT / 60))) * 60)
         self.originator = originator
         self.link = link                           # Client: bekannt; Server: nach der Anmeldung
         self.challenge = ""
@@ -75,9 +78,9 @@ class Session:
         self.w.write(struct.pack(">H", len(chunk)) + chunk)
 
     async def read_frame(self) -> Tuple[bool, bytes]:
-        hdr = await asyncio.wait_for(self.r.readexactly(2), IDLE_TIMEOUT)
+        hdr = await asyncio.wait_for(self.r.readexactly(2), self.idle_timeout)
         length = ((hdr[0] & 0x7F) << 8) | hdr[1]
-        data = await asyncio.wait_for(self.r.readexactly(length), IDLE_TIMEOUT) if length else b""
+        data = await asyncio.wait_for(self.r.readexactly(length), self.idle_timeout) if length else b""
         return bool(hdr[0] & 0x80), data
 
     def _nuls(self) -> None:
@@ -338,7 +341,7 @@ class Session:
         sender = asyncio.ensure_future(self._sender(outgoing))
         waiter = asyncio.ensure_future(self.done.wait())
         try:
-            await asyncio.wait_for(asyncio.wait({reader, sender, waiter}, return_when=asyncio.FIRST_COMPLETED), SESSION_TIMEOUT)
+            await asyncio.wait_for(asyncio.wait({reader, sender, waiter}, return_when=asyncio.FIRST_COMPLETED), self.session_timeout)
             while not self.done.is_set():
                 # Reader oder Sender ist vorzeitig fertig: Fehler weitergeben, sonst auf done warten
                 for t in (reader, sender):

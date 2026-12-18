@@ -5,7 +5,7 @@ from . import __version__
 
 import time
 
-from . import access, auth, barcolor, profile, verify
+from . import access, auth, barcolor, levels, profile, verify
 from .files import human
 from .menus import action
 from .terminal import clean_text, esc
@@ -108,7 +108,7 @@ async def profile_info(s, arg: str) -> None:
     me = db.get_user(u["id"])
     await s.term.send("|11%-16s|15%d |07(%s)\n" % (s.t("profile.uploads"), me["up_files"], human(me["up_bytes"])))
     await s.term.send("|11%-16s|15%d |07(%s)\n" % (s.t("profile.downloads"), me["dl_files"], human(me["dl_total"])))
-    if cfg.timebank_max_minutes > 0:
+    if levels.pick(cfg, me["level"], "timebank_max_minutes") > 0:
         await s.term.send("|11%-16s|15%d |07min\n" % (s.t("profile.bank"), me["bank_minutes"]))
     groups = ", ".join(g["name"] for g in db.user_groups(u["id"]))
     await s.term.send("|11%-16s|15%s|07\n" % (s.t("profile.groups"), esc(groups) if groups else "-"))
@@ -403,7 +403,7 @@ async def edit_signature(s, arg: str) -> None:
 @action("timebank")
 async def timebank(s, arg: str) -> None:
     """Nicht benötigte Tagesminuten einzahlen und an einem anderen Tag wieder abheben."""
-    db, cap, uid = s.server.db, s.server.config.timebank_max_minutes, s.user["id"]
+    db, cap, uid = s.server.db, levels.pick(s.server.config, s.level, "timebank_max_minutes"), s.user["id"]
     if cap <= 0:
         await s.say("tb.off")
         return await s.pause()

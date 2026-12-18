@@ -217,7 +217,7 @@ let logName = "bbs", logTimer = null;
 
 const NAV = [                         // [Gruppe, [[Reiter-Kennung, Beschriftung], …]]
   [null, [["start","Übersicht"]]],
-  ["Benutzer & Bereiche", [["users","Benutzer"],["groups","Gruppen"],["areas","Bereiche"],["polls","Umfragen"],["bbs","BBS-Liste"]]],
+  ["Benutzer & Bereiche", [["users","Benutzer"],["groups","Gruppen"],["levels","Stufen"],["areas","Bereiche"],["polls","Umfragen"],["bbs","BBS-Liste"]]],
   ["Aussehen", [["menus","Menüs"],["ansi","ANSI-Editor"],["texts","Texte"]]],
   ["FidoNet", [["ftnserver","Server"],["echomail","Echomail"],["ftnfiles","Dateien & FREQ"]]],
   ["System", [["config","Einstellungen"],["doors","Doors"],["log","Protokoll"],["tools","Werkzeuge"]]],
@@ -296,7 +296,7 @@ function render() {
   document.title = "Phosphor BBS – " + (!S.initialised ? "Einrichtung" : (cur ? cur[1] : "Steuerung"));
   const m = document.getElementById("main");
   if (!S.initialised) return m.replaceChildren(viewSetup());
-  const v = {start: viewStart, users: viewUsers, groups: viewGroups, areas: viewAreas, menus: viewMenus, ansi: viewAnsi, texts: viewTexts, polls: viewPolls, bbs: viewBbs, config: viewConfig, ftnserver: () => viewFtn("server"), echomail: () => viewFtn("echo"), ftnfiles: () => viewFtn("files"), ftn: () => viewFile("ftn", "FidoNet (ftn.json)", "Verbindungen, Echos, Hub, TIC, FREQ und Nodelist. Beispiele und alle Felder stehen im README, Abschnitt FidoNet."),
+  const v = {start: viewStart, users: viewUsers, groups: viewGroups, levels: viewLevels, areas: viewAreas, menus: viewMenus, ansi: viewAnsi, texts: viewTexts, polls: viewPolls, bbs: viewBbs, config: viewConfig, ftnserver: () => viewFtn("server"), echomail: () => viewFtn("echo"), ftnfiles: () => viewFtn("files"), ftn: () => viewFile("ftn", "FidoNet (ftn.json)", "Verbindungen, Echos, Hub, TIC, FREQ und Nodelist. Beispiele und alle Felder stehen im README, Abschnitt FidoNet."),
              doors: viewDoors, doorsraw: () => viewFile("doors", "Doors (doors.json)", "Nur zum Reparieren einer unlesbaren Datei."),
              log: viewLog, tools: viewTools, manual: viewManual}[tab];
   m.replaceChildren(...[].concat(v()).filter(x => x != null && x !== false));      // null würde als Text „null“ erscheinen
@@ -432,6 +432,7 @@ function viewStart() {
     attBox.replaceChildren(...(o.attention.length ? o.attention.map(a => el("div", {class:"att " + a.level}, el("span", {}, a.text),
       a.tab ? el("button", {class:"b sec sm", type:"button", onclick: () => go(a.tab)}, "Öffnen") : null)) : [el("p", {class:"sub"}, "Alles in Ordnung.")]));
     progBox.replaceChildren(...progRows(o.programs || [], o.system));
+    fillPorts(o.reach || {});
     recBody.replaceChildren(...o.recent.map(r => el("tr", {}, el("td", {}, r.handle), el("td", {}, r.location || "–"), el("td", {}, fmtTime(r.at)))));
     if (!o.recent.length) recBody.append(el("tr", {}, el("td", {colspan:3, style:"color:var(--dim)"}, "Noch keine Anrufe.")));
   }
@@ -468,10 +469,18 @@ function viewStart() {
     el("p", {class:"sub", style:"margin-top:0"}, "Alles hier ist optional. „Fehlt“ heißt: Deine Einstellungen brauchen es. Die BBS installiert nichts selbst; kopiere den Befehl in ein Terminal."), progBox);
   const recent = el("div", {class:"card"}, el("h2", {}, "Letzte Anrufer"),
     el("table", {}, el("thead", {}, el("tr", {}, ["Name","Ort","Zeit"].map(h => el("th", {}, h)))), recBody));
+  const portBody = el("tbody");
+  function fillPorts(reach) {
+    portBody.replaceChildren(...S.ports.map(p => {
+      const ok = reach[p.key];
+      return el("tr", {}, el("td", {}, p.name), el("td", {}, String(p.port)),
+        el("td", {style: ok === true ? "color:var(--acc)" : ok === false ? "color:var(--bad)" : "color:var(--dim)"}, ok === true ? "✓ antwortet" : ok === false ? "✗ antwortet nicht" : "…"));
+    }));
+  }
+  fillPorts({});
   const ports = el("div", {class:"card"}, el("h2", {}, "Erreichbar unter"),
-    el("p", {class:"sub"}, "Aktive Zugänge laut Einstellungen. Zum Ausprobieren: " + (S.values.port ? "telnet localhost " + S.values.port : "Port setzen")),
-    el("table", {}, el("thead", {}, el("tr", {}, el("th", {}, "Zugang"), el("th", {}, "Port"))),
-      el("tbody", {}, S.ports.map(p => el("tr", {}, el("td", {}, p.name), el("td", {}, String(p.port)))))));
+    el("p", {class:"sub"}, "Aktive Zugänge laut Einstellungen und ob der Port auf diesem Rechner gerade antwortet. Zum Ausprobieren: " + (S.values.port ? "telnet localhost " + S.values.port : "Port setzen")),
+    el("table", {}, el("thead", {}, el("tr", {}, el("th", {}, "Zugang"), el("th", {}, "Port"), el("th", {}, "Status"))), portBody));
   const local = el("div", {class:"card"}, el("h2", {}, "Lokaler Login"),
     el("p", {class:"sub"}, "Als Sysop direkt in die BBS, ohne Passwort. Funktioniert nur auf diesem Rechner und mit einem einmaligen Ticket (60 Sekunden)."),
     el("div", {class:"row"}, call, run ? null : el("span", {style:"color:var(--dim)"}, "Starte zuerst die BBS.")),
@@ -1203,6 +1212,43 @@ function viewGroups() {
     el("p", {class:"sub"}, "Gruppen bündeln Benutzer: eigene Limits und Ratios, und sie steuern, wer einen Bereich sieht. In Zugriffs-Ausdrücken heißt die Gruppe „vips“ dann g:vips."),
     el("div", {class:"tools"}, el("button", {class:"b", onclick: () => openGroup(null, data ? data.users : [], load)}, "+ Neue Gruppe")),
     el("table", {}, el("thead", {}, el("tr", {}, ["Name","Beschreibung","Mitglieder","Ratio","Extra pro Tag"].map(h => el("th", {}, h)))), tbody));
+}
+const LV_COLS = [["daily_minutes","Minuten pro Tag"],["daily_download_mb","Download-MB pro Tag"],["daily_messages","Nachrichten pro Tag"],["calls_per_day","Anrufe pro Tag"],
+                 ["ratio_factor","Ratio-Faktor"],["ratio_start_mb","Start-Guthaben (MB)"],["timebank_max_minutes","Time Bank (max. Min.)"]];
+const LV_EXAMPLE = [{level:10, name:"Neu", daily_minutes:30, daily_download_mb:20}, {level:20, name:"Mitglied", daily_minutes:120, daily_download_mb:100},
+                    {level:50, name:"Stammgast", daily_minutes:240, daily_download_mb:500}];
+function viewLevels() {
+  const box = el("div"), err = el("div", {class:"note hide"});
+  let rows = [], defaults = {};
+  function rowNode(r, i) {
+    const inp = {};
+    const set = (k, v) => { if (v === "" || v == null) delete r[k]; else r[k] = v; };
+    const lvl = numInput(r.level, 0, 255), _w = (n) => { n.style.minWidth = "70px"; return n; }, nm = el("input", {type:"text", value:r.name || "", maxlength:40, placeholder:"Name", style:"min-width:130px"}), sm = el("input", {type:"text", value:r.start_menu || "", maxlength:30, placeholder:"Standard", style:"min-width:110px"});
+    lvl.oninput = () => { r.level = lvl.value === "" ? null : Number(lvl.value); }; nm.oninput = () => set("name", nm.value); sm.oninput = () => set("start_menu", sm.value);
+    const cells = LV_COLS.map(([k]) => { const n = numInput(r[k], 0, 10000000, String(defaults[k] == null ? "" : defaults[k])); n.oninput = () => set(k, n.value === "" ? "" : Number(n.value)); return el("td", {}, _w(n)); });
+    return el("tr", {}, el("td", {}, _w(lvl)), el("td", {}, nm), ...cells, el("td", {}, sm),
+      el("td", {}, el("button", {class:"b danger sm", type:"button", title:"Diese Stufe entfernen", onclick: () => { rows.splice(i, 1); draw(); }}, "✕")));
+  }
+  function draw() {
+    rows.sort((a, b) => (a.level == null ? 999 : a.level) - (b.level == null ? 999 : b.level));
+    box.replaceChildren(el("div", {style:"overflow-x:auto"}, el("table", {style:"white-space:nowrap"},
+      el("thead", {}, el("tr", {}, el("th", {}, "Ab Stufe"), el("th", {}, "Name"), ...LV_COLS.map(c => el("th", {}, c[1])), el("th", {}, "Start-Menü"), el("th", {}, ""))),
+      el("tbody", {}, rows.map(rowNode)))), ...(rows.length ? [] : [el("p", {class:"sub"}, "Noch keine Stufen: Es gelten überall die allgemeinen Einstellungen.")]));
+  }
+  async function load() {
+    try { const d = await api("/api/q/levels"); rows = d.rows; defaults = d.defaults; err.textContent = d.error ? "config/levels.json ist fehlerhaft und wird ignoriert: " + d.error : "";
+          err.className = d.error ? "note" : "note hide"; draw(); }
+    catch (e) { toast(e.message, true); }
+  }
+  const save = el("button", {class:"b", type:"button", onclick: async () => {
+    try { await act(save, () => op("levels_save", {rows: rows.map(x => Object.assign({}, x))})); load(); } catch (e) { toast(e.message, true); }
+  }}, "Speichern");
+  load();
+  return el("div", {class:"card"}, el("h2", {}, "Stufen"),
+    el("p", {class:"sub"}, "Hier legst du fest, was eine Stufe darf. Für einen Benutzer gilt die Zeile mit der höchsten Stufe, die höchstens so hoch ist wie seine eigene. Ein leeres Feld heißt: Es gilt die allgemeine Einstellung (grau angezeigt). Pro Benutzer eingetragene Werte und Gruppen-Zuschläge haben weiter Vorrang bzw. kommen dazu. Sysops (200+) sind ausgenommen. Änderungen gelten sofort."),
+    err, box,
+    el("div", {class:"tools"}, el("button", {class:"b sec", type:"button", onclick: () => { rows.push({level: null}); draw(); }}, "+ Stufe"),
+      el("button", {class:"b sec", type:"button", onclick: () => { rows = JSON.parse(JSON.stringify(LV_EXAMPLE)); draw(); }}, "Beispielstufen einsetzen"), save));
 }
 function openGroup(g, users, done) {
   const isNew = !g; g = g || {name:"", description:"", ratio_factor:null, ratio_free:false, extra_minutes:0, extra_dl_mb:0, member_ids:[]};

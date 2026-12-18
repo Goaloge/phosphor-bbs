@@ -68,6 +68,7 @@ A faulty entry is skipped and reported in the log.
 | `\|LC` | number of calls |
 | `\|TL` | minutes left (`--` = unlimited) |
 | `\|BN` | BBS name |
+| `\|BL` | BBS location (`bbs_location`) |
 | `\|SY` | sysop name |
 | `\|ND` | node |
 | `\|OL` | callers online |

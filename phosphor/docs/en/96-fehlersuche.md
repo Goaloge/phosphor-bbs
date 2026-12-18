@@ -32,3 +32,10 @@ Look at the log. DOS doors: check the DOSBox-X path, start command and FOSSIL dr
 | Sign | Read on |
 |---|---|
 | ZModem or SSH missing | page "Optional packages: SSH and ZModem" |
+
+## Setting logs and time limits (since 0.41.0)
+
+- **Logs** (`bbs.log`, `audit.log`): `log_level` (`warning`, `info` or `debug`), `log_max_kb` (size per file, default 1000) and `log_keep` (how many old files, default 5). They are under Settings → "Sicherung & Wartung" and apply after a restart. With `warning` only important things remain, with `debug` there is much more (for troubleshooting). On a Raspberry Pi with a small SD card prefer few and small files.
+- **BinkP times** (network mail): `binkp_timeout` (seconds without data until abort, default 60, 10 to 600) and `binkp_session_minutes` (longest session, default 15). If you have slow links, raise the first. They are under "Zugänge".
+- **BBS location** (`bbs_location`): themes can show it with `|BL`.
+- **Reachability:** on the overview, the card "Erreichbar unter" shows for each configured port whether it answers on this computer right now (✓ or ✗). It only connects briefly and sends nothing. This says nothing about reachability from the internet; for that see "Putting the BBS online".

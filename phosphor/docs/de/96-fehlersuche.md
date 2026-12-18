@@ -32,3 +32,10 @@ Protokoll ansehen. Bei DOS-Doors: Pfad zu DOSBox-X, Startbefehl und FOSSIL-Treib
 | Zeichen | Wo weiterlesen |
 |---|---|
 | ZModem oder SSH fehlt | Seite „Zusatzpakete: SSH und ZModem“ |
+
+## Protokolle und Zeitgrenzen einstellen (ab 0.41.0)
+
+- **Protokolle** (`bbs.log`, `audit.log`): `log_level` (`warning`, `info` oder `debug`), `log_max_kb` (Größe je Datei, Standard 1000) und `log_keep` (wie viele alte Dateien, Standard 5). Sie stehen unter Einstellungen → „Sicherung & Wartung“ und gelten nach einem Neustart. Mit `warning` bleibt nur Wichtiges übrig, mit `debug` steht viel mehr drin (für die Fehlersuche). Auf einem Raspberry Pi mit kleiner SD-Karte lieber wenige und kleine Dateien.
+- **BinkP-Zeiten** (Netzpost): `binkp_timeout` (Sekunden ohne Daten bis zum Abbruch, Standard 60, 10 bis 600) und `binkp_session_minutes` (längste Sitzung, Standard 15). Wer langsame Gegenstellen hat, erhöht die erste. Sie stehen unter „Zugänge“.
+- **Ort der BBS** (`bbs_location`): Themes können ihn mit `|BL` anzeigen.
+- **Erreichbarkeit:** Auf der Übersicht zeigt die Karte „Erreichbar unter“ zu jedem eingestellten Port, ob er auf diesem Rechner gerade antwortet (✓ oder ✗). Es wird nur kurz verbunden und nichts gesendet. Das sagt nichts über die Erreichbarkeit aus dem Internet; dafür siehe „Die BBS online stellen“.

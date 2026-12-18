@@ -181,6 +181,7 @@
   "menu.sysop.system": "Backup & maintenance",
   "profile.timeleft": "Time left today",
   "limits.time.up": "\n|12Your time for today is used up. Please call again tomorrow. Goodbye!",
+  "limits.calls.up": "\n|12You have already called {n} time(s) today, which is the limit for your level. Please call again tomorrow. Goodbye!",
   "limits.time.warn": "\n|14Only about {min} minute(s) left today.",
   "limits.dl.over": "|12Daily download limit: you may still download {left}, but this selection needs {need}.",
   "limits.msgs.over": "|12You have reached today's message limit.",

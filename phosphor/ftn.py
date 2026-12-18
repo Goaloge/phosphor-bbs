@@ -413,6 +413,12 @@ class FtnConfig:
                    nodelist_accept_inbound=bool(data.get("nodelist_accept_inbound", False)))
 
 
+def origin_text(cfg: "FtnConfig", bbs_name: str, tag: str = "") -> str:
+    """Text der Origin-Zeile: der des Echos (`areas[TAG]["origin"]`), sonst der des Netzes, sonst der BBS-Name."""
+    own = str((cfg.areas.get(tag.upper()) or {}).get("origin") or "").strip() if tag else ""
+    return own[:56] or cfg.origin or bbs_name
+
+
 def seen_by(addrs: List[Addr]) -> List[str]:
     """SEEN-BY-Einträge: Net wird weggelassen, wenn sie dem vorigen Eintrag gleicht."""
     return nodes_to_seenby({(x.net, x.node) for x in addrs})
@@ -1032,7 +1038,7 @@ class FtnManager:
                   "RESCANNED %s" % me]
             text = format_message(row["body"], kl, seen_by(nodes), ["%d/%d" % (me.net, me.node)], area=tag,
                                   tear=self._tear(), origin="%s (%s)" % (
-                                      self.cfg.origin or self.server.config.bbs_name, row["origin"] or me))
+                                      origin_text(self.cfg, self.server.config.bbs_name, tag), row["origin"] or me))
             self._fwd.setdefault(link.key, []).append((me, link.address, 0, row["to_name"] or "All", row["author"],
                                                        row["subject"], text))
         return len(rows)
@@ -1163,7 +1169,7 @@ class FtnManager:
                 text = format_message(row["body"], kl, seen_by([me] + [x.address for x in links]),
                                       ["%d/%d" % (me.net, me.node)],
                                       area=row["echotag"].upper(), tear=self._tear(),
-                                      origin="%s (%s)" % (cfg.origin or self.server.config.bbs_name, me))
+                                      origin="%s (%s)" % (origin_text(cfg, self.server.config.bbs_name, row["echotag"]), me))
                 per_link.setdefault(l.key, []).append((me, l.address, 0, row["to_name"] or "All", row["author"],
                                                        row["subject"], text))
             sent_ids.append(row["id"])

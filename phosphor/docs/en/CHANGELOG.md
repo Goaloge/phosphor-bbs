@@ -1,5 +1,19 @@
 # Changes by version
 
+## 0.41.0 (2026-12-18)
+- New: **log settings** (`log_level`, `log_max_kb`, `log_keep`), **BinkP times** (`binkp_timeout`, `binkp_session_minutes`), **BBS location** (`bbs_location`, variable `|BL`)
+- New: the overview shows for each port whether it answers on this computer
+
+## 0.40.0 (2026-12-18)
+- New: origin line **per echo** (`areas` → `origin` in `ftn.json`), otherwise the network's, otherwise the BBS name
+- New: handbook page "Phosphor and Mystic: where is what"
+
+## 0.39.0 (2026-12-18)
+- New: **limits per security level**. The "Levels" page sets minutes, download MB, messages, **calls per day**, ratio factor, start credit, time bank and start menu per level (`config/levels.json`, applies immediately). Precedence: user over level over general setting; without the file nothing changes
+
+## 0.38.0 (2026-12-18)
+- New: **protection against attacks**. Ban an address after too many connections in a short time (even without a login attempt), time to log in, **country blocking** via address lists (`phosphor countries ru cn`), a custom text for blocked callers (`config/blocked.txt`) and a program on every IP ban, for example for the firewall. Everything is off by default; handbook "Security"
+
 ## 0.37.0 (2026-12-18)
 - New: the control panel overview shows whether **Zmodem (lrzsz), unpackers (7-Zip), DOSBox-X, asyncssh, openssl and pywebview** are present. Missing ones come with the **install command for your system** (Linux/Raspberry Pi, macOS, Windows) and a copy button; red if your settings need it
 

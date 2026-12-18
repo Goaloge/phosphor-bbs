@@ -25,6 +25,17 @@ class Config:
     theme: str = "default"
     themes: List[str] = field(default_factory=lambda: ["default"])   # Themes, die Anrufer wählen dürfen (das Theme oben immer)
     ask_theme: bool = False          # beim Verbinden nach dem Theme fragen
+    conn_ban_count: int = 0          # Sperre nach so vielen Verbindungen einer Adresse innerhalb von conn_ban_window Sekunden (0 = aus)
+    conn_ban_window: int = 120
+    login_timeout: int = 0           # Sekunden bis zur Anmeldung (mit Registrierung); danach wird aufgelegt (0 = aus)
+    block_countries: str = ""        # Länderkürzel, aus denen nichts angenommen wird („RU, CN“); Listen in config/countries/
+    ban_command: str = ""            # Programm bei jeder IP-Sperre, z. B. für die Firewall; {ip} wird ersetzt (kein Shell)
+    bbs_location: str = ""           # Ort der BBS, als Bildschirmvariable |BL (z. B. "Berlin")
+    log_level: str = "info"          # Protokoll: warning (nur Wichtiges), info oder debug
+    log_max_kb: int = 1000           # Größe, bei der ein Protokoll in die nächste Datei wechselt
+    log_keep: int = 5                # so viele alte Protokolldateien behalten
+    binkp_timeout: int = 60          # BinkP: Sekunden ohne Daten, dann wird die Sitzung abgebrochen
+    binkp_session_minutes: int = 15  # BinkP: längste Sitzung in Minuten
     update_check: bool = True        # Oberfläche weist auf neue Versionen hin (fragt GitHub, nichts wird geladen)
     bar_color: str = ""              # Farbe des Lightbar-Balkens: Name (blue, cyan ...) oder Code wie |17|15; leer = Theme/Standard
     detect_terminal: bool = True     # Zeichensatz selbst erkennen, sonst fragen

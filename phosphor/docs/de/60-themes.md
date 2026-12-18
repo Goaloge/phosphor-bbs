@@ -34,7 +34,7 @@ Eigene Dateien in `instance/themes/<name>/` überschreiben das eingebaute Theme 
 - **Dateien verwalten:** In der Oberfläche „+ Datei hochladen“ (Bytes bleiben unverändert, höchstens 64 KB) oder „+ Neue Textdatei“; Namen wie `bild.de.w132.ans`. Symlinks werden nie gelesen oder überschrieben.
 
 Farben: `|00`–`|15` Vordergrund, `|16`–`|23` Hintergrund, `|CL` löschen, `|RS` Reset.
-Platzhalter: `|UN` Handle, `|BN` BBS-Name, `|SY` Sysop, `|ND` Node, `|OL` online, `|UC` Mitglieder, `|DT` `|TM` Datum/Zeit, `|SL` Stufe.
+Platzhalter: `|UN` Handle, `|BN` BBS-Name, `|BL` Ort der BBS (Einstellung `bbs_location`), `|SY` Sysop, `|ND` Node, `|OL` online, `|UC` Mitglieder, `|DT` `|TM` Datum/Zeit, `|SL` Stufe.
 Dateien sind UTF-8; sie werden je nach Terminal als UTF-8, CP437 oder ASCII ausgegeben.
 
 ## Menü-Timer

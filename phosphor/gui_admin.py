@@ -6,6 +6,7 @@ Fehler der Eingabe sind `ValueError` mit einem lesbaren deutschen Text.
 """
 from __future__ import annotations
 
+import json
 import re
 import time
 from contextlib import contextmanager
@@ -82,9 +83,9 @@ def _date(v: Any, label: str) -> Optional[int]:
 
 
 class Data:
-    READS = {"users", "user", "groups", "areas", "polls", "bbslist", "menus", "menu", "screens", "screen_get", "art_load", "texts", "overview", "online"}
+    READS = {"users", "user", "groups", "levels", "areas", "polls", "bbslist", "menus", "menu", "screens", "screen_get", "art_load", "texts", "overview", "online"}
     WRITES = {"user_create", "user_update", "user_password", "user_groups", "user_credits", "user_delete",
-              "group_save", "group_delete", "group_members", "mass_upload", "area_save", "area_delete",
+              "group_save", "group_delete", "group_members", "levels_save", "mass_upload", "area_save", "area_delete",
               "folder_save", "folder_delete", "reorder", "poll_create", "poll_close", "poll_delete",
               "bbs_save", "bbs_status", "bbs_delete", "menu_save", "menu_delete", "screen_save", "screen_delete", "art_save", "art_export",
               "text_save", "text_reset", "text_preview", "kick", "areafix", "door_install", "door_window", "browse"}
@@ -146,6 +147,7 @@ class Data:
             data = {"counts": {}, "recent": []}
         data["attention"] = gui_overview.attention(self.base, cfg, data["counts"])
         data["online"] = gui_overview.online(self.base)
+        data["reach"] = gui_overview.reach(cfg)
         from . import syscheck
         data["programs"] = syscheck.check(self.base, cfg)
         data["system"] = syscheck.current_system()
@@ -500,6 +502,36 @@ class Data:
             db.delete_group(g["id"])
         self._audit("deleted group %s" % g["name"])
         return {"message": "Gruppe gelöscht."}
+
+    # -- Stufen (config/levels.json)
+    def levels(self) -> Dict[str, Any]:
+        from . import levels as lv
+        cfg = self._config()
+        path = self.base / "config" / "levels.json"
+        rows, error = [], ""
+        if path.exists():
+            try:
+                rows = lv.clean(json.loads(path.read_text(encoding="utf-8")))
+            except (OSError, ValueError) as exc:
+                error = str(exc)
+        return {"rows": rows, "error": error, "start_menu": cfg.start_menu,
+                "defaults": {k: getattr(cfg, k, 0) for k in lv.NUMBERS}}
+
+    def levels_save(self, rows: Any = None) -> Dict[str, Any]:
+        from . import levels as lv
+        rows = lv.clean(rows if rows is not None else [])
+        path = self.base / "config" / "levels.json"
+        if not rows:
+            if path.exists():
+                path.unlink()
+            self._audit("levels cleared")
+            return {"message": "Keine Stufen mehr: Es gelten wieder die allgemeinen Einstellungen."}
+        path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = path.with_suffix(".tmp")
+        tmp.write_text(json.dumps(rows, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        tmp.replace(path)
+        self._audit("levels saved (%d)" % len(rows))
+        return {"message": "%d Stufe(n) gespeichert. Sie gelten sofort." % len(rows)}
 
     def group_members(self, id: int, user_ids: List[int]) -> Dict[str, Any]:
         want = set(_ids(user_ids, "Mitglieder"))

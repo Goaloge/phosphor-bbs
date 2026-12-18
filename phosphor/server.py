@@ -2,14 +2,16 @@
 from __future__ import annotations
 
 import asyncio
+import ipaddress
 import logging
 import logging.handlers
+import shlex
 import ssl
 import time
 from pathlib import Path
 from typing import Dict, List, Optional
 
-from . import archives, dnsbl
+from . import archives, dnsbl, geoblock, levels
 from .config import Config
 from .db import Database
 from .mailgw import SmtpServer
@@ -42,6 +44,8 @@ class Guard:
         self.lists = lists
         self.fails: Dict[str, List[float]] = {}
         self.banned: Dict[str, float] = {}
+        self.seen: Dict[str, List[float]] = {}
+        self.on_ban = None                          # Rückruf(ip, Grund) bei jeder neuen Sperre
 
     def whitelisted(self, ip: str) -> bool:
         return self.lists is not None and self.lists.whitelisted(ip)
@@ -61,27 +65,64 @@ class Guard:
         now = time.time()
         recent = [t for t in self.fails.get(ip, []) if now - t < 600] + [now]
         if len(recent) >= self.cfg.ban_after_fails:
-            self.banned[ip] = now + self.cfg.ban_minutes * 60
+            self.ban(ip, "fails")
             recent = []
-            log.warning("IP %s gesperrt für %d Minuten", ip, self.cfg.ban_minutes)
         self.fails[ip] = recent
 
+    def ban(self, ip: str, reason: str) -> None:
+        self.banned[ip] = time.time() + self.cfg.ban_minutes * 60
+        log.warning("IP %s gesperrt für %d Minuten (%s)", ip, self.cfg.ban_minutes,
+                    "zu viele Verbindungen" if reason == "rate" else "Fehlversuche")
+        if self.on_ban:
+            try:
+                self.on_ban(ip, reason)
+            except Exception:
+                log.exception("Sperr-Programm konnte nicht gestartet werden")
 
-def setup_logging(base_dir: Path) -> None:
+    def connect(self, ip: str) -> bool:
+        """Verbindung zählen. False, wenn die Adresse damit zu oft verbunden hat und jetzt gesperrt ist."""
+        n = self.cfg.conn_ban_count
+        if n <= 0 or self.whitelisted(ip):
+            return True
+        now = time.time()
+        recent = [t for t in self.seen.get(ip, []) if now - t < max(1, self.cfg.conn_ban_window)] + [now]
+        if len(recent) > n:
+            self.seen.pop(ip, None)
+            self.ban(ip, "rate")
+            return False
+        self.seen[ip] = recent
+        if len(self.seen) > 5000:                               # alte Einträge nicht ewig sammeln
+            for k in [k for k, v in self.seen.items() if now - v[-1] > self.cfg.conn_ban_window]:
+                del self.seen[k]
+        return True
+
+
+LOG_LEVELS = {"warning": logging.WARNING, "info": logging.INFO, "debug": logging.DEBUG}
+
+
+def setup_logging(base_dir: Path, cfg: Optional[Config] = None) -> None:
+    """Protokolle einrichten: Stufe, Größe und Anzahl der Dateien kommen aus den Einstellungen (Standard: info, 1000 KB, 5)."""
     logdir = Path(base_dir) / "data" / "logs"
     logdir.mkdir(parents=True, exist_ok=True)
+    if cfg is None:
+        try:
+            cfg = Config.load(Path(base_dir) / "config" / "bbs.json")
+        except (OSError, ValueError):
+            cfg = Config()
+    size = max(100, min(100_000, int(cfg.log_max_kb))) * 1000
+    keep = max(1, min(50, int(cfg.log_keep)))
     fmt = logging.Formatter("%(asctime)s %(levelname)s %(name)s: %(message)s")
     root = logging.getLogger("phosphor")
     if root.handlers:
         return
-    root.setLevel(logging.INFO)
-    audit = logging.handlers.RotatingFileHandler(logdir / "audit.log", maxBytes=1_000_000,
-                                                 backupCount=5, encoding="utf-8")
+    root.setLevel(LOG_LEVELS.get(str(cfg.log_level).strip().lower(), logging.INFO))
+    audit = logging.handlers.RotatingFileHandler(logdir / "audit.log", maxBytes=size,
+                                                 backupCount=keep, encoding="utf-8")
     audit.setFormatter(fmt)
     logging.getLogger("phosphor.audit").addHandler(audit)
     for h in (logging.StreamHandler(),
-              logging.handlers.RotatingFileHandler(logdir / "bbs.log", maxBytes=1_000_000,
-                                                   backupCount=5, encoding="utf-8")):
+              logging.handlers.RotatingFileHandler(logdir / "bbs.log", maxBytes=size,
+                                                   backupCount=keep, encoding="utf-8")):
         h.setFormatter(fmt)
         root.addHandler(h)
 
@@ -100,7 +141,11 @@ class BBSServer:
         self.control = control.Publisher(self)
         self.iplists = IpLists(self.base_dir / "config")
         self.banlists = BanLists(self.base_dir / "config")
+        self.levels = levels.Levels(self.base_dir)
+        self.config.levels = self.levels                # Stufen-Tabelle; levels.pick() liest sie über die Konfiguration
         self.guard = Guard(self.config, self.iplists)
+        self.guard.on_ban = self._run_ban_command
+        self.geo = geoblock.CountryBlock(self.base_dir, self.config.block_countries)
         self.files_dir = self.base_dir / "data" / "files"
         self.files_dir.mkdir(parents=True, exist_ok=True)
         self.tmp_dir = self.base_dir / "data" / "tmp"
@@ -132,7 +177,7 @@ class BBSServer:
             return None
         limit = user.get("dl_limit_mb")
         if limit is None:
-            limit = self.config.daily_download_mb
+            limit = levels.pick(self.config, user["level"], "daily_download_mb")
         if not limit:
             return None
         limit += access.group_extras(self.db, user["id"])["dl_mb"]
@@ -359,12 +404,56 @@ class BBSServer:
                 return n
         return None
 
-    async def _reject(self, writer: asyncio.StreamWriter, text: str) -> None:
+    def _run_ban_command(self, ip: str, reason: str) -> None:
+        """Bei einer neuen Sperre das eingestellte Programm starten (zum Beispiel für die Firewall). Ohne Shell, {ip} wird ersetzt."""
+        text = (self.config.ban_command or "").strip()
+        if not text:
+            return
         try:
-            writer.write(text.encode("ascii") + b"\r\n")
+            ipaddress.ip_address(ip)                          # nur echte Adressen einsetzen
+            argv = [w.replace("{ip}", ip) for w in shlex.split(text)]
+        except ValueError:
+            return
+        if not argv:
+            return
+
+        async def go() -> None:
+            try:
+                proc = await asyncio.create_subprocess_exec(*argv, stdout=asyncio.subprocess.DEVNULL, stderr=asyncio.subprocess.DEVNULL)
+                await asyncio.wait_for(proc.wait(), 30)
+            except Exception as exc:
+                log.warning("Sperr-Programm für %s fehlgeschlagen: %s", ip, exc)
+        try:
+            asyncio.get_running_loop().create_task(go())
+        except RuntimeError:
+            pass
+
+    def _blocked_bytes(self, default: str) -> bytes:
+        """Text für abgewiesene Anrufer: config/blocked.txt, wenn vorhanden (darf ANSI enthalten), sonst der Standardtext."""
+        try:
+            data = (self.base_dir / "config" / "blocked.txt").read_bytes()[:4096]
+            if data.strip():
+                return data.replace(b"\r\n", b"\n").replace(b"\n", b"\r\n")
+        except OSError:
+            pass
+        return default.encode("ascii") + b"\r\n"
+
+    async def _reject(self, writer: asyncio.StreamWriter, text: str, blocked: bool = False) -> None:
+        try:
+            writer.write(self._blocked_bytes(text) if blocked else text.encode("ascii") + b"\r\n")
             await writer.drain()
         finally:
             writer.close()
+
+    async def _login_watch(self, session, writer, node: int, ip: str) -> None:
+        """Wer nach login_timeout Sekunden noch nicht angemeldet ist, wird getrennt (hält keine Leitung ohne Gegenleistung)."""
+        await asyncio.sleep(self.config.login_timeout)
+        if session.user is None:
+            log.info("node %d: Anmeldung nach %d Sekunden nicht abgeschlossen, getrennt (%s)", node, self.config.login_timeout, ip)
+            try:
+                writer.close()
+            except Exception:
+                pass
 
     async def _handle(self, reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
         await self.serve(reader, writer, via="telnet")
@@ -380,9 +469,16 @@ class BBSServer:
         ip = peer[0] if peer else "?"
         if self.guard.blacklisted(ip):
             log.info("Verbindung von %s abgewiesen (Blacklist)", ip)
-            return await self._reject(writer, "Access denied. / Zugriff verweigert.")
+            return await self._reject(writer, "Access denied. / Zugriff verweigert.", blocked=True)
         if self.guard.banned_now(ip):
-            return await self._reject(writer, "Too many failed attempts. Try again later.")
+            return await self._reject(writer, "Too many failed attempts. Try again later.", blocked=True)
+        if not local and not self.guard.whitelisted(ip):
+            country = self.geo.blocked(ip)
+            if country:
+                log.info("Verbindung von %s abgewiesen (Land %s gesperrt)", ip, country.upper())
+                return await self._reject(writer, "Access denied. / Zugriff verweigert.", blocked=True)
+        if not local and not self.guard.connect(ip):
+            return await self._reject(writer, "Too many connections. Try again later.", blocked=True)
         if self.config.dnsbl and not self.guard.whitelisted(ip):
             zone = await dnsbl.listed(ip, self.config.dnsbl)
             if zone:
@@ -400,6 +496,9 @@ class BBSServer:
         self.nodes[node] = session
         self._per_ip[ip] = self._per_ip.get(ip, 0) + 1
         log.info("node %d: Verbindung von %s (%s)", node, ip, via)
+        watch = None
+        if self.config.login_timeout > 0 and not local and preauth_id is None:
+            watch = asyncio.get_running_loop().create_task(self._login_watch(session, writer, node, ip))
         try:
             await session.run()
         except (Disconnected, ConnectionError, OSError):
@@ -407,6 +506,8 @@ class BBSServer:
         except Exception:
             log.exception("node %d: unerwarteter Fehler", node)
         finally:
+            if watch:
+                watch.cancel()
             try:
                 if session.user:
                     await self.plugins.emit("logout", session=session)

@@ -11,7 +11,7 @@
 | `binkp_port` | 0 | Port für ankommende Anrufe, 0 = keine |
 | `binkp_host` | 0.0.0.0 | Lauschadresse dafür |
 | `links` | [] | Gegenstellen, siehe unten |
-| `areas` | {} | Echotag → `{"area": Kürzel, "name": Name}` |
+| `areas` | {} | Echotag → `{"area": Kürzel, "name": Name, "group": Gruppe, "origin": Text}`; `origin` (ab 0.40.0) ersetzt die Origin-Zeile nur für dieses Echo (höchstens 56 Zeichen), `group` bündelt Echos für `@GRUPPE` bei AreaFix |
 | `hub` | false | Hub-Betrieb |
 | `max_hops` | 20 | Netmail mit mehr Via-Zeilen verwerfen (1–60) |
 | `nodelist` | nodelist.* | Dateimuster der Nodelist |

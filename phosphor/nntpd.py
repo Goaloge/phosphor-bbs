@@ -16,7 +16,7 @@ from email.parser import BytesParser
 from email.policy import SMTP as SMTP_POLICY
 from typing import Any, Dict, List, Optional, Tuple
 
-from . import auth
+from . import auth, levels
 
 log = logging.getLogger("phosphor.nntp")
 MAX_LINE = 4096
@@ -411,7 +411,7 @@ class _Conn:
         if user["level"] < area["write_level"] or not db.acs_ok(area["post_acs"], user["id"], user["level"]):
             return "440 Posting not permitted in this group"
         day = time.strftime("%Y-%m-%d")
-        limit = 0 if user["level"] >= 200 else cfg.daily_messages
+        limit = 0 if user["level"] >= 200 else levels.pick(cfg, user["level"], "daily_messages")
         if limit and db.usage(user["id"], day)["msgs"] >= limit:
             return "441 Posting failed: daily message limit reached"
         subject = clean_header(str(msg.get("Subject", "")), 60) or "(no subject)"
