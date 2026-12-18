@@ -32,6 +32,9 @@ from test_phase5a import Base, ENTER
 from test_phase5b import WebBase
 from test_phosphor import Client
 
+import os
+os.environ["PHOSPHOR_NO_UPDATE_CHECK"] = "1"      # Tests fragen nicht bei GitHub nach
+
 
 # Die GUI sucht den Web-Port ab 8080. Läuft die Testsuite mehrfach gleichzeitig (tools/test_all.sh), würden sich die Läufe
 # denselben Port holen. Darum bekommt jeder Lauf einen eigenen Bereich (nach Prozessnummer).

@@ -1,5 +1,8 @@
 # Changes by version
 
+## 0.36.1 (2026-12-18)
+- New: the control panel points out a **newer version** (overview and the version label at the bottom left). It asks GitHub anonymously at most every 12 hours and downloads nothing; can be turned off in Settings → "Point out new versions"
+
 ## 0.36.0 (2026-12-18)
 - New: **colour of the selection bar** is adjustable: per caller in the profile (key `C`), per menu and per item in the menu workshop, for the whole BBS in Settings and per theme (`bar.color`). Names or codes like `|20|15`
 - New: **door management** in the control panel: reorder games with arrows, hide them (`"hidden"`) and spot duplicate keys at once

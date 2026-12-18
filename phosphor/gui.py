@@ -29,7 +29,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 from urllib.parse import parse_qs, urlparse
 
-from . import __version__, localtickets, service
+from . import __version__, localtickets, service, updatecheck
 from .config import Config
 from .db import Database
 from .gui_admin import Data
@@ -186,6 +186,7 @@ GROUPS: List[Tuple[str, List[Tuple[str, str, str, str, int, int]]]] = [
         ("email_daily", "int", "Mails pro Benutzer und Tag", "", 0, 1000),
     ]),
     ("Sonstiges", [
+        ("update_check", "bool", "Auf neue Versionen hinweisen", "Die Steuer-Oberfläche fragt höchstens alle 12 Stunden bei GitHub nach der neuesten Version (anonym, ohne Daten der BBS). Es wird nichts geladen oder installiert.", 0, 0),
         ("qwk_id", "str", "QWK-BBS-ID", "Bis zu 8 Zeichen A–Z/0–9, leer = aus dem Namen.", 0, 8),
         ("qwk_max_messages", "int", "QWK: Nachrichten pro Paket", "", 1, 100000),
         ("spy_enabled", "bool", "Sysops dürfen zusehen", "Wird im Audit-Log festgehalten. Auf öffentlichen Boxen in die Nutzungsbedingungen schreiben.", 0, 0),
@@ -660,6 +661,7 @@ class GuiState:
         self.bbs = BBSProcess(self.base)
         self.data = Data(self.base)
         self.lock = threading.Lock()                 # serialisiert Konfigurationsänderungen
+        self.checker = updatecheck.Checker(__version__, lambda: self.load_config().update_check)
 
     @property
     def cfg_path(self) -> Path:
@@ -815,7 +817,7 @@ def make_handler(state: GuiState):
                     "status": st, "values": values, "groups": groups, "languages": available_languages(),
                     "ports": ports, "backups": backups, "now": int(time.time()),
                     "python": "%d.%d.%d" % sys.version_info[:3], "has_openssl": bool(shutil_which("openssl")),
-                    "has_asyncssh": _has("asyncssh")}
+                    "has_asyncssh": _has("asyncssh"), "update": state.checker.poll()}
 
         def api_file_get(self, name: str) -> Dict[str, Any]:
             files = {"ftn": ("ftn.json", FTN_DEFAULT), "doors": ("doors.json", DOORS_DEFAULT),

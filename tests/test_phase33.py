@@ -17,6 +17,9 @@ from phosphor.gui_admin import Data
 from test_phase29 import make_instance
 from test_phase5a import Base
 
+import os
+os.environ["PHOSPHOR_NO_UPDATE_CHECK"] = "1"      # Tests fragen nicht bei GitHub nach
+
 
 class Mixin:
     def setUp(self):

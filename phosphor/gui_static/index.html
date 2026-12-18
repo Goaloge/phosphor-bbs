@@ -266,7 +266,8 @@ async function refresh() {
   render();
 }
 function updatePill() {
-  document.getElementById("ver").textContent = "Version " + S.version;
+  const u = S.update || {};
+  document.getElementById("ver").textContent = "Version " + S.version + (u.newer ? " · neu: " + u.latest : "");
   const run = S.status.running, pill = document.getElementById("pill");
   pill.className = "pill" + (run ? " on" : "");
   document.getElementById("pilltxt").textContent = !S.initialised ? "nicht eingerichtet" : run ? "läuft" : "gestoppt";
@@ -453,7 +454,12 @@ function viewStart() {
     el("div", {class:"row"}, call, run ? null : el("span", {style:"color:var(--dim)"}, "Starte zuerst die BBS.")),
     el("p", {class:"sub", style:"margin-top:12px"}, "Im Terminal (macOS/Linux): ", el("code", {}, "python3 -m phosphor local --dir " + S.dir)));
   const inst = el("div", {class:"card"}, el("h2", {}, "Instanz"), el("p", {class:"sub", style:"margin:0"}, S.dir + " · Python " + S.python));
-  return [status, outside, tiles, online, el("div", {class:"cols"}, attention, recent), el("div", {class:"cols"}, ports, local), inst];
+  const up = S.update || {};
+  const news = !up.newer ? null : el("div", {class:"note", style:"border-color:var(--acc2);background:#4ade8012", role:"status"},
+    el("b", {}, "Neue Version " + up.latest + " ist erschienen"), " (installiert: " + S.version + "). ",
+    el("a", {href: up.url, target:"_blank", rel:"noopener noreferrer"}, "Änderungen und Pakete ansehen"),
+    ". So aktualisierst du: Handbuch → „Update“.");
+  return [news, status, outside, tiles, online, el("div", {class:"cols"}, attention, recent), el("div", {class:"cols"}, ports, local), inst];
 }
 
 // --- Einstellungen --------------------------------------------------------------------------------------------

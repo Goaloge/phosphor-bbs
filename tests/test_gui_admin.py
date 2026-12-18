@@ -17,6 +17,9 @@ from phosphor.config import Config
 from phosphor.db import Database
 from phosphor.gui_admin import Data
 
+import os
+os.environ["PHOSPHOR_NO_UPDATE_CHECK"] = "1"      # Tests fragen nicht bei GitHub nach
+
 
 def make_instance(td: str) -> Path:
     base = Path(td) / "inst"

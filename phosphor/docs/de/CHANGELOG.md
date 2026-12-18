@@ -1,5 +1,8 @@
 # Änderungen nach Version
 
+## 0.36.1 (2026-12-18)
+- Neu: Die Steuer-Oberfläche weist auf eine **neuere Version** hin (Übersicht und Anzeige unten links). Sie fragt höchstens alle 12 Stunden anonym bei GitHub nach und lädt nichts; abschaltbar unter Einstellungen → „Auf neue Versionen hinweisen“
+
 ## 0.36.0 (2026-12-18)
 - Neu: **Farbe des Auswahlbalkens** einstellbar: pro Anrufer im Profil (Taste `C`), pro Menü und pro Punkt in der Menü-Werkstatt, für die ganze BBS unter Einstellungen und per Theme (`bar.color`). Namen oder Codes wie `|20|15`
 - Neu: **Door-Verwaltung** in der Steuer-Oberfläche: Spiele mit Pfeilen umordnen, ausblenden (`"hidden"`) und doppelte Tasten sofort erkennen

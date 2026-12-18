@@ -8,6 +8,9 @@ import tempfile
 import unittest
 from pathlib import Path
 
+import os
+os.environ["PHOSPHOR_NO_UPDATE_CHECK"] = "1"      # Tests fragen nicht bei GitHub nach
+
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 

@@ -28,6 +28,9 @@ from test_phase5a import Base, ENTER
 from test_phase9 import put_file
 from test_phosphor import Client
 
+import os
+os.environ["PHOSPHOR_NO_UPDATE_CHECK"] = "1"      # Tests fragen nicht bei GitHub nach
+
 BAR = "\x1b[44m"
 
 
