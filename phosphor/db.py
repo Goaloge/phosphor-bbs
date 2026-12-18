@@ -667,7 +667,7 @@ class Database:
 
     def inbox(self, user_id: int) -> List[Dict[str, Any]]:
         rows = self.conn.execute(
-            "SELECT m.id, m.subject, m.created, m.is_read, COALESCE(m.from_name, u.handle) AS from_handle "
+            "SELECT m.id, m.subject, m.created, m.is_read, m.origin, COALESCE(m.from_name, u.handle) AS from_handle "
             "FROM mail m JOIN users u ON u.id=m.from_id "
             "WHERE m.to_id=? AND m.deleted=0 AND " + _NOT_TWIT.format(m="m", uid="m.to_id") + " ORDER BY m.id DESC",
             (user_id,)).fetchall()

@@ -56,3 +56,7 @@ python3 -m phosphor import-echos FIDONET.NA --dir instance --link Uplink --dry-r
 ## Abgebrochene Übertragungen
 
 BinkP setzt fort: Ein angefangener Empfang bleibt bis zu 7 Tage in `inbound/.partial/` und wird beim nächsten Mal ab dort angefordert (`M_GET`).
+
+## Netmail im Postfach
+
+Netmail an einen Benutzer deiner BBS landet in seinem privaten Postfach (Hauptmenü `[E]`). Sie ist mit **`@`** vor dem Absender gekennzeichnet, der Absender steht als „Name (Adresse)“. Mit **`[R]`** antwortest du darauf: Name und Adresse werden automatisch eingesetzt, der Betreff wird „Re: …“, und die Antwort geht beim nächsten Abruf als Netmail raus. Netmail an einen Namen, den es bei dir nicht gibt, bekommt der Sysop mit „[for Name]“ im Betreff.

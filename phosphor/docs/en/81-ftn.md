@@ -56,3 +56,7 @@ python3 -m phosphor import-echos FIDONET.NA --dir instance --link Uplink --dry-r
 ## Interrupted transfers
 
 BinkP resumes: a partly received file stays in `inbound/.partial/` for up to 7 days and is requested from that point next time (`M_GET`).
+
+## Netmail in the mailbox
+
+Netmail to a user of your BBS lands in their private mailbox (main menu `[E]`). It is marked with **`@`** before the sender, who appears as "Name (address)". Press **`[R]`** to reply: name and address are filled in automatically, the subject becomes "Re: …", and the reply goes out as netmail with the next call. Netmail to a name that does not exist on your BBS goes to the sysop with "[for Name]" in the subject.

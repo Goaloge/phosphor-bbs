@@ -1659,6 +1659,42 @@ from .menus import action                                       # noqa: E402
 from .terminal import esc                                       # noqa: E402
 
 
+_NETMAIL_FROM = re.compile(r"^(.*?)\s*\((\d+:\d+/\d+(?:\.\d+)?)\)$")
+
+
+def netmail_sender(mail: Dict[str, Any]) -> Optional[Tuple[str, "Addr"]]:
+    """(Name, Adresse), wenn die Post im Postfach aus dem FidoNet (Netmail) kam, sonst None.
+    Netmail steht mit dem Absender „Name (2:240/8001)“ und der Adresse als Herkunft im Postfach."""
+    origin = str(mail.get("origin") or "")
+    if not origin or origin.startswith("smtp:"):
+        return None
+    try:
+        addr = Addr.parse(origin)
+    except ValueError:
+        return None
+    m = _NETMAIL_FROM.match(str(mail.get("from_handle") or mail.get("from_name") or ""))
+    return ((m.group(1).strip() if m else "") or "Sysop")[:35], addr
+
+
+async def reply_netmail(s, mail: Dict[str, Any], name: str, dest: "Addr") -> None:
+    """Antwort auf Netmail aus dem Postfach: geht als Netmail an Absender und Adresse zurück."""
+    from . import messages
+    mgr = getattr(s.server, "ftn", None)
+    if mgr is None or not mgr.cfg.enabled or not any(l.netmail for l in mgr.all_links()):
+        return await s.say("ftn.netmail.off")
+    if await messages._msg_limit_hit(s):
+        return
+    subject = messages.reply_subject(mail["subject"])
+    await s.say("msg.subject.auto", subj=esc(subject))
+    body = await messages.edit_text(s, subject, mail, private=True)
+    if not body:
+        return await s.say("msg.cancelled")
+    s.server.db.add_netmail_out(s.user["id"], name, str(dest), subject[:71], body, "")
+    s.server.db.add_usage(s.user["id"], s.day, msgs=1)
+    s.server.audit("%s queued netmail reply to %s @ %s" % (s.user["handle"], name, dest))
+    await s.say("ftn.netmail.queued")
+
+
 @action("netmail")
 async def netmail(s, arg: str) -> None:
     from . import messages

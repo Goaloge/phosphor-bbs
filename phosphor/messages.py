@@ -533,6 +533,10 @@ async def write_mail(s, reply: Optional[Dict[str, Any]] = None) -> None:
     if await _msg_limit_hit(s):
         return
     if reply:
+        from . import ftn
+        remote = ftn.netmail_sender(reply)
+        if remote is not None:                           # Antwort auf Netmail geht als Netmail zurück
+            return await ftn.reply_netmail(s, reply, *remote)
         target = db.get_user_by_handle(reply["from_handle"])
     else:
         handle = (await s.prompt("mail.to", 20)).strip()
@@ -594,10 +598,13 @@ async def mail(s, arg: str) -> None:
         await s.say("mail.title")
         if box:
             await s.say("mail.header")
+            from . import ftn
             for n, m in enumerate(box, 1):
                 mark = "|10*" if not m["is_read"] else " "
-                await s.term.send("%s|07%3d |15%s|11%s|08%s|07\n" % (
-                    mark, n, _col(m["from_handle"], 16), _col(m["subject"], 30), _ts(m["created"])))
+                remote = ftn.netmail_sender(m)
+                who = "|13@|15" + _col(remote[0], 15) if remote else "|15" + _col(m["from_handle"], 16)   # @ = Netmail
+                await s.term.send("%s|07%3d %s|11%s|08%s|07\n" % (
+                    mark, n, who, _col(m["subject"], 30), _ts(m["created"])))
         else:
             await s.say("mail.empty")
         sysop = s.level >= 200

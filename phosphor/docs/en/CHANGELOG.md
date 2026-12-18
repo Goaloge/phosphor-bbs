@@ -1,5 +1,9 @@
 # Changes by version
 
+## 0.50.0 (2026-12-18)
+- Fixed: **replies to netmail now go back out as netmail.** Before, "Reply" in the mailbox only said "user not found", because the sender ("Name (2:240/1)") is not a local user. Now the BBS fills in name and address itself, the subject becomes "Re: …", and the reply lands in the netmail outbox
+- New: **netmail is marked with `@` before the sender in the mailbox list**, ordinary mail is not
+
 ## 0.49.0 (2026-12-18)
 - New: **"Look back 2 days" and "Look back 7 days"** at the uplink (AreaFix `%RESCAN D=n`, as in Mystic). The hub sends the messages of the last days for all subscribed echoes again. Together with "Create boards automatically" this creates the boards for all active echoes at once, with content
 

@@ -1,5 +1,9 @@
 # Änderungen nach Version
 
+## 0.50.0 (2026-12-18)
+- Behoben: **Antworten auf Netmail gehen jetzt als Netmail zurück.** Bisher meldete das Postfach bei „Antworten“ nur „Benutzer nicht gefunden“, weil der Absender („Name (2:240/1)“) kein lokaler Benutzer ist. Jetzt setzt die BBS Name und Adresse selbst ein, der Betreff wird „Re: …“, und die Antwort liegt im Netmail-Ausgang
+- Neu: **Netmail ist in der Postfachliste mit `@` vor dem Absender gekennzeichnet**, normale Post nicht
+
 ## 0.49.0 (2026-12-18)
 - Neu: **„Rückblick 2 Tage“ und „Rückblick 7 Tage“** beim Uplink (AreaFix `%RESCAN D=n`, wie bei Mystic). Der Hub schickt die Nachrichten der letzten Tage aller abonnierten Echos noch einmal. Zusammen mit „Bretter automatisch anlegen“ entstehen so sofort die Bretter für alle aktiven Echos, mit Inhalt
 
