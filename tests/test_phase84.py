@@ -85,5 +85,22 @@ class CheckerTests(unittest.TestCase):
         self.assertEqual(op.call_args[0][0].full_url, uc.API)
 
 
+class PanelPageTests(unittest.TestCase):
+    def test_storage_access_is_guarded(self):
+        """App-Fenster ohne erlaubten Speicher: ein ungesicherter localStorage-Zugriff bricht das ganze Skript ab (leere Seite)."""
+        import re
+        from pathlib import Path
+        html = (Path(__file__).resolve().parent.parent / "phosphor" / "gui_static" / "index.html").read_text(encoding="utf-8")
+        for n, line in enumerate(html.split("\n"), 1):
+            if "localStorage" in line:
+                self.assertTrue(re.search(r"\btry\b", line), "Zeile %d: localStorage ohne try/catch" % n)
+
+    def test_empty_blocks_are_not_rendered_as_text(self):
+        """replaceChildren(null) schreibt das Wort „null“ in die Seite; leere Bausteine müssen herausgefiltert werden."""
+        from pathlib import Path
+        html = (Path(__file__).resolve().parent.parent / "phosphor" / "gui_static" / "index.html").read_text(encoding="utf-8")
+        self.assertIn("m.replaceChildren(...[].concat(v()).filter(x => x != null && x !== false))", html)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -1,5 +1,9 @@
 # Änderungen nach Version
 
+## 0.36.2 (2026-12-18)
+- Behoben: Auf der Übersicht der Steuer-Oberfläche stand oben das Wort „null“, wenn es keine neue Version gibt (der leere Hinweis wurde als Text eingesetzt). Leere Bausteine werden jetzt überall übersprungen
+- Behoben: Das App-Fenster der Steuer-Oberfläche (zum Beispiel auf dem Raspberry Pi) blieb leer, wenn der Browser-Speicher dort nicht erlaubt ist: Menü und Inhalte erschienen nicht. Die Handbuch-Sprache wird jetzt ohne Speicher auf Deutsch vorbelegt, statt das Skript abzubrechen
+
 ## 0.36.1 (2026-12-18)
 - Neu: Die Steuer-Oberfläche weist auf eine **neuere Version** hin (Übersicht und Anzeige unten links). Sie fragt höchstens alle 12 Stunden anonym bei GitHub nach und lädt nichts; abschaltbar unter Einstellungen → „Auf neue Versionen hinweisen“
 

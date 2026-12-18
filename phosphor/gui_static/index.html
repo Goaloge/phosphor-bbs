@@ -299,19 +299,20 @@ function render() {
   const v = {start: viewStart, users: viewUsers, groups: viewGroups, areas: viewAreas, menus: viewMenus, ansi: viewAnsi, texts: viewTexts, polls: viewPolls, bbs: viewBbs, config: viewConfig, ftnserver: () => viewFtn("server"), echomail: () => viewFtn("echo"), ftnfiles: () => viewFtn("files"), ftn: () => viewFile("ftn", "FidoNet (ftn.json)", "Verbindungen, Echos, Hub, TIC, FREQ und Nodelist. Beispiele und alle Felder stehen im README, Abschnitt FidoNet."),
              doors: viewDoors, doorsraw: () => viewFile("doors", "Doors (doors.json)", "Nur zum Reparieren einer unlesbaren Datei."),
              log: viewLog, tools: viewTools, manual: viewManual}[tab];
-  m.replaceChildren(...[].concat(v()));
+  m.replaceChildren(...[].concat(v()).filter(x => x != null && x !== false));      // null würde als Text „null“ erscheinen
 }
 
 // --- Handbuch -----------------------------------------------------------------------------------------------
 let manualPage = "10-ueberblick";
-let manualLang = localStorage.getItem("manualLang") || "de";
+let manualLang = "de";
+try { manualLang = localStorage.getItem("manualLang") || "de"; } catch (e) { /* App-Fenster ohne Speicher: Standardsprache */ }
 function viewManual() {
   const list = el("div", {class:"manlist"}), body = el("article", {class:"manbody", tabindex:"0"});
   const t = () => manualLang === "en" ? {find:"Search the manual", none:"Nothing found."} : {find:"Im Handbuch suchen", none:"Nichts gefunden."};
   const langs = el("div", {class:"manlang", role:"group", "aria-label":"Sprache / Language"}, ...[["de","Deutsch"],["en","English"]].map(([id, name]) =>
     el("button", {type:"button", class:"b", "data-l":id, onclick: () => setLang(id)}, name)));
   function setLang(id) {
-    manualLang = id; localStorage.setItem("manualLang", id);
+    manualLang = id; try { localStorage.setItem("manualLang", id); } catch (e) { /* ohne Speicher gilt es nur bis zum Neuladen */ }
     for (const b of langs.children) b.setAttribute("aria-pressed", String(b.dataset.l === id));
     find.placeholder = t().find; find.setAttribute("aria-label", t().find); body.lang = id;
     fill(find.value.trim()); open(manualPage);

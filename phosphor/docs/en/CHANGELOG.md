@@ -1,5 +1,9 @@
 # Changes by version
 
+## 0.36.2 (2026-12-18)
+- Fixed: the word "null" appeared at the top of the control panel overview when there is no new version (the empty notice was inserted as text). Empty building blocks are now skipped everywhere
+- Fixed: the app window of the control panel (for example on the Raspberry Pi) stayed empty when browser storage is not allowed there: menu and content did not appear. Without storage the manual language now defaults to German instead of aborting the script
+
 ## 0.36.1 (2026-12-18)
 - New: the control panel points out a **newer version** (overview and the version label at the bottom left). It asks GitHub anonymously at most every 12 hours and downloads nothing; can be turned off in Settings → "Point out new versions"
 
