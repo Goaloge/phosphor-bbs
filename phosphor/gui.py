@@ -146,6 +146,7 @@ GROUPS: List[Tuple[str, List[Tuple[str, str, str, str, int, int]]]] = [
         ("backup_keep", "int", "Sicherungen behalten", "", 1, 1000),
         ("backup_files", "bool", "Dateibereiche mitsichern", "Macht die Sicherung größer.", 0, 0),
         ("keep_calls_days", "int", "Anrufprotokoll behalten (Tage)", "", 1, 36500),
+        ("files_by_name", "bool", "Dateilisten nach Namen sortieren", "Sonst in der Reihenfolge des Eingangs.", 0, 0),
         ("massupload_time", "time", "Mass-Upload täglich um", "Neue Dateien aus den Bereichsordnern eintragen. HH:MM, leer = aus.", 0, 0),
         ("purge_time", "time", "Tägliche Bereinigung um", "Alte Nachrichten, inaktive und abgelaufene Konten. HH:MM, leer = aus.", 0, 0),
         ("msg_max_messages", "int", "Nachrichten pro Bereich (Standard)", "0 = unbegrenzt. Jeder Bereich kann einen eigenen Wert haben.", 0, 1000000),

@@ -223,6 +223,27 @@ class Storage:
                 self.db.set_file_state(f["id"], not there, size)
         return result
 
+    def pack(self, apply: bool = False) -> Dict[str, Any]:
+        """„Pack File Bases“: Einträge entfernen, deren Datei fehlt. Ohne `apply` nur zählen.
+
+        Fehlt der ganze Bereichsordner (z. B. Laufwerk nicht eingehängt), bleibt der Bereich unangetastet.
+        """
+        areas = {a["id"]: a for a in self.db.all_areas("f")}
+        gone: List[Dict[str, Any]] = []
+        skipped: set = set()
+        for f in self.db.files_for_storage():
+            if self.available(f):
+                continue
+            area = areas.get(f["area_id"])
+            if area is None or not self.area_dir(area).is_dir():
+                skipped.add(area["name"] if area else "?")
+                continue
+            gone.append(f)
+        if apply:
+            for f in gone:
+                self.db.delete_file(f["id"])
+        return {"missing": [f["name"] for f in gone], "skipped": sorted(skipped), "removed": len(gone) if apply else 0}
+
     # --- Umzug alter Dateien --------------------------------------------------------------------------------------
     def plan(self, include_placed: bool = False) -> List[Dict[str, Any]]:
         """Was würde ein Umzug tun? Ohne `include_placed` nur die alten Nummern-Dateien."""

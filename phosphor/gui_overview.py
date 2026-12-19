@@ -58,6 +58,18 @@ def attention(base: Path, cfg: Config, counts: Dict[str, Any], now: Optional[flo
     def add(level: str, text: str, tab: Optional[str] = None) -> None:
         out.append({"level": level, "text": text, "tab": tab})
 
+    from .events import parse, read_state
+    try:
+        entries = parse((Path(base) / "config" / "events.json").read_text(encoding="utf-8"))
+    except OSError:
+        entries = []
+    except ValueError as exc:
+        entries = []
+        add("bad", "events.json ist fehlerhaft, es läuft kein Ereignis: %s" % exc, "tools")
+    state = read_state(base)
+    failed = [e["name"] for e in entries if e.get("enabled", True) and state.get(e["name"], {}).get("status") == "failed"]
+    if failed:
+        add("warn", "Ereignis fehlgeschlagen: %s. Unter „Werkzeuge“ steht der Grund." % ", ".join(failed[:5]), "tools")
     if cfg.email_verify and not (cfg.relay_host and cfg.relay_from):
         add("warn", "Die E-Mail-Bestätigung ist eingeschaltet, aber es ist kein Mail-Relay eingetragen. Neue Benutzer bekommen "
                     "dann ohne Code die Startstufe.", "config")

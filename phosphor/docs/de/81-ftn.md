@@ -60,3 +60,13 @@ BinkP setzt fort: Ein angefangener Empfang bleibt bis zu 7 Tage in `inbound/.par
 ## Netmail im Postfach
 
 Netmail an einen Benutzer deiner BBS landet in seinem privaten Postfach (Hauptmenü `[E]`). Sie ist mit **`@`** vor dem Absender gekennzeichnet, der Absender steht als „Name (Adresse)“. Mit **`[R]`** antwortest du darauf: Name und Adresse werden automatisch eingesetzt, der Betreff wird „Re: …“, und die Antwort geht beim nächsten Abruf als Netmail raus. Netmail an einen Namen, den es bei dir nicht gibt, bekommt der Sysop mit „[for Name]“ im Betreff.
+
+## Echter Name statt Handle (ab 0.63.0)
+Manche Netze erlauben nur echte Namen. Haken Sie beim Netz unter **Netze und Uplinks** „Nur mit echtem Namen schreiben“ an (in `ftn.json`: `"real_names": true`) und starten Sie die BBS neu. Dann stehen Beiträge in den Brettern dieses Netzes und Netmail dorthin unter dem **echten Namen** aus dem Profil. Fehlt er, fragt die BBS beim Schreiben danach (Vor- und Nachname) und speichert ihn. Über NNTP und QWK wird ein Beitrag ohne echten Namen abgewiesen. Eingehende Netmail an den echten Namen wird zugestellt. Überall sonst bleibt es beim Handle.
+
+## PING, Zeitzone, Rücksendung (ab 0.64.0)
+- **PING:** Netmail an den Namen „PING“ an deine Adresse wird automatisch mit „Pong“ und dem genommenen Weg beantwortet.
+- **Zeitzone:** Ausgehende Echomail und Netmail tragen `TZUTC`.
+- **Hinweis:** Vor dem Schreiben einer Netmail sagt die BBS, dass sie unterwegs gelesen werden kann.
+- **Als Hub:** Weitergeleitete Netmail ohne Route (oder in einer Schleife) geht mit Begründung an den Absender zurück.
+- **Zone Mail Hour** hält die BBS nicht von selbst ein.

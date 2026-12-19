@@ -101,6 +101,7 @@ cleanup_time|Daily maintenance at|HH:MM, empty = off.
 backup_keep|Backups to keep|
 backup_files|Include file areas|Makes backups larger.
 keep_calls_days|Keep call log (days)|
+files_by_name|Sort file lists by name|Otherwise in the order of arrival.
 massupload_time|Daily mass upload at|Registers new files from area folders. HH:MM, empty = off.
 purge_time|Daily purge at|Old messages, inactive and expired accounts. HH:MM, empty = off.
 msg_max_messages|Messages per area (default)|0 = unlimited. Each area can have its own value.

@@ -132,7 +132,7 @@ _COMMAND_EN = {
     "init": "Create a new instance with settings, database and sysop account.", "run": "Start the BBS.",
     "backup": "Write a backup of the instance.", "restore": "Restore a backup (stop the BBS first).",
     "passwd": "Reset a user's password.", "import-files": "Import files from the import folder into file areas.",
-    "files-relocate": "Move file areas to another folder.", "files-check": "Compare the database with the files on disk.",
+    "files-relocate": "Move file areas to another folder.", "files-check": "Compare the database with the files on disk.", "files-pack": "Remove entries whose file is missing (without --yes only list them).",
     "mass-upload": "Register files copied straight into area folders.", "unpack": "Safely unpack an archive.",
     "qwk-poll": "Exchange QWK network packets.", "menucheck": "Check menus.json for mistakes.", "purge": "Remove old messages and accounts.",
     "nodediff": "Apply a FidoNet NodeDiff.", "cert": "Create a TLS certificate.", "local": "Local login in this terminal.",

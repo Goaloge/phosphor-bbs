@@ -1,5 +1,31 @@
 # Änderungen nach Version
 
+## 0.64.0 (2026-12-19)
+- Neu: Die BBS **beantwortet PING-Netmails**, kennzeichnet ausgehende Post mit der **Zeitzone** und weist beim Schreiben darauf hin, dass Netmail nicht sicher privat ist.
+- Neu (Hub): Unzustellbare Netmail geht **mit Begründung an den Absender zurück**.
+
+## 0.63.0 (2026-12-19)
+- Neu: **Netze mit Echtnamenpflicht**: je Netz einstellbar, dass unter dem echten Namen geschrieben wird.
+- Neu: Downloads unterstützen **Ymodem-G** (ohne Bestätigung je Block, deutlich schneller): im Terminalprogramm einfach Ymodem-G wählen.
+- Neu: Dateilisten lassen sich **nach Namen sortieren** (Einstellung).
+- Neu: `files-pack` entfernt Dateieinträge, deren Datei fehlt (ohne `--yes` nur Anzeige).
+- Neu: Ereignis-Aktion **Textdatei in ein Brett posten**.
+
+## 0.62.0 (2026-12-19)
+- Neu bei Ereignissen: **stündlich**, mehrere Programme nacheinander, **verpasste Läufe nachholen**.
+- Neue Aktionen: **Durchsage an alle**, **Anrufer warnen und abmelden**, AreaFix- und FileFix-Listen anfordern.
+- Die Übersicht warnt bei **fehlgeschlagenen Ereignissen**; `semaphore:-name` löscht ein Signal.
+- Behoben: Ein misslungener Anruf zählt beim Ereignis „Uplinks abrufen“ als fehlgeschlagen.
+
+## 0.61.0 (2026-12-19)
+- Neu: Ereignisse können auf **Signale (Semaphoren)** warten, zum Beispiel neue Nachricht, neue Mail, angekommene Pakete, Upload oder neuer Benutzer. Damit geht eigene Post sofort raus.
+- Neu: Menübefehl `semaphore:name` zum Setzen eigener Signale.
+
+## 0.60.0 (2026-12-19)
+- Neu: **Ereignisse lassen sich in der Oberfläche bedienen** (Werkzeuge → Ereignisse): Liste mit letztem Lauf und Ergebnis, „Jetzt“ ausführen, ein- und abschalten, löschen und ein Formular für neue Einträge.
+- Neu: Die Liste zeigt den **nächsten Lauf als Countdown** und erklärt, **was jedes Ereignis tut**.
+- Neu: **Eingebaute Aktionen** für Ereignisse (`action` statt `command`): Sicherung, Wartung, Bereinigung, Mass-Upload und Uplinks abrufen.
+
 ## 0.59.0 (2026-12-19)
 - Neu: **Beschreibungen für automatisch angelegte Bretter und Dateibereiche.** `Areadesc` aus der TIC-Datei und die Listen von AreaFix und FileFix des Hubs („Liste anfordern“) liefern den Text. Er wird bei neuen Bereichen gleich eingetragen und ersetzt bei vorhandenen nur die Standardzeile „FidoNet echo …“. Eigene Beschreibungen bleiben unangetastet.
 

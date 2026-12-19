@@ -170,6 +170,8 @@ class PluginManager:
 
     async def emit(self, event: str, **kw: Any) -> None:
         """Ruft alle Hooks eines Ereignisses auf. Fehler einzelner Plugins werden nur protokolliert."""
+        if getattr(self, "on_emit", None):
+            self.on_emit(event)
         for plugin, fn in list(self.hooks.get(event, [])):
             try:
                 result = fn(**kw)

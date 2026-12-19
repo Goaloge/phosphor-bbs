@@ -397,6 +397,16 @@ def _fold(value: Any) -> str:
     return value.casefold() if isinstance(value, str) else ""
 
 
+class RealNameMissing(ValueError):
+    pass
+
+
+def real_name_of(user) -> str:
+    """Der echte Name, wenn er nach Vor- und Nachname aussieht, sonst ""."""
+    name = " ".join(str((user or {}).get("real_name") or "").split())
+    return name[:35] if len(name.split()) >= 2 else ""
+
+
 _UPDATABLE = {"real_name", "email", "location", "level", "lang", "locked",
               "pw_hash", "last_login", "call_count", "time_limit", "dl_limit_mb", "ratio_factor",
               "ratio_free", "expires", "expire_to", "signature", "bank_minutes", "address", "phone", "birthdate",
@@ -604,12 +614,33 @@ class Database:
             "JOIN users u ON u.id=m.from_id WHERE m.id=? AND m.deleted=0", (message_id,)).fetchone()
         return dict(row) if row else None
 
+    real_name_check = None          # von der BBS gesetzt: echotag -> braucht den echten Namen?
+
+    def needs_real_name(self, area_id: int) -> bool:
+        row = self.conn.execute("SELECT echotag FROM msg_areas WHERE id=?", (area_id,)).fetchone()
+        return bool(row and row[0] and self.real_name_check and self.real_name_check(row[0]))
+
+    def get_user_by_real_name(self, name: str) -> Optional[Dict[str, Any]]:
+        """Nur wenn genau ein Konto diesen echten Namen trägt."""
+        if not name:
+            return None
+        rows = self.conn.execute("SELECT id FROM users WHERE real_name=? COLLATE NOCASE LIMIT 2", (name,)).fetchall()
+        return self.get_user(rows[0][0]) if len(rows) == 1 else None
+
     def post_message(self, area_id: int, from_id: int, subject: str, body: str,
                      reply_to: Optional[int] = None, from_name: Optional[str] = None,
                      to_name: Optional[str] = None, msgid: Optional[str] = None,
                      origin: Optional[str] = None, net_status: Optional[str] = None,
                      created: Optional[int] = None) -> int:
-        """Neue Nachricht. In Bereichen mit Echotag wird eine lokale Nachricht zum Export vorgemerkt."""
+        """Neue Nachricht. In Bereichen mit Echotag wird eine lokale Nachricht zum Export vorgemerkt.
+
+        In Netzen mit Echtnamenpflicht steht eine lokale Nachricht unter dem echten Namen; fehlt er: RealNameMissing.
+        """
+        if from_name is None and self.needs_real_name(area_id):
+            user = self.get_user(from_id)
+            from_name = real_name_of(user)
+            if not from_name:
+                raise RealNameMissing("Dieses Brett verlangt den echten Namen (Vor- und Nachname).")
         if net_status is None:
             tag = self.conn.execute("SELECT echotag FROM msg_areas WHERE id=?", (area_id,)).fetchone()
             net_status = "pending" if tag and tag[0] else ""

@@ -60,3 +60,13 @@ BinkP resumes: a partly received file stays in `inbound/.partial/` for up to 7 d
 ## Netmail in the mailbox
 
 Netmail to a user of your BBS lands in their private mailbox (main menu `[E]`). It is marked with **`@`** before the sender, who appears as "Name (address)". Press **`[R]`** to reply: name and address are filled in automatically, the subject becomes "Re: …", and the reply goes out as netmail with the next call. Netmail to a name that does not exist on your BBS goes to the sysop with "[for Name]" in the subject.
+
+## Real name instead of handle (since 0.63.0)
+Some networks only allow real names. Tick “Nur mit echtem Namen schreiben” for the network under **Netze und Uplinks** (in `ftn.json`: `"real_names": true`) and restart the BBS. Posts on that network's boards and netmail into it then carry the **real name** from the profile. If it is missing, the BBS asks for it (first and last name) and saves it. Posts over NNTP and QWK without a real name are refused. Incoming netmail to the real name is delivered. Everywhere else the handle stays.
+
+## PING, time zone, returns (since 0.64.0)
+- **PING:** netmail to the name “PING” at your address is answered with “Pong” and the path it took.
+- **Time zone:** outgoing echomail and netmail carry `TZUTC`.
+- **Notice:** before writing netmail the BBS says that it can be read on the way.
+- **As a hub:** routed netmail without a route (or in a loop) is returned to the sender with the reason.
+- The BBS does not observe the **Zone Mail Hour** by itself.

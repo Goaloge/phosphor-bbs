@@ -37,6 +37,16 @@ async def _back(s, arg: str) -> str:
     return "back"
 
 
+@action("semaphore")
+async def _semaphore(s, arg: str) -> None:
+    """Signal für ein Ereignis setzen (`semaphore:name`) oder löschen (`semaphore:-name`)."""
+    from .events import clear_signal, set_signal
+    if arg.strip().startswith("-"):
+        clear_signal(s.server.base_dir, arg.strip()[1:])
+    elif set_signal(s.server.base_dir, arg.strip()):
+        s.server.audit("signal %s set by %s" % (arg.strip(), s.user["handle"] if s.user else "?"))
+
+
 @action("editcmd")
 async def _editcmd(s, arg: str) -> None:
     """Punkt im Befehlsfenster des Editors (Menü `edit`, Esc): `editcmd:save`. Nur dort wirksam, sonst ohne Folgen."""

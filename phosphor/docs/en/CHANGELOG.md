@@ -1,5 +1,31 @@
 # Changes by version
 
+## 0.64.0 (2026-12-19)
+- New: the BBS **answers PING netmail**, marks outgoing mail with the **time zone** and tells callers that netmail is not truly private.
+- New (hub): undeliverable netmail is **returned to the sender with the reason**.
+
+## 0.63.0 (2026-12-19)
+- New: **networks requiring real names**: per network you can require posting under the real name.
+- New: downloads support **Ymodem-G** (no acknowledgement per block, much faster): just pick Ymodem-G in your terminal program.
+- New: file lists can be **sorted by name** (setting).
+- New: `files-pack` removes file entries whose file is missing (without `--yes` it only lists them).
+- New: event action **post a text file to a board**.
+
+## 0.62.0 (2026-12-19)
+- Events can now run **hourly**, start several programs in a row and **make up missed runs**.
+- New actions: **notice to all callers**, **warn and log off callers**, request AreaFix and FileFix lists.
+- The overview warns about **failed events**; `semaphore:-name` removes a signal.
+- Fixed: a failed call makes the "call the uplinks" event count as failed.
+
+## 0.61.0 (2026-12-19)
+- New: events can wait for **signals (semaphores)**, for example a new message, new mail, received packets, an upload or a new user. That way your own mail goes out at once.
+- New: menu command `semaphore:name` to set your own signals.
+
+## 0.60.0 (2026-12-19)
+- New: **Events can be handled in the panel** (Tools → Ereignisse): a list with the last run and its result, "run now", enable and disable, delete and a form for new entries.
+- New: the list shows the **next run as a countdown** and explains **what each event does**.
+- New: **Built-in actions** for events (`action` instead of `command`): backup, maintenance, purge, mass upload and calling the uplinks.
+
 ## 0.59.0 (2026-12-19)
 - New: **Descriptions for automatically created boards and file areas.** `Areadesc` from the TIC file and the lists from the hub's AreaFix and FileFix ("Request list") supply the text. It is filled in at once for new areas and replaces only the default line "FidoNet echo …" in existing ones. Descriptions you wrote yourself are left alone.
 

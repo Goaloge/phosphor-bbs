@@ -177,7 +177,8 @@ class HubNetmailTests(HubBase):
         # nie zurück an den Absender
         res = await self.deliver(A, [net_msg(A, "2:250/9")])
         self.assertEqual((res["routed"], res["bad"]), (0, 1))
-        self.assertEqual(self.out(A), [])
+        self.assertEqual([m.subject.split(":")[0] for m in self.out(A)], ["Undeliverable"])   # nicht weiter, aber Rückmeldung
+        self.clear_out()
         # Link ohne netmail-Recht darf nicht routen
         res = await self.deliver(C, [net_msg(C, B)])
         self.assertEqual((res["routed"], res["bad"]), (0, 1))

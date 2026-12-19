@@ -216,6 +216,26 @@ def cmd_files_check(args) -> int:
     return 0
 
 
+def cmd_files_pack(args) -> int:
+    from .storage import Storage
+    base = Path(args.dir)
+    if not (base / "config" / "bbs.json").exists():
+        print("Keine Instanz in %s" % base, file=sys.stderr)
+        return 1
+    cfg = Config.load(base / "config" / "bbs.json")
+    db = Database(base / "data" / "bbs.db")
+    try:
+        r = Storage(base, db, cfg.file_roots).pack(args.yes)
+    finally:
+        db.close()
+    for name in r["missing"]:
+        print("fehlt: %s" % name)
+    for name in r["skipped"]:
+        print("Bereich „%s“ übersprungen: Ordner nicht erreichbar." % name)
+    print("%d Einträge ohne Datei, %d entfernt.%s" % (len(r["missing"]), r["removed"], "" if args.yes else " Zum Entfernen mit --yes."))
+    return 0
+
+
 def cmd_mass_upload(args) -> int:
     from . import filetools
     from .storage import Storage
@@ -569,6 +589,9 @@ def build_parser() -> argparse.ArgumentParser:
     pr.add_argument("--undo", default="", help="Umzug anhand eines Protokolls (data/backups/umzug-*.jsonl) zurücknehmen")
     pk = sub.add_parser("files-check", help="Dateien auf der Platte prüfen: Fehlendes als offline markieren, Größen nachziehen")
     pk.add_argument("--dir", default="instance")
+    fp = sub.add_parser("files-pack", help="Einträge ohne Datei entfernen (ohne --yes nur anzeigen)")
+    fp.add_argument("--dir", default="instance")
+    fp.add_argument("--yes", action="store_true", help="wirklich entfernen")
     mu = sub.add_parser("mass-upload", help="neue Dateien aus den Bereichsordnern eintragen")
     mu.add_argument("--dir", default="instance")
     mu.add_argument("--area", default="", help="nur dieser Bereich (Kürzel)")
@@ -635,7 +658,7 @@ def main(argv=None) -> int:
     args = build_parser().parse_args(argv)
     return {"wiki": cmd_wiki, "init": cmd_init, "local": cmd_local, "gui": cmd_gui, "setup": cmd_setup, "launch": cmd_launch, "remote": cmd_remote, "app": cmd_app, "run": cmd_run, "backup": cmd_backup, "countries": cmd_countries, "cert": cmd_cert,
             "restore": cmd_restore, "passwd": cmd_passwd, "nodediff": cmd_nodediff, "purge": cmd_purge, "menucheck": cmd_menucheck, "import-files": cmd_import_files,
-            "files-relocate": cmd_files_relocate, "files-check": cmd_files_check, "mass-upload": cmd_mass_upload, "unpack": cmd_unpack, "qwk-poll": cmd_qwk_poll, "import-echos": cmd_import_echos, "toplists": cmd_toplists, "archivers": cmd_archivers, "descriptions": cmd_descriptions}[args.cmd](args)
+            "files-relocate": cmd_files_relocate, "files-check": cmd_files_check, "files-pack": cmd_files_pack, "mass-upload": cmd_mass_upload, "unpack": cmd_unpack, "qwk-poll": cmd_qwk_poll, "import-echos": cmd_import_echos, "toplists": cmd_toplists, "archivers": cmd_archivers, "descriptions": cmd_descriptions}[args.cmd](args)
 
 
 if __name__ == "__main__":

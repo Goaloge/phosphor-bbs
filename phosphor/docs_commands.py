@@ -12,6 +12,8 @@ GROUPS = [
         "back": ("", "Verlässt das aktuelle Menü und kehrt zum vorherigen zurück. Am Ende einer Befehlskette beendet es die Kette.",
                  "Leaves the current menu and returns to the previous one. In a command chain it ends the chain."),
         "return": ("", "Gleiche Wirkung wie `back`; Gegenstück zu `gosub`.", "Same effect as `back`; the counterpart of `gosub`."),
+        "semaphore": ("name", "Setzt das Signal `name` (Datei in `data/semaphores`); wartende Ereignisse starten innerhalb von 20 Sekunden. `semaphore:-name` löscht das Signal wieder. Begrenze den Menüpunkt auf vertraute Stufen.",
+                      "Sets the signal `name` (a file in `data/semaphores`); waiting events start within 20 seconds. `semaphore:-name` removes it again. Restrict the menu item to trusted levels."),
         "editcmd": ("befehl", "Nur im Menü `edit`, das ESC im Editor als Fenster öffnet: führt einen Editor-Befehl aus (`save`, `park`, `abort`, `spell`, `delline`, `cut`, `paste`, `reflow`; leer = zurück zum Text). Außerhalb des Editors ohne Wirkung.",
                     "Only in the `edit` menu that ESC opens as a window in the editor: runs an editor command (`save`, `park`, `abort`, `spell`, `delline`, `cut`, `paste`, `reflow`; empty = back to the text). Has no effect outside the editor."),
         "logout": ("", "Legt auf. Vorher erscheint die Abschiedsanzeige `goodbye`.", "Hangs up. The `goodbye` screen is shown first."),

@@ -24,6 +24,7 @@ KICK_MAX_AGE = 60.0              # ältere Trennen-Anfragen werden verworfen
 KICK_FILE = re.compile(r"^kick-[0-9a-f]{16}\.json$")
 MAX_REQUESTS = 50
 POLL_FILE = re.compile(r"^poll-[0-9a-f]{16}\.json$")
+EVENT_FILE = re.compile(r"^event-[0-9a-f]{16}\.json$")
 POLL_MAX_AGE = 60.0              # ältere Abruf-Anfragen werden verworfen
 POLL_RUNNING_MAX = 600.0         # ein Anruf, der so lange „läuft“, gilt als hängen geblieben
 
@@ -148,6 +149,42 @@ def request_poll(base: Path, address: Any) -> str:
     return "Anruf angefordert. Die BBS startet ihn innerhalb von zwei Sekunden."
 
 
+def request_event(base: Path, name: Any) -> str:
+    """„Jetzt ausführen“ eines Ereignisses anfordern; die laufende BBS übernimmt das."""
+    if not read_online(base)["running"]:
+        raise ValueError("Die BBS läuft nicht. Starte sie zuerst, das Ereignis läuft in der laufenden BBS.")
+    path = control_dir(base) / ("event-%s.json" % secrets.token_hex(8))
+    _write(path, json.dumps({"name": str(name)[:100], "time": time.time()}))
+    return "Angefordert. Die BBS startet das Ereignis innerhalb von wenigen Sekunden."
+
+
+def process_events(server, now: Optional[float] = None) -> int:
+    folder = control_dir(server.base_dir)
+    now = time.time() if now is None else now
+    try:
+        names = sorted(p for p in os.listdir(str(folder)) if EVENT_FILE.match(p))[:MAX_REQUESTS]
+    except OSError:
+        return 0
+    started = 0
+    for fname in names:
+        path = folder / fname
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+            fresh = now - float(data.get("time", 0)) <= POLL_MAX_AGE
+            name = str(data.get("name", ""))
+        except (OSError, ValueError, TypeError, AttributeError):
+            fresh, name = False, ""
+        try:
+            path.unlink()
+        except OSError:
+            pass
+        events = getattr(getattr(server, "scheduler", None), "events", None)
+        if fresh and name and events is not None and events.run_now(name):
+            server.audit("control: event %s started on request of the control panel" % name)
+            started += 1
+    return started
+
+
 def _stale_reason(server, link) -> str:
     """Steht in ftn.json inzwischen etwas anderes als das, womit die laufende BBS arbeitet? Dann den Neustart nahelegen,
     statt mit der alten Einstellung anzurufen und eine verwirrende Meldung zu liefern."""
@@ -209,6 +246,7 @@ async def process_polls(server, now: Optional[float] = None) -> int:
 async def process(server, now: Optional[float] = None) -> int:
     """Anfragen der Oberfläche abarbeiten: Anrufe starten, Anrufer trennen. Gibt die Zahl der getrennten Anrufer zurück."""
     await process_polls(server, now)
+    process_events(server, now)
     folder = control_dir(server.base_dir)
     now = time.time() if now is None else now
     try:

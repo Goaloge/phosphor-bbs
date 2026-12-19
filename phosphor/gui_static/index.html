@@ -642,16 +642,112 @@ function viewConfig() {
 }
 
 // --- JSON-Dateien ---------------------------------------------------------------------------------------------
-function viewFile(name, title, sub) {
+function viewEvents(changed) {                                   // Liste und Formular über events.json
+  const root = el("div", {class:"card"}, el("h2", {}, "Ereignisse"), el("div", {class:"h"}, "Lade …"));
+  let list = [], info = {state:{}, actions:{}, help:{}, next:{}, now:0, running:false}, offset = 0, clocks = [], timer = null;
+  const btn = (label, fn, cls) => el("button", {type:"button", class:"b " + (cls || "sec sm"), onclick: fn}, label);
+  async function load() {
+    const f = await api("/api/file?name=events");
+    info = await api("/api/q/event_state");
+    offset = info.now - Date.now() / 1000;                     // Uhr der BBS, nicht die des Browsers
+    try { list = JSON.parse(f.text || "[]"); } catch (e) { list = null; }
+    draw();
+  }
+  const span = s => { const d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60), x = s % 60;
+    return d ? d + " T " + h + " h" : h ? h + " h " + m + " min" : m ? m + " min " + x + " s" : x + " s"; };
+  function tick() {
+    if (!root.isConnected) { clearInterval(timer); timer = null; return; }
+    const now = Math.round(Date.now() / 1000 + offset);
+    let late = false;
+    for (const c of clocks) {
+      const left = c.at - now;
+      c.node.textContent = left > 0 ? "in " + span(left) : "jetzt fällig …";
+      if (left < -25 && !c.retried) { c.retried = true; late = true; }      // die BBS schaut alle 20 s nach
+    }
+    if (late) load().catch(() => {});
+  }
+  function next(e) {
+    if (e.enabled === false) return el("span", {class:"h"}, "abgeschaltet");
+    if (!info.running) return el("span", {class:"h"}, "BBS läuft nicht");
+    if (e.semaphore) return el("div", {}, el("strong", {}, "wartet auf Signal"), el("div", {class:"h", style:"max-width:20em;white-space:normal"}, Object.entries(info.signals || {}).filter(([k]) => e.semaphore.includes(k)).map(([, v]) => v).join(" ")));
+    const at = info.next[e.name];
+    if (!at) return el("span", {class:"h"}, "wird berechnet …");
+    const node = el("strong", {});
+    clocks.push({at, node});
+    return el("div", {}, node, el("div", {class:"h"}, new Date(at * 1000).toLocaleString("de-DE", {weekday:"short", hour:"2-digit", minute:"2-digit", day:"2-digit", month:"2-digit"})));
+  }
+  const does = e => e.action
+    ? el("div", {}, el("strong", {}, (info.actions[e.action] || e.action) + (e.address ? " " + e.address : "")), el("div", {class:"h", style:"max-width:30em;min-width:16em;white-space:normal"}, (info.help[e.action] || "") + (e.action === "notice" ? " Text: " + e.text : "") + (e.action === "post" ? " " + e.file + " → " + e.area + ": " + e.subject : "") + (e.action === "logoff" ? " Warnzeit: " + (e.warn == null ? 5 : e.warn) + " min." : "") + (e.action === "poll" ? (e.address ? " Nur diese Gegenstelle." : " Alle Gegenstellen.") : "")))
+    : el("div", {}, el("strong", {}, Array.isArray((e.command || [])[0]) ? "Eigene Programme nacheinander" : "Eigenes Programm"), el("div", {class:"h", style:"max-width:30em;min-width:16em;white-space:normal;word-break:break-all"}, (Array.isArray((e.command || [])[0]) ? e.command : [e.command || []]).map(c => c.join(" ")).join("  →  ")));
+  async function store() {
+    await api("/api/file", {name:"events", text: JSON.stringify(list)});
+    dirty = false; await load(); changed();
+  }
+  const when = e => e.semaphore ? "bei Signal " + e.semaphore : e.hourly != null ? "stündlich zur Minute " + e.hourly : e.at ? "täglich " + e.at + (e.days ? " (" + e.days.map(d => ["Mo","Di","Mi","Do","Fr","Sa","So"][d-1]).join(" ") + ")" : "") : "alle " + e.every + " min";
+  const last = e => { const s = info.state[e.name]; if (!s) return "noch nicht gelaufen";
+    return new Date(s.time * 1000).toLocaleString("de-DE") + " · " + ({ok:"gelungen", failed:"fehlgeschlagen", running:"läuft"}[s.status] || s.status) + (s.text ? " · " + s.text : ""); };
+  function form() {
+    const name = el("input", {type:"text", placeholder:"Name"}), at = el("input", {type:"text", placeholder:"04:15"}), every = el("input", {type:"number", min:1, max:10080, placeholder:"Minuten"}), signal = el("input", {type:"text", placeholder:"z. B. message.new|mail.new", list:"ev-signals"}), address = el("input", {type:"text", placeholder:"leer = alle"}), hourly = el("input", {type:"number", min:0, max:59, placeholder:"Minute"}), text = el("input", {type:"text", placeholder:"Text der Durchsage"}), warn = el("input", {type:"number", min:0, max:60, placeholder:"5"}), catchUp = el("input", {type:"checkbox"}), board = el("input", {type:"text", placeholder:"Brettname oder Echotag"}), file = el("input", {type:"text", placeholder:"regeln.txt"}), subject = el("input", {type:"text", placeholder:"Betreff"});
+    const action = el("select", {}, Object.entries(info.actions).map(([k, v]) => el("option", {value:k}, v)), el("option", {value:""}, "Eigenes Programm"));
+    const command = el("input", {type:"text", placeholder:'{python} {dir}/a.py | {python} {dir}/b.py'});
+    const explain = el("div", {class:"h", style:"margin-top:8px"});
+    const say = () => { explain.textContent = info.help[action.value] || "Startet dein eigenes Programm mit den Rechten der BBS (ohne Shell)."; };
+    const signalHelp = el("div", {class:"h", style:"margin-top:6px"}, "Signale der BBS: " + Object.entries(info.signals || {}).map(([k, v]) => k + " = " + v).join(" ") + " Eigene Signale: eine Datei in data/semaphores. Verknüpfen mit | (oder), & (und), ! (nicht).");
+    action.addEventListener("change", say); say();
+    const days = ["Mo","Di","Mi","Do","Fr","Sa","So"].map((d, i) => { const c = el("input", {type:"checkbox"}); return {c, el: el("label", {class:"row", style:"gap:4px"}, c, d), n: i + 1}; });
+    return el("div", {class:"box", style:"display:block;max-height:none;margin-top:14px;padding:12px"},
+      el("div", {class:"grid"}, el("label", {}, "Name", name), el("label", {}, "Was", action), el("label", {}, "Uhrzeit (HH:MM)", at), el("label", {}, "oder alle … Minuten", every), el("label", {}, "oder stündlich zur Minute", hourly), el("label", {}, "oder bei Signal", signal), el("label", {}, "Text (nur Durchsage)", text), el("label", {}, "Brett (nur Posten)", board), el("label", {}, "Datei in textfiles (nur Posten)", file), el("label", {}, "Betreff (nur Posten)", subject), el("label", {}, "Warnzeit in Minuten (nur Abmelden)", warn),
+        el("datalist", {id:"ev-signals"}, Object.entries(info.signals || {}).map(([k, v]) => el("option", {value:k}, v))),
+        el("label", {}, "Gegenstelle (Abruf, AreaFix, FileFix)", address), el("label", {}, "Programm (nur eigenes)", command)), explain, signalHelp,
+      el("div", {class:"row", style:"margin-top:8px;flex-wrap:wrap;gap:12px"}, el("span", {class:"h"}, "Nur an:"), days.map(d => d.el), el("label", {class:"row", style:"gap:4px"}, catchUp, "Verpassten Lauf nach dem Start nachholen (Uhrzeit, stündlich)")),
+      el("div", {class:"row", style:"margin-top:10px"}, btn("Ereignis hinzufügen", async () => {
+        const e = {name: name.value.trim()};
+        if (action.value) { e.action = action.value; if (["poll","areafix","filefix"].includes(action.value) && address.value.trim()) e.address = address.value.trim();
+          if (action.value === "notice") e.text = text.value.trim();
+          if (action.value === "post") Object.assign(e, {area: board.value.trim(), file: file.value.trim(), subject: subject.value.trim()});
+          if (action.value === "logoff" && warn.value !== "") e.warn = parseInt(warn.value, 10); }
+        else { const parts = command.value.split("|").map(p => p.trim().split(/\s+/).filter(Boolean)).filter(p => p.length); e.command = parts.length > 1 ? parts : (parts[0] || []); }
+        if (at.value.trim()) e.at = at.value.trim(); else if (every.value) e.every = parseInt(every.value, 10); else if (hourly.value !== "") e.hourly = parseInt(hourly.value, 10); else if (signal.value.trim()) e.semaphore = signal.value.trim();
+        if (catchUp.checked) e.catch_up = true;
+        const d = days.filter(x => x.c.checked).map(x => x.n); if (d.length) e.days = d;
+        list.push(e);
+        try { await store(); toast("Ereignis gespeichert."); } catch (err) { list.pop(); toast(err.message, true); }
+      }, "b")));
+  }
+  function draw() {
+    if (list === null) return root.replaceChildren(el("h2", {}, "Ereignisse"), el("div", {class:"h"}, "events.json ist kein gültiges JSON. Unten berichtigen."));
+    clocks = [];
+    const rows = list.map((e, i) => el("tr", {},
+      el("td", {}, e.name), el("td", {}, when(e)), el("td", {}, next(e)), el("td", {}, does(e)), el("td", {}, last(e)),
+      el("td", {}, el("div", {class:"row", style:"gap:6px;flex-wrap:nowrap"},
+        btn("Jetzt", async () => { try { toast((await api("/api/op/event_run", {name: e.name})).message); setTimeout(load, 4000); } catch (err) { toast(err.message, true); } }),
+        btn(e.enabled === false ? "Einschalten" : "Abschalten", async () => { e.enabled = e.enabled === false; await store(); }),
+        btn("Löschen", async () => { if (await askConfirm("Ereignis „" + e.name + "“ löschen?", {ok:"Löschen"})) { list.splice(i, 1); await store(); } }, "dan sm")))));
+    root.replaceChildren(el("h2", {}, "Ereignisse"),
+      el("p", {class:"sub"}, "Eingebaute Aktionen oder eigene Programme zu einer Uhrzeit oder im Takt. Sie laufen nur, solange die BBS läuft." + (info.running ? "" : " Die BBS läuft gerade nicht.")),
+      rows.length ? el("div", {style:"overflow-x:auto"}, el("table", {}, el("thead", {}, el("tr", {}, ["Name","Wann","Nächster Lauf","Was passiert","Letzter Lauf",""].map(h => el("th", {}, h)))), el("tbody", {}, rows)))
+                  : el("div", {class:"h"}, "Noch keine Ereignisse."),
+      el("div", {class:"row", style:"margin-top:8px"}, btn("Aktualisieren", load)), form());
+    if (!timer) timer = setInterval(tick, 1000);
+    setTimeout(tick, 0);
+  }
+  root.reload = () => load().catch(e => toast(e.message, true));
+  root.reload();
+  return root;
+}
+function viewFile(name, title, sub, saved) {
   const ta = el("textarea", {class:"code", spellcheck:"false", oninput: () => {dirty = true;}});
   const info = el("div", {class:"h"}, "Lade …");
   const save = el("button", {class:"b", onclick: async () => {
-    try { const r = await act(save, () => api("/api/file", {name, text: ta.value})); ta.value = r.text; dirty = false; info.textContent = ""; }
+    try { const r = await act(save, () => api("/api/file", {name, text: ta.value})); ta.value = r.text; dirty = false; info.textContent = ""; if (saved) saved(); }
     catch (e) { info.textContent = e.message; info.style.color = "var(--bad)"; }
   }}, "Prüfen & speichern");
-  api("/api/file?name=" + name).then(r => { ta.value = r.text; info.style.color = ""; info.textContent = r.exists ? "" : "Die Datei existiert noch nicht. Sie wird beim Speichern angelegt."; });
-  return el("div", {class:"card"}, el("h2", {}, title), el("p", {class:"sub"}, sub), ta,
+  const read = () => api("/api/file?name=" + name).then(r => { ta.value = r.text; info.style.color = ""; info.textContent = r.exists ? "" : "Die Datei existiert noch nicht. Sie wird beim Speichern angelegt."; });
+  read();
+  const card = el("div", {class:"card"}, el("h2", {}, title), el("p", {class:"sub"}, sub), ta,
     el("div", {class:"row", style:"margin-top:12px"}, save, info));
+  card.reload = read;
+  return card;
 }
 
 // --- FidoNet: Server und Echomail ------------------------------------------------------------------------------
@@ -787,6 +883,7 @@ function viewFtn(part) {
         field("Nodelist-Dateimuster", inp(net, "nodelist", {ph:"nodelist.*"})),
         main ? field("BinkP lauscht auf", inp(net, "binkp_host", {ph:"0.0.0.0"})) : null),
       chk(net, "hub", "Hub-Betrieb", "Du leitest Echos und Netmail für Gegenstellen weiter.", !main && !!cfg.hub),
+      chk(net, "real_names", "Nur mit echtem Namen schreiben (statt Handle)"),
       chk(net, "nodelist_strict", "Netmail nur an Knoten aus der Nodelist"),
       chk(net, "nodelist_accept_inbound", "Neue Nodelisten automatisch übernehmen"));
   }
@@ -1097,7 +1194,10 @@ function viewTools() {
   out.push(viewFile("ipblack", "IP-Blacklist", "Diese Adressen und Netze werden bei allen Zugängen sofort abgewiesen. Eine pro Zeile (z. B. 203.0.113.7 oder 198.51.100.0/24), # beginnt einen Kommentar. Wird von der BBS selbst neu gelesen."));
   out.push(viewFile("banname", "Gesperrte Benutzernamen", "Muster mit * und ?, eines pro Zeile (z. B. sysop* oder *admin*). Wer sich so registrieren will, wird abgewiesen. Gilt nicht für vom Sysop angelegte Konten."));
   out.push(viewFile("banmail", "Gesperrte E-Mail-Adressen", "Muster mit * und ?, eines pro Zeile (z. B. *@mailinator.com). Gilt bei Registrierung und Profiländerung."));
-  out.push(viewFile("events", "Ereignisse", 'Programme zu festen Zeiten, als JSON-Liste, z. B. [{"name": "Nachtlauf", "at": "04:15", "command": ["{python}", "{dir}/skript.py"]}]. Statt "at" geht "every" (Minuten). Die Programme laufen mit den Rechten der BBS. Näheres im Handbuch.'));
+  let evJson = null;
+  const evList = viewEvents(() => evJson.reload());
+  out.push(evList);
+  out.push(evJson = viewFile("events", "Ereignisse als JSON", 'Programme zu festen Zeiten, als JSON-Liste, z. B. [{"name": "Nachtlauf", "at": "04:15", "command": ["{python}", "{dir}/skript.py"]}]. Statt "at" geht "every" (Minuten). Die Programme laufen mit den Rechten der BBS. Näheres im Handbuch.', () => evList.reload()));
   out.push(viewFile("taglines", "Taglines", "Ein Spruch pro Zeile, höchstens 70 Zeichen. Wer im Profil die Tagline einschaltet, bekommt einen davon zufällig unter seine Nachrichten."));
   out.push(viewFile("ipwhite", "IP-Whitelist", "Diese Adressen und Netze werden nie gesperrt und unterliegen nicht der Grenze pro IP. Die Whitelist gewinnt gegen die Blacklist. Trage hier deine eigenen Adressen ein, damit du dich nicht aussperrst."));
   const host = el("input", {type:"text", value:"localhost"}), force = el("input", {type:"checkbox"});

@@ -266,6 +266,8 @@ Vom Sysop gewünscht (2026-12-15, Punkt 4 am 2026-12-16). Die ersten drei Vorhab
 
 **Stand:** Texteditor, GUI-Überarbeitung, ANSI-Editor und die Dateibereiche (A bis E) sind erledigt. Offen sind die kleineren Mystic-Extras aus Punkt 4. Die Mystic-Lücken aus Abschnitt 9 bleiben daneben offen.
 
+5. **Ereignisse** ✅ (0.60.0 bis 0.62.0): Uhrzeit, Takt, stündlich, Signale; eingebaute Aktionen; Bedienung in der Oberfläche.
+
 ## Quellen
 
 - [Mystic BBS – Features](https://mysticbbs.com/features.html)

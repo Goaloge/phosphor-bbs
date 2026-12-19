@@ -90,6 +90,11 @@ class Msg:
 
 
 # --- Paketformat ----------------------------------------------------------------
+def tzutc() -> str:
+    """Zeitzonen-Kludge (FRL-1004): Abstand der Ortszeit zu UTC, z. B. "TZUTC: 0100" oder "TZUTC: -0500"."""
+    return "TZUTC: " + time.strftime("%z").lstrip("+")
+
+
 def _ftn_date(ts: float) -> str:
     t = time.localtime(ts)
     return "%02d %s %02d  %02d:%02d:%02d" % (t.tm_mday, MONTHS[t.tm_mon - 1], t.tm_year % 100,
@@ -328,6 +333,7 @@ class FtnConfig:
     hub: bool = False
     max_hops: int = 20
     nodelist: str = "nodelist.*"                    # Dateimuster in data/ftn/nodelist (die neueste Datei gilt)
+    real_names: bool = False                        # in diesem Netz nur unter dem echten Namen schreiben
     nodelist_strict: bool = False                   # Netmail an Knoten, die nicht in der Nodelist stehen, verbieten
     nodelist_accept_inbound: bool = False           # NODELIST.nnn aus dem Eingang übernehmen (nur mit gültiger CRC)
     tic_enabled: bool = False
@@ -442,6 +448,7 @@ class FtnConfig:
                    max_hops=max(1, min(60, int(data.get("max_hops", 20)))),
                    nodelist=str(data.get("nodelist", "nodelist.*")),
                    nodelist_strict=bool(data.get("nodelist_strict", False)),
+                   real_names=bool(data.get("real_names", False)),
                    nodelist_accept_inbound=bool(data.get("nodelist_accept_inbound", False)))
 
 
@@ -844,6 +851,11 @@ class FtnManager:
     def _owns_tag(self, tag: str) -> bool:
         return tag in self.cfg.areas if self.name else tag not in self.foreign_tags
 
+    def needs_real_name(self, tag: str) -> bool:
+        """Verlangt das Netz dieses Echos den echten Namen?"""
+        tag = tag.upper()
+        return any(m.cfg.enabled and m.cfg.real_names and m._owns_tag(tag) for m in [self] + self.nets)
+
     def _owns_zone(self, zone: int) -> bool:
         return zone == self.cfg.address.zone if self.name else zone not in self.foreign_zones
 
@@ -1080,6 +1092,9 @@ class FtnManager:
         if res["packets"] or res["bad"] or res["dropped"]:
             log.info("toss: %s", res)
             self.server.audit("ftn toss: %s" % res)
+        if res["packets"]:
+            from .events import signal_if_wanted
+            signal_if_wanted(self.server.base_dir, "mail.in")
         return res
 
     def _flush_forwarded(self) -> None:
@@ -1403,7 +1418,7 @@ class FtnManager:
             kl.append("MSGID: " + m.msgid)
         if m.reply:
             kl.append("REPLY: " + m.reply)
-        kl.append("CHRS: %s" % ("UTF-8 4" if self.cfg.charset == "utf-8" else "CP437 2"))
+        kl += ["CHRS: %s" % ("UTF-8 4" if self.cfg.charset == "utf-8" else "CP437 2"), tzutc()]
         text = format_message("\n".join(m.body), kl, nodes_to_seenby(seen), path, area=m.area)
         for l in targets:
             self._fwd.setdefault(l.key, []).append((m.orig, l.address, 0, m.to or "All", m.frm, m.subject, text))
@@ -1422,6 +1437,8 @@ class FtnManager:
         db.remember_msgid(ident)
         if not local:
             return self._route_netmail(link, m, res)
+        if m.to.strip().lower() == "ping":
+            return self._ping(link, m, res)
         if cfg.hub and m.to.strip().lower() in ("areafix", "areamgr", "areamanager"):
             return self._areafix(link, m, res)
         if (m.orig.zone, m.orig.net, m.orig.node) == (link.address.zone, link.address.net, link.address.node) \
@@ -1429,7 +1446,7 @@ class FtnManager:
             self._learn_list(m)                                    # Antwort des Hubs: Beschreibungen mitnehmen
         if cfg.hub and cfg.tic_enabled and m.to.strip().lower() in ("filefix", "allfix", "filemgr"):
             return self._filefix(link, m, res)
-        target = db.get_user_by_handle(m.to.strip())
+        target = db.get_user_by_handle(m.to.strip()) or db.get_user_by_real_name(m.to.strip())
         subject, body = m.subject[:60] or "(no subject)", "\n".join(m.body)
         if target is None or target.get("system") or target["locked"]:
             target = db.get_user_by_handle(self.server.config.sysop_name)
@@ -1440,6 +1457,45 @@ class FtnManager:
         db.send_mail(db.network_user_id(), target["id"], subject, body,
                      from_name="%s (%s)" % (m.frm[:30], m.orig), origin=str(m.orig), created=self._created(m))
         res["netmail"] += 1
+
+    # --- Automatische Antworten ---
+    ROBOTS = ("ping", "areafix", "areamgr", "areamanager", "filefix", "allfix", "filemgr")
+
+    def _robot_reply(self, link: Link, dest: Addr, to_name: str, robot: str, subject: str, lines: List[str],
+                     reply: str = "") -> None:
+        me = self.cfg.address
+        kl = ["INTL %d:%d/%d %d:%d/%d" % (dest.zone, dest.net, dest.node, me.zone, me.net, me.node)]
+        if me.point:
+            kl.append("FMPT %d" % me.point)
+        if dest.point:
+            kl.append("TOPT %d" % dest.point)
+        kl += ["MSGID: %s %s" % (me, os.urandom(4).hex()),
+               "CHRS: %s" % ("UTF-8 4" if self.cfg.charset == "utf-8" else "CP437 2"), tzutc()]
+        if reply:
+            kl.append("REPLY: " + reply)
+        text = format_message("\n".join(lines), kl, [], [], tear=self._tear(),
+                              origin="%s (%s)" % (self.cfg.origin or self.server.config.bbs_name, me))
+        self._fwd.setdefault(link.key, []).append((me, dest, 1, (to_name or "Sysop")[:35], robot, subject[:71], text))
+
+    def _ping(self, link: Link, m: Msg, res: Dict[str, int]) -> None:
+        """Netmail an „PING“: Antwort mit dem Weg, den die Anfrage genommen hat."""
+        if m.frm.strip().lower() in self.ROBOTS:                 # sonst antworten sich zwei Automaten endlos
+            return
+        lines = ["Pong! Your ping arrived at %s (%s)." % (self.server.config.bbs_name, self.cfg.address),
+                 "", "Subject: %s" % m.subject, "Received: %s UTC" % time.strftime("%Y-%m-%d %H:%M", time.gmtime()), ""]
+        lines += ["Path taken:"] + ["  Via " + v for v in m.vias]
+        self._robot_reply(link, m.orig, m.frm, "Ping", "Pong: " + m.subject, lines, m.msgid)
+        res["netmail"] += 1
+
+    def _bounce(self, source: Link, m: Msg, reason: str) -> None:
+        """Netmail, die wir als Hub nicht weiterleiten können, mit Begründung zurückschicken (FidoNet-Policy 2.1.7)."""
+        me = self.cfg.address
+        if (m.frm.strip().lower() in self.ROBOTS or m.subject.startswith("Undeliverable:")
+                or (m.orig.zone, m.orig.net, m.orig.node) == (me.zone, me.net, me.node)):
+            return
+        lines = ["Your netmail to %s at %s could not be forwarded by %s:" % (m.to, m.dest, me), "  " + reason, "",
+                 "Subject: %s" % m.subject, ""] + ["> " + line for line in m.body[:40]]
+        self._robot_reply(source, m.orig, m.frm, "Router", "Undeliverable: " + m.subject, lines, m.msgid)
 
     # --- Hub: Netmail-Routing ---
     def route_link(self, dest: Addr, exclude: Optional[Link] = None) -> Optional[Link]:
@@ -1472,11 +1528,13 @@ class FtnManager:
         me = self.cfg.address
         if len(m.vias) >= self.cfg.max_hops:
             log.warning("FTN: Netmail von %s an %s hat zu viele Stationen (%d), verworfen", m.orig, m.dest, len(m.vias))
+            self._bounce(source, m, "too many hops (routing loop)")
             res["bad"] += 1
             return
         target = self.route_link(m.dest, exclude=source)
         if target is None:
             log.warning("FTN: keine Route für Netmail an %s (von %s)", m.dest, source.name)
+            self._bounce(source, m, "no route to this address")
             res["bad"] += 1
             return
         kl = ["INTL %d:%d/%d %d:%d/%d" % (m.dest.zone, m.dest.net, m.dest.node, m.orig.zone, m.orig.net, m.orig.node)]
@@ -1488,7 +1546,7 @@ class FtnManager:
             kl.append("MSGID: " + m.msgid)
         if m.reply:
             kl.append("REPLY: " + m.reply)
-        kl.append("CHRS: %s" % ("UTF-8 4" if self.cfg.charset == "utf-8" else "CP437 2"))
+        kl += ["CHRS: %s" % ("UTF-8 4" if self.cfg.charset == "utf-8" else "CP437 2"), tzutc()]
         kl += ["Via " + v for v in m.vias]
         kl.append("Via %s @%s Phosphor BBS" % (me, time.strftime("%Y%m%d.%H%M%S", time.gmtime())))
         text = format_message("\n".join(m.body), kl, [], [])
@@ -1566,7 +1624,7 @@ class FtnManager:
         me = self.cfg.address
         kl = ["INTL %d:%d/%d %d:%d/%d" % (link.address.zone, link.address.net, link.address.node, me.zone, me.net, me.node),
               "MSGID: %s %s" % (me, os.urandom(4).hex()),
-              "CHRS: %s" % ("UTF-8 4" if self.cfg.charset == "utf-8" else "CP437 2")]
+              "CHRS: %s" % ("UTF-8 4" if self.cfg.charset == "utf-8" else "CP437 2"), tzutc()]
         text = format_message("\n".join(lines), kl, [], [], tear=self._tear(),
                               origin="%s (%s)" % (self.cfg.origin or self.server.config.bbs_name, me))
         self._fwd.setdefault(link.key, []).append((me, link.address, 1, to_name[:35] or "Sysop", robot,
@@ -1596,7 +1654,7 @@ class FtnManager:
         nodes = [me, link.address]
         for row in reversed(rows):
             msgid = row["msgid"] or self._msgid(row["id"], row["created"])
-            kl = ["MSGID: " + msgid, "CHRS: %s" % ("UTF-8 4" if self.cfg.charset == "utf-8" else "CP437 2"),
+            kl = ["MSGID: " + msgid, "CHRS: %s" % ("UTF-8 4" if self.cfg.charset == "utf-8" else "CP437 2"), tzutc(),
                   "RESCANNED %s" % me]
             text = format_message(row["body"], kl, seen_by(nodes), ["%d/%d" % (me.net, me.node)], area=tag,
                                   tear=self._tear(), origin="%s (%s)" % (
@@ -1704,6 +1762,13 @@ class FtnManager:
         """Lokale Beiträge in Pakete für die Uplinks packen (alle Netze). Gibt die Zahl der Nachrichten zurück."""
         return self._scan_own() + sum(sub.scan() for sub in self.nets)
 
+    def _netmail_from(self, net) -> str:
+        if self.cfg.real_names:
+            user = self.server.db.get_user(net["from_id"])
+            if user and user["real_name"].strip():
+                return user["real_name"].strip()[:35]
+        return net["from_handle"]
+
     def _scan_own(self) -> int:
         db, cfg = self.server.db, self.cfg
         me = cfg.address
@@ -1725,7 +1790,7 @@ class FtnManager:
             if not row["msgid"]:
                 db.conn.execute("UPDATE messages SET msgid=? WHERE id=?", (msgid, row["id"]))
             for l in links:
-                kl = ["MSGID: " + msgid, "CHRS: %s" % ("UTF-8 4" if cfg.charset == "utf-8" else "CP437 2"),
+                kl = ["MSGID: " + msgid, "CHRS: %s" % ("UTF-8 4" if cfg.charset == "utf-8" else "CP437 2"), tzutc(),
                       "PID: Phosphor BBS"]
                 if row["reply_to"]:
                     parent = db.conn.execute("SELECT msgid FROM messages WHERE id=?", (row["reply_to"],)).fetchone()
@@ -1758,12 +1823,12 @@ class FtnManager:
                 kl.append("FMPT %d" % me.point)
             if dest.point:
                 kl.append("TOPT %d" % dest.point)
-            kl += ["MSGID: " + msgid, "CHRS: CP437 2", "PID: Phosphor BBS"]
+            kl += ["MSGID: " + msgid, "CHRS: CP437 2", tzutc(), "PID: Phosphor BBS"]
             text = format_message(net["body"], kl, [], [], tear=self._tear(),
                                   origin="%s (%s)" % (cfg.origin or self.server.config.bbs_name, me))
             attr = 1 | {"crash": ATTR_CRASH, "hold": ATTR_HOLD}.get(flag, 0)
             (held if flag == "hold" else per_link).setdefault(link.key, []).append(
-                (me, dest, attr, net["to_name"], net["from_handle"], net["subject"], text))
+                (me, dest, attr, net["to_name"], self._netmail_from(net), net["subject"], text))
             db.set_netmail_status(net["id"], "sent")
             count += 1
         for link in cfg.links:
@@ -1895,8 +1960,11 @@ async def reply_netmail(s, mail: Dict[str, Any], name: str, dest: "Addr") -> Non
         return await s.say("ftn.netmail.off")
     if await messages._msg_limit_hit(s):
         return
+    await s.say("ftn.netmail.private")
     subject = messages.reply_subject(mail["subject"])
     await s.say("msg.subject.auto", subj=esc(subject))
+    if mgr.for_zone(dest.zone).cfg.real_names and not await messages.ensure_real_name(s):
+        return
     body = await messages.edit_text(s, subject, mail, private=True)
     if not body:
         return await s.say("msg.cancelled")
@@ -1914,6 +1982,7 @@ async def netmail(s, arg: str) -> None:
         return await s.say("ftn.netmail.off")
     if await messages._msg_limit_hit(s):
         return
+    await s.say("ftn.netmail.private")
     to_name = (await s.prompt("ftn.netmail.to", 35)).strip()
     if not to_name:
         return
@@ -1922,6 +1991,8 @@ async def netmail(s, arg: str) -> None:
     except ValueError:
         return await s.say("ftn.netmail.badaddr")
     mgr = mgr.for_zone(dest.zone)
+    if mgr.cfg.real_names and not await messages.ensure_real_name(s):
+        return
     nl = mgr.nodelist
     if nl is not None:
         node = nl.get(dest.zone, dest.net, dest.node)

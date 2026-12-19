@@ -73,7 +73,7 @@ python3 -m phosphor menucheck --dir instance
 | `FS` | file_search | `F1` | file_massupload |
 | `FF` | file_master | `UF`, `XV`, `AE` | twit_list, verify_email, edit_signature |
 
-There are no codes for scripts (MPL, Python), semaphores and DOSXTRN. Doors start with `door:KEY`.
+There are no codes for scripts (MPL, Python) and DOSXTRN; Mystic's semaphore command `!C` is `semaphore:name` here (delete with `semaphore:-name`, there is no check command). Doors start with `door:KEY`.
 
 ## The games list is a menu
 

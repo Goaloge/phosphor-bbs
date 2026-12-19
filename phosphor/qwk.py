@@ -221,7 +221,11 @@ def import_messages(db, user: Dict[str, Any], day: str, msgs: List[Dict[str, Any
                 continue
             to = m["to"] if m["to"].upper() not in ("", "ALL") else None
             reply = m["ref"] if m["ref"] and (db.get_message(m["ref"]) or {}).get("area_id") == area["id"] else None
-            db.post_message(area["id"], user["id"], subject, m["body"], reply_to=reply, to_name=to)
+            try:
+                db.post_message(area["id"], user["id"], subject, m["body"], reply_to=reply, to_name=to)
+            except ValueError:
+                problems.append("#%d: this board requires your real name (set it in your profile)" % n)
+                continue
         db.add_usage(user["id"], day, msgs=1)
         done += 1
     return done, problems

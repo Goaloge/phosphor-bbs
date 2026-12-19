@@ -78,6 +78,7 @@ class Config:
     import_no_desc: str = ""         # Text, wenn keine Beschreibung gefunden wird
     import_ignore: List[str] = field(default_factory=lambda: ["files.bbs", "file_id.diz", "desc.sdi", "descript.ion", "00index*", "*.desc",
                                                              "*.tic", "thumbs.db", "*.tmp", "*.part", "*.crdownload", "*.rename-tmp"])
+    files_by_name: bool = False      # Dateilisten nach Dateinamen statt nach Eingang
     massupload_time: str = ""        # Mass-Upload täglich um HH:MM; leer = aus
     archivers: List[str] = field(default_factory=lambda: list(_archive_defaults()))   # externe Entpacker, siehe archives.py
     extract_max_mb: int = 500        # Entpacken: höchste Gesamtgröße

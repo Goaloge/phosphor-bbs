@@ -83,12 +83,12 @@ def _date(v: Any, label: str) -> Optional[int]:
 
 
 class Data:
-    READS = {"users", "user", "groups", "levels", "areas", "polls", "bbslist", "menus", "menu", "screens", "screen_get", "art_load", "texts", "overview", "online", "poll_state", "poll_log", "held_state", "stats", "network", "events"}
+    READS = {"users", "user", "groups", "levels", "areas", "polls", "bbslist", "menus", "menu", "screens", "screen_get", "art_load", "texts", "overview", "online", "poll_state", "event_state", "poll_log", "held_state", "stats", "network", "events"}
     WRITES = {"user_create", "user_update", "user_password", "user_groups", "user_credits", "user_delete",
               "group_save", "group_delete", "group_members", "levels_save", "mass_upload", "area_save", "area_delete",
               "folder_save", "folder_delete", "reorder", "poll_create", "poll_close", "poll_delete",
               "bbs_save", "bbs_status", "bbs_delete", "menu_save", "menu_delete", "screen_save", "screen_delete", "art_save", "art_export",
-              "text_save", "text_reset", "text_preview", "kick", "areafix", "poll_now", "door_install", "door_window", "browse"}
+              "text_save", "text_reset", "text_preview", "kick", "areafix", "poll_now", "event_run", "door_install", "door_window", "browse"}
 
     def __init__(self, base: Path):
         self.base = Path(base)
@@ -270,6 +270,18 @@ class Data:
     def poll_state(self) -> Dict[str, Any]:
         from . import control
         return {"running": control.read_online(self.base)["running"], "links": control.read_polls(self.base)}
+
+    # -- Ereignisse: letzter Lauf und „Jetzt ausführen“
+    def event_state(self) -> Dict[str, Any]:
+        from . import control, events
+        return {"running": control.read_online(self.base)["running"], "state": events.read_state(self.base), "actions": events.ACTIONS,
+                "help": events.ACTION_HELP, "signals": events.SIGNALS, "next": events.read_next(self.base), "now": int(__import__("time").time())}
+
+    def event_run(self, name: str = "") -> Dict[str, Any]:
+        from . import control
+        message = control.request_event(self.base, name)
+        self._audit("event run requested: %s" % name[:60])
+        return {"ok": True, "message": message}
 
     def held_state(self) -> Dict[str, Any]:
         from . import control

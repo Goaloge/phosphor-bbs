@@ -431,7 +431,10 @@ class _Conn:
             parent = db.get_message(int(m.group(1))) if m else None
             if parent and parent["area_id"] == area["id"]:
                 reply = parent["id"]
-        mid = db.post_message(area["id"], user["id"], subject, body[:MAX_POST], reply_to=reply)
+        try:
+            mid = db.post_message(area["id"], user["id"], subject, body[:MAX_POST], reply_to=reply)
+        except ValueError:
+            return "441 Posting failed: this board requires your real name (set it in your profile)"
         db.add_usage(user["id"], day, msgs=1)
         self.bbs.audit("%s posted via NNTP to %s (message %d)" % (user["handle"], area["tag"], mid))
         await self.bbs.plugins.emit("message_posted", session=None, area=area, message_id=mid, subject=subject)

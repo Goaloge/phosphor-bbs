@@ -1,6 +1,7 @@
 """Nachrichtenbereiche, private Post, One-Liner und der Zeileneditor."""
 from __future__ import annotations
 
+from .db import real_name_of
 from . import choice
 
 import asyncio
@@ -233,11 +234,27 @@ def reply_subject(subject: str) -> str:
     return ("Re: " + re.sub(r"^(\s*re\s*:\s*)+", "", subject, flags=re.I))[:60]
 
 
+async def ensure_real_name(s) -> bool:
+    """Für Netze mit Echtnamenpflicht: fehlt der Name im Profil, jetzt danach fragen und speichern."""
+    if real_name_of(s.user):
+        return True
+    await s.say("msg.realname.need")
+    name = " ".join((await s.prompt("msg.realname.ask", 35)).split())
+    if not real_name_of({"real_name": name}):
+        await s.say("msg.realname.bad")
+        return False
+    s.server.db.update_user(s.user["id"], real_name=name)
+    s.user["real_name"] = name
+    return True
+
+
 async def write_message(s, area: Dict[str, Any], reply: Optional[Dict[str, Any]] = None) -> bool:
     if not can_post(s, area):
         await s.say("msg.noaccess")
         return False
     if await _msg_limit_hit(s):
+        return False
+    if s.server.db.needs_real_name(area["id"]) and not await ensure_real_name(s):
         return False
     if reply:
         subject = reply_subject(reply["subject"])
@@ -314,7 +331,7 @@ async def read_area(s, area: Dict[str, Any], scan: bool = False) -> None:
             elif k == "M":
                 if msg["from_id"] == uid:
                     await s.say("msg.mailreply.own")
-                elif msg.get("from_name") or msg.get("origin"):
+                elif msg.get("origin") or (msg.get("from_name") and msg["from_name"] != real_name_of(db.get_user(msg["from_id"]))):
                     await s.say("msg.mailreply.remote")        # fremdes Netz: gleichnamiger Benutzer hier wäre ein anderer
                 else:
                     await write_mail(s, reply=msg)
@@ -491,6 +508,8 @@ async def forward_message(s, source: Dict[str, Any], msg: Dict[str, Any]) -> boo
         return False
     head = s.t("msg.forward.head", who=msg["from_handle"], area=source["name"], date=_ts(msg["created"]))
     subject = ("Fwd: " + msg["subject"])[:60]
+    if db.needs_real_name(chosen[0]["id"]) and not await ensure_real_name(s):
+        return False
     mid = db.post_message(chosen[0]["id"], s.user["id"], subject, (head + "\n\n" + msg["body"])[:MAX_BODY])
     await s.server.plugins.emit("message_posted", session=s, area=chosen[0], message_id=mid, subject=subject)
     db.add_usage(s.user["id"], s.day, msgs=1)

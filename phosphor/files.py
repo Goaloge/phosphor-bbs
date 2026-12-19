@@ -30,6 +30,11 @@ TEXT_EXT = {".txt", ".nfo", ".diz", ".md", ".asc", ".me", ".1st", ".doc", ".log"
 VIEW_MAX = 200_000
 
 
+def listed(s, files):
+    """Reihenfolge der Anzeige: wie eingegangen, oder nach Dateinamen (Einstellung `files_by_name`)."""
+    return sorted(files, key=lambda f: f["name"].lower()) if s.server.config.files_by_name else files
+
+
 def safe_name(name: str) -> str:
     name = os.path.basename(name.replace("\\", "/"))
     name = re.sub(r"[^A-Za-z0-9._\-+()\[\] ]", "_", name).strip(". ")[:80]
@@ -545,7 +550,7 @@ async def _browse_lightbar(s, title: str, rows: List[Dict[str, Any]], area: Opti
             await s.pause()
         elif ev == "U" and area is not None:
             await do_upload(s, area)
-            rows[:] = db.list_files(area["id"])
+            rows[:] = listed(s, db.list_files(area["id"]))
             marks.clear()
             await s.pause()
         elif ev in ("E", "M", "X") and s.level >= 200:
@@ -608,7 +613,7 @@ async def browse(s, title: str, rows: List[Dict[str, Any]], area: Optional[Dict[
                 await s.pause()
         elif k == "U" and area is not None:
             await do_upload(s, area)
-            rows[:] = db.list_files(area["id"])
+            rows[:] = listed(s, db.list_files(area["id"]))
             await s.pause()
         elif k == "K" and rows and s.level >= 200:
             nums = parse_numbers(await s.prompt("files.num", 6), len(rows))
@@ -654,7 +659,7 @@ async def _unpack(s, rows: List[Dict[str, Any]], f: Dict[str, Any], area: Option
     server.audit("%s unpacked file %d into area %s: %d added, %d skipped" % (s.user["handle"], f["id"], target["tag"], ok, len(report) - ok))
     await s.say("files.import.done", ok=ok, skipped=len(report) - ok)
     if area is not None:
-        rows[:] = db.list_files(area["id"])
+        rows[:] = listed(s, db.list_files(area["id"]))
     await s.pause()
 
 
@@ -789,7 +794,7 @@ async def file_areas(s, arg: str) -> None:
         return ""
 
     async def open_area(area: Dict[str, Any]) -> None:
-        await browse(s, area["name"], db.list_files(area["id"]), area)
+        await browse(s, area["name"], listed(s, db.list_files(area["id"])), area)
 
     await tree.browse(s, "f", open_area, "files.areas.title", "files.areas.header", "files.areas.prompt",
                       "files.areas.none", pre_header=balance_line)

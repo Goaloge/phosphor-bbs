@@ -15,7 +15,7 @@ File areas (`F` in the main menu) offer lists, descriptions, search, new files, 
 
 | Protocol | Requirement |
 |---|---|
-| **Ymodem batch**, **Xmodem-1K**, **Xmodem-CRC** | built in, works everywhere |
+| **Ymodem batch**, **Xmodem-1K**, **Xmodem-CRC** | built in, works everywhere; if your terminal program picks Ymodem-G, blocks are sent without acknowledgement |
 | **Zmodem** | `sz`/`rz` from *lrzsz* on the server (`brew install lrzsz`, `apt install lrzsz`; included in the Docker image) |
 
 The client must support binary transfer over Telnet. Uploads of normal users become visible **only after approval** (`upload_approval`). Checked are size (`file_max_mb`), duplicates, ZIP integrity, `FILE_ID.DIZ` and optionally a virus scanner (`scan_command`; if it fails the file is rejected).

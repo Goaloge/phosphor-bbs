@@ -241,6 +241,8 @@ class BBSServer:
             self.control.publish()
         except OSError:
             log.exception("online.json konnte nicht geschrieben werden")
+        self.plugins.on_emit = self.emit_signal
+        self.db.real_name_check = lambda tag: bool(getattr(self, "ftn", None)) and self.ftn.needs_real_name(tag)
         await self.plugins.emit("startup", server=self)
 
     async def _watch_accounts(self) -> None:
@@ -359,6 +361,11 @@ class BBSServer:
     @property
     def ssh_port(self) -> Optional[int]:
         return self._ssh.get_port() if self._ssh else None
+
+    def emit_signal(self, event: str) -> None:
+        from .events import EMIT_SIGNALS, signal_if_wanted
+        if event in EMIT_SIGNALS:
+            signal_if_wanted(self.base_dir, EMIT_SIGNALS[event])
 
     async def serve_forever(self) -> None:
         await self.start()

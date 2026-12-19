@@ -16,7 +16,7 @@ Download (mehrere Dateien auf einmal, z. B. `1,3-5`) und Upload.
 
 | Protokoll | Voraussetzung |
 |---|---|
-| **Ymodem-Batch**, **Xmodem-1K**, **Xmodem-CRC** | eingebaut, läuft überall |
+| **Ymodem-Batch**, **Xmodem-1K**, **Xmodem-CRC** | eingebaut, läuft überall; wählt dein Terminalprogramm Ymodem-G, werden die Blöcke ohne Bestätigung gesendet |
 | **Zmodem** | Programm `sz`/`rz` aus *lrzsz* muss auf dem Server installiert sein (`brew install lrzsz`, `apt install lrzsz`; im Docker-Image enthalten) |
 
 Der Client muss Binärübertragung über Telnet unterstützen (SyncTERM, NetRunner, Tera Term u. a. tun das).

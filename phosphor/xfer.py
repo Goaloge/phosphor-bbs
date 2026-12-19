@@ -129,7 +129,10 @@ async def _cancel(ch) -> None:
 
 
 # --- Senden ---------------------------------------------------------------
-async def _wait_start(ch, timeout: float = 60.0) -> int:
+STREAM_REQ = ord("G")        # Ymodem-G: ohne Bestätigung je Block (nur über fehlerfreie Leitungen wie TCP)
+
+
+async def _wait_start(ch, timeout: float = 60.0, accept=(CRC_REQ, NAK)) -> int:
     """Wartet auf 'C' (CRC) oder NAK (Prüfsumme) des Empfängers."""
     loop = asyncio.get_running_loop()
     end = loop.time() + timeout
@@ -137,7 +140,7 @@ async def _wait_start(ch, timeout: float = 60.0) -> int:
         r = await ch.read(1, min(5.0, max(0.1, end - loop.time())))
         if r is None:
             continue
-        if r[0] in (CRC_REQ, NAK):
+        if r[0] in accept:
             return r[0]
         if r[0] == CAN:
             raise TransferError("cancelled by receiver")
@@ -189,16 +192,42 @@ async def send_xmodem(ch, path: Path, use_1k: bool = False) -> None:
     await _send_data(ch, Path(path), crc, use_1k and crc)
 
 
+async def _stream_data(ch, path: Path) -> None:
+    """Ymodem-G: alle Blöcke am Stück; nur ein Abbruch (CAN) des Empfängers hält an."""
+    seq = 1
+    with open(path, "rb") as f:
+        while True:
+            chunk = f.read(1024)
+            if not chunk:
+                break
+            await ch.write(_block(seq, chunk, 1024 if len(chunk) > 128 else 128))
+            seq += 1
+            if seq % 16 == 0:
+                r = await ch.read(1, 0.001)
+                if r and r[0] == CAN:
+                    raise TransferError("cancelled by receiver")
+    await _send_eot(ch)
+
+
 async def send_ymodem(ch, files: List[Tuple[str, Path]]) -> None:
+    starts = (CRC_REQ, NAK, STREAM_REQ)
     for name, path in files:
         path = Path(path)
-        await _wait_start(ch)
+        mode = await _wait_start(ch, accept=starts)
         header = name.encode("utf-8", "replace")[:100] + b"\0" + str(path.stat().st_size).encode()
-        await _send_block(ch, _block(0, header, 128 if len(header) < 128 else 1024))
-        await _wait_start(ch, 15.0)                      # 'C' für die Daten
-        await _send_data(ch, path, True, True)
-    await _wait_start(ch)
-    await _send_block(ch, _block(0, b"", 128))           # leerer Header = Ende des Stapels
+        block = _block(0, header, 128 if len(header) < 128 else 1024)
+        if mode == STREAM_REQ:
+            await ch.write(block)
+            await _wait_start(ch, 15.0, (STREAM_REQ,))
+            await _stream_data(ch, path)
+        else:
+            await _send_block(ch, block)
+            await _wait_start(ch, 15.0)                  # 'C' für die Daten
+            await _send_data(ch, path, True, True)
+    if await _wait_start(ch, accept=starts) == STREAM_REQ:
+        await ch.write(_block(0, b"", 128))              # leerer Header = Ende des Stapels
+    else:
+        await _send_block(ch, _block(0, b"", 128))
 
 
 # --- Empfangen ------------------------------------------------------------

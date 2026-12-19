@@ -73,7 +73,7 @@ python3 -m phosphor menucheck --dir instance
 | `FS` | file_search | `F1` | file_massupload |
 | `FF` | file_master | `UF`, `XV`, `AE` | twit_list, verify_email, edit_signature |
 
-Kürzel für Skripte (MPL, Python), Semaphore und DOSXTRN gibt es nicht. Doors starten mit `door:KENNUNG`.
+Kürzel für Skripte (MPL, Python) und DOSXTRN gibt es nicht; Mystics Semaphore-Befehl `!C` entspricht hier `semaphore:name` (Löschen mit `semaphore:-name`, Prüfen gibt es nicht). Doors starten mit `door:KENNUNG`.
 
 ## Die Spieleliste ist ein Menü
 

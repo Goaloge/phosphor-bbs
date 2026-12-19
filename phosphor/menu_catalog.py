@@ -16,6 +16,7 @@ CATALOG: Dict[str, tuple] = {
     "gosub": (G_MENU, "Wie goto: ein anderes Menü öffnen und mit „Zurück“ wieder hierher kommen.", "Menü", "menu"),
     "back": (G_MENU, "Dieses Menü verlassen und zum vorigen zurückkehren.", "", ""),
     "return": (G_MENU, "Wie back: zum vorigen Menü zurückkehren.", "", ""),
+    "semaphore": (G_MENU, "Ein Signal setzen, auf das ein Ereignis wartet (Werkzeuge → Ereignisse). Nur für vertraute Stufen ins Menü legen.", "Signalname", "text"),
     "editcmd": (G_MENU, "Nur im Menü „edit“ (Esc im Editor): ein Editor-Befehl. save, park, abort, spell, delline, cut, paste, reflow; leer = zurück zum Text.", "Befehl", "text"),
     "show": (G_MENU, "Eine Anzeigedatei aus screens/ zeigen. Mit „,nopause“ ohne Tastendruck am Ende.", "Anzeige[,nopause]", "text"),
     "logout": (G_MENU, "Die Verbindung beenden (Auflegen).", "", ""),

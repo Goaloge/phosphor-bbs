@@ -11,6 +11,7 @@ from pathlib import Path
 from . import backup
 
 from . import qwknet
+from .terminal import esc
 from .events import Events
 
 log = logging.getLogger("phosphor.maintenance")
@@ -104,6 +105,85 @@ async def run_job(server, name: str) -> str:
     return result
 
 
+def notice(server, text: str) -> str:
+    """Durchsage an alle Anrufer; erscheint beim nächsten Menü."""
+    sessions = [s for s in server.nodes.values() if s.user]
+    for s in sessions:
+        if len(s.notices) < 20:
+            s.notices.append(esc(text))
+    return "%d Anrufer benachrichtigt" % len(sessions)
+
+
+async def logoff(server, warn: int) -> str:
+    """Alle Anrufer außer Sysops warnen (sofort auf den Bildschirm) und nach `warn` Minuten trennen."""
+    texts = {"de": "Die BBS meldet dich in %d Minute(n) ab.", "en": "The BBS will log you off in %d minute(s)."}
+    for s in list(server.nodes.values()):
+        if s.level < 200 and warn and not getattr(s.stream, "transfer", False):
+            try:
+                await asyncio.wait_for(s.term.send("\r\n|14*** |15" + texts.get(getattr(s, "lang", "de"), texts["en"]) % warn + "|14 ***|07\r\n"), 2)
+            except Exception:                                    # noqa: BLE001 - Verbindung kann weg sein
+                pass
+    await asyncio.sleep(warn * 60)
+    gone = [s for s in server.nodes.values() if s.level < 200]
+    for s in gone:
+        await server._disconnect(s, "login.kicked")
+    return "%d Anrufer abgemeldet" % len(gone)
+
+
+def post_textfile(server, area: str, file: str, subject: str) -> str:
+    """Eine Textdatei aus textfiles/ als Nachricht in ein Brett (Name oder Echotag) schreiben, als Sysop."""
+    db, want = server.db, area.strip().lower()
+    boards = db.all_areas("m")
+    found = next((a for a in boards if str(a.get("echotag") or "").lower() == want), None) or next(
+        (a for a in boards if a["name"].lower() == want), None)
+    if found is None:
+        raise ValueError("Brett „%s“ gibt es nicht" % area)
+    path = server.base_dir / "textfiles" / file
+    raw = path.read_bytes()[:32000]
+    try:
+        body = raw.decode("utf-8")
+    except UnicodeDecodeError:
+        body = raw.decode("cp437", "replace")
+    body = "".join(c for c in body.replace("\r\n", "\n") if c.isprintable() or c == "\n").strip()
+    if not body:
+        raise ValueError("Die Datei %s ist leer" % file)
+    sysop = next((u for u in db.list_users() if u["level"] >= 200 and u["pw_hash"] != "!"), None)
+    if sysop is None:
+        raise ValueError("kein Sysop-Konto")
+    db.post_message(found["id"], sysop["id"], subject.strip()[:60], body)
+    return "%s in „%s“ gepostet" % (file, found["name"])
+
+
+async def run_action(server, event) -> str:
+    """Eingebaute Aktion eines Ereignisses (events.json, `action`)."""
+    action = event["action"]
+    if action == "notice":
+        return notice(server, str(event["text"]).strip()[:200])
+    if action == "post":
+        return post_textfile(server, str(event["area"]), str(event["file"]), str(event["subject"]))
+    if action == "logoff":
+        return await logoff(server, event.get("warn", 5))
+    if action in ("areafix", "filefix"):
+        from .gui_admin import Data
+        robot = "AreaFix" if action == "areafix" else "FileFix"
+        return Data(server.base_dir).areafix(address=str(event["address"]).strip(), query="list", robot=robot)["message"]
+    if action != "poll":
+        return await run_job(server, action)
+    mgr, want = getattr(server, "ftn", None), str(event.get("address", "")).strip()
+    links = [l for l in mgr.all_links() if not want or str(l.address) == want] if mgr else []
+    links = [l for l in links if mgr.endpoint(l) is not None or want]
+    if not links:
+        raise ValueError("keine Gegenstelle zum Anrufen" + (": %s" % want if want else ""))
+    done, failed = [], False
+    for l in links:
+        text = await mgr.poll(l)
+        failed = failed or not text.startswith("ok")
+        done.append("%s: %s" % (l.name or l.address, text))
+    if failed:
+        raise ValueError("; ".join(done))
+    return "; ".join(done)
+
+
 class Scheduler:
     """Startet Jobs einmal täglich zur konfigurierten Uhrzeit (HH:MM, Ortszeit)."""
 
@@ -129,7 +209,7 @@ class Scheduler:
                     log.exception("QWK-Netz %s", hub["name"])
 
     async def run(self) -> None:
-        self.events = Events(self.server.base_dir, self.server.audit)
+        self.events = Events(self.server.base_dir, self.server.audit, lambda e: run_action(self.server, e))
         try:
             await self._loop()
         finally:
