@@ -1,5 +1,12 @@
 # Änderungen nach Version
 
+## 0.72.1 (2026-12-20)
+- Behoben: Anzeigen über die **volle Breite** (80 Spalten, etwa Rahmen) hatten in manchen Terminals nach jeder Zeile eine Leerzeile.
+- Behoben: Im **ANSI-Editor** zeigte die Vorschau senkrechte Linien (Rahmen) mit Lücken.
+
+## 0.72.0 (2026-12-20)
+- Neu: **Lauftexte**, im ANSI-Editor zu setzen oder im Text mit `|TK[Text]`.
+
 ## 0.71.4 (2026-12-19)
 - Behoben: **ESC** führt aus jedem Untermenü ins vorherige Menü zurück, auch wenn das Menü keinen Punkt „Zurück“ hat.
 

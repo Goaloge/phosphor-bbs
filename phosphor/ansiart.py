@@ -10,6 +10,8 @@ import struct
 import time
 from typing import Any, Dict, List
 
+from . import ticker
+
 MIN_WIDTH, MAX_WIDTH, MAX_ROWS = 20, 160, 200
 _ANSI_TO_PIPE = [0, 4, 2, 6, 1, 5, 3, 7]            # ANSI-Farbe -> Pipe-Farbe (die Zuordnung ist ihre eigene Umkehrung)
 _TOKEN = re.compile(r"\x1b\[([0-9;?]*)([A-Za-z])|\|(\d\d|CL|CR|RS|PI)|\r\n|\n|\r|\t|.", re.S)
@@ -19,6 +21,7 @@ Cell = List[Any]                                     # [Zeichen, fg, bg]
 
 def parse(text: str, width: int = 80) -> Dict[str, Any]:
     width = max(MIN_WIDTH, min(MAX_WIDTH, int(width)))
+    text, tickers = ticker.extract(text)
     rows: List[List[Cell]] = []
     x = y = 0
     fg, bg, bold = 7, 0, False
@@ -109,7 +112,7 @@ def parse(text: str, width: int = 80) -> Dict[str, Any]:
     while len(rows) < min(y, MAX_ROWS):
         rows.append([])
     out = [{"c": "".join(c[0] for c in r), "f": "".join("%x" % c[1] for c in r), "b": "".join(str(c[2]) for c in r)} for r in rows]
-    return {"width": width, "clear": clear, "rows": out, "cut": cut}
+    return {"width": width, "clear": clear, "rows": out, "cut": cut, "tickers": tickers}
 
 
 def _cells(rows: Any, width: int) -> List[List[Cell]]:
@@ -135,7 +138,7 @@ def _cells(rows: Any, width: int) -> List[List[Cell]]:
     return out
 
 
-def to_pipe(rows: Any, width: int = 80, clear: bool = False) -> str:
+def to_pipe(rows: Any, width: int = 80, clear: bool = False, tickers: Any = None) -> str:
     lines = []
     fg = bg = None
     for line in _cells(rows, width):
@@ -157,7 +160,7 @@ def to_pipe(rows: Any, width: int = 80, clear: bool = False) -> str:
             out.append("|16")
             bg = 0
         lines.append("".join(out))
-    return ("|CL" if clear else "") + "\n".join(lines) + "|16|07\n"
+    return ("|CL" if clear else "") + "\n".join(lines) + "|16|07" + ticker.build(tickers) + "\n"
 
 
 def to_ans(rows: Any, width: int = 80, clear: bool = False, title: str = "") -> bytes:

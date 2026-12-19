@@ -470,6 +470,16 @@ async def popup(s, menu_id: str):
                 return items[hit[0]]
 
 
+async def _animate(s, read):
+    """Lauftexte weiterschieben, solange auf die Taste gewartet wird."""
+    run = getattr(s.term, "animate", None)
+    return await (run(read) if run else read)
+
+
+def _stop_tickers(s) -> None:
+    getattr(s.term, "stop_tickers", lambda: None)()
+
+
 async def _draw(s, menu_id: str, menu: Dict[str, Any], items, sel: int) -> int:
     title = s.t(menu["title"])
     header = s.theme.screen("menu_" + menu_id, s.lang, s.term.columns)
@@ -579,9 +589,10 @@ async def _menu_loop(s, menu_id: str, menu: Dict[str, Any]) -> None:
                 continue
         elif timer and not fired:
             await _mouse(s, True)
-            key = await s.term.read_key_within(timer[0])
+            key = await _animate(s, s.term.read_key_within(timer[0]))
             if key is None:
                 fired = True
+                _stop_tickers(s)
                 await s.term.send("|CL" if art_mode else "\n")
                 if await run_action(s, timer[1]) == "back":
                     return
@@ -589,7 +600,7 @@ async def _menu_loop(s, menu_id: str, menu: Dict[str, Any]) -> None:
                 continue
         else:
             await _mouse(s, True)
-            key = await s.term.read_key()
+            key = await _animate(s, s.term.read_key())
         await _mouse(s, False)                    # nur im Menü an: sonst kann man nirgends Text markieren
         if key and key.startswith("MOUSE:"):
             x, y = (int(v) for v in key.split(":")[1:])
@@ -646,6 +657,7 @@ async def _menu_loop(s, menu_id: str, menu: Dict[str, Any]) -> None:
             item = items[sel]
         else:
             continue
+        _stop_tickers(s)
         if art_mode:
             await s.term.send("|CL")              # die Aktion beginnt auf leerem Bildschirm, nicht mitten in der Grafik
         elif mode != "line":                      # im Zeilenmodus hat die Eingabe die Zeile schon beendet

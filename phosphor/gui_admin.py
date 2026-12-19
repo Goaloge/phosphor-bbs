@@ -209,8 +209,8 @@ class Data:
     def art_load(self, name: str) -> Dict[str, Any]:
         return self._menus().art_load(name)
 
-    def art_save(self, name: str, rows: Any, width: Any = 80, clear: Any = False) -> Dict[str, Any]:
-        return self._menus().art_save(name, rows, width, clear)
+    def art_save(self, name: str, rows: Any, width: Any = 80, clear: Any = False, tickers: Any = None) -> Dict[str, Any]:
+        return self._menus().art_save(name, rows, width, clear, tickers)
 
     def art_export(self, rows: Any, width: Any = 80, clear: Any = False, title: str = "") -> Dict[str, Any]:
         return self._menus().art_export(rows, width, clear, title)

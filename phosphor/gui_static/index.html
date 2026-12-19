@@ -2407,7 +2407,7 @@ const ART_SETS = {
   "Zeichen": "•◘○◙♂♀♪♫☼↕‼¶§↨↑↓→←∟↔·°√ⁿ²±÷≈≡≤≥⌠⌡☺☻♥♦♣♠",
 };
 const ART_TOOLS = [["pen","Stift","Zeichen malen"],["half","Halbblock","halbe Zellen malen: doppelte Höhe"],["line","Linie",""],["rect","Rechteck",""],["box","Gefüllt","gefülltes Rechteck"],
-  ["fill","Füllen","zusammenhängende gleiche Zellen"],["text","Text","anklicken und tippen"],["select","Auswahl","ziehen; ⌘C, ⌘X, ⌘V, Entf"],["pick","Pipette","Zeichen und Farben übernehmen"],["erase","Radierer",""],["item","Menüpunkt","Position des gewählten Menüpunkts setzen"]];
+  ["fill","Füllen","zusammenhängende gleiche Zellen"],["text","Text","anklicken und tippen"],["select","Auswahl","ziehen; ⌘C, ⌘X, ⌘V, Entf"],["pick","Pipette","Zeichen und Farben übernehmen"],["erase","Radierer",""],["item","Menüpunkt","Position des gewählten Menüpunkts setzen"],["ticker","Lauftext","Stelle des gewählten Lauftexts setzen"]];
 let artState = null, artOpen = null;                 // artOpen: Dateiname, der beim nächsten Anzeigen geladen wird
 
 const blankCell = () => [" ", 7, 0];
@@ -2445,12 +2445,38 @@ function linePoints(x0, y0, x1, y1) {
   }
 }
 
+// Linienzeichen selbst zeichnen: die Schrift ist niedriger als die Zelle und ließe Lücken. Je Zeichen: oben, unten, links, rechts (0 keine, 1 einfach, 2 doppelt)
+const BOX_ARMS = Object.fromEntries(("─0011 │1100 ┌0101 ┐0110 └1001 ┘1010 ├1101 ┤1110 ┬0111 ┴1011 ┼1111 ╴0010 ╵1000 ╶0001 ╷0100 "
+  + "═0022 ║2200 ╔0202 ╗0220 ╚2002 ╝2020 ╠2202 ╣2220 ╦0222 ╩2022 ╬2222 ╒0102 ╓0201 ╕0120 ╖0210 ╘1002 ╙2001 ╛1020 ╜2010").split(" ").map(s => [s[0], Array.from(s.slice(1), Number)]));
+function drawBox(g, px, py, arms) {
+  const [u, d, l, r] = arms, cx = px + 4, cy = py + 8, dx = 2, dy = 3;
+  // ein Strich je Richtungspaar; `side` = -1/0/1 ist seine Lage neben der Mitte
+  const strokes = (first, second, low, high, offset, cross, draw) => {
+    const weight = Math.max(first, second);
+    if (!weight) return;
+    for (const side of weight === 2 ? [-1, 1] : [0]) {
+      const end = dir => {                                    // bis wohin läuft der Arm aus Richtung `dir` in die Mitte?
+        const near = side < 0 ? low : high, far = side < 0 ? high : low;
+        if (side && near === 2) return dir * cross;
+        if (side ? far === 2 : (low === 2 || high === 2)) return -dir * cross;
+        return 0;
+      };
+      if (first) draw(side * offset, -1, end(-1));
+      if (second) draw(side * offset, 1, end(1));
+    }
+  };
+  const bar = (x0, y0, x1, y1) => g.fillRect(Math.min(x0, x1), Math.min(y0, y1), Math.abs(x1 - x0) || 1, Math.abs(y1 - y0) || 1);
+  strokes(u, d, l, r, dx, dy, (off, dir, to) => bar(cx + off, dir < 0 ? py : py + CH, cx + off + 1, cy + to + (dir < 0 ? 1 : 0)));
+  strokes(l, r, u, d, dy, dx, (off, dir, to) => bar(dir < 0 ? px : px + CW, cy + off, cx + to + (dir < 0 ? 1 : 0), cy + off + 1));
+}
+
 function drawCell(g, x, y, c) {
   const [ch, f, b] = c, px = x * CW, py = y * CH, fg = VGA[pipeFg(f)];
   g.fillStyle = VGA[pipeFg(b)]; g.fillRect(px, py, CW, CH);
   g.fillStyle = fg;
   if (ch === " ") return;
-  if (ch === "█") g.fillRect(px, py, CW, CH);
+  if (BOX_ARMS[ch]) drawBox(g, px, py, BOX_ARMS[ch]);
+  else if (ch === "█") g.fillRect(px, py, CW, CH);
   else if (ch === "▀") g.fillRect(px, py, CW, CH / 2);
   else if (ch === "▄") g.fillRect(px, py + CH / 2, CW, CH / 2);
   else if (ch === "▌") g.fillRect(px, py, CW / 2, CH);
@@ -2462,7 +2488,7 @@ function drawCell(g, x, y, c) {
 }
 
 function viewAnsi() {
-  const st = artState || (artState = {name:"", width:80, clear:false, grid: artGrid({width:80, rows:[]}, 25), tool:"pen", ch:"█", fg:7, bg:0, undo:[], redo:[], sel:null, clip:null, cursor:[0,0], menu:null, item:0, set:"Blöcke"});
+  const st = artState || (artState = {name:"", width:80, clear:false, grid: artGrid({width:80, rows:[]}, 25), tool:"pen", ch:"█", fg:7, bg:0, undo:[], redo:[], sel:null, clip:null, cursor:[0,0], menu:null, item:0, set:"Blöcke", tickers:[], ticker:0});
   const canvas = el("canvas", {tabindex:"0", "aria-label":"Zeichenfläche", style:"display:block;cursor:crosshair;image-rendering:pixelated"});
   const wrap = el("div", {style:"overflow:auto;max-height:70vh;background:#000;border:1px solid var(--line);border-radius:7px;padding:4px"}, canvas);
   const status = el("div", {class:"h", style:"margin-top:6px"}), title = el("h2", {}, "");
@@ -2486,6 +2512,14 @@ function viewAnsi() {
       const label = Array.from(itemLabel(it));
       label.forEach((ch, i) => drawCell(g, x - 1 + i, y - 1, [ch, n === st.item ? 15 : 7, n === st.item ? 4 : 0]));
       if (st.tool === "item") { g.strokeStyle = n === st.item ? "#ffff55" : "#5555ff"; g.strokeRect((x - 1) * CW + .5, (y - 1) * CH + .5, label.length * CW - 1, CH - 1); }
+    });
+    const secs = performance.now() / 1000;
+    st.tickers.forEach((t, n) => {                             // Lauftexte laufen in der Vorschau mit
+      if (t.text) {
+        const loop = Array.from(t.text + "   "), start = Math.floor(secs * t.speed) % loop.length;
+        for (let i = 0; i < t.width; i++) if (inside(t.col - 1 + i, t.row - 1)) drawCell(g, t.col - 1 + i, t.row - 1, [loop[(start + i) % loop.length], t.fg, t.bg]);
+      }
+      if (st.tool === "ticker") { g.strokeStyle = n === st.ticker ? "#ffff55" : "#5555ff"; g.strokeRect((t.col - 1) * CW + .5, (t.row - 1) * CH + .5, t.width * CW - 1, CH - 1); }
     });
     const box = (a, color) => { g.strokeStyle = color; g.setLineDash([4, 3]); g.strokeRect(a[0] * CW + .5, a[1] * CH + .5, (a[2] - a[0] + 1) * CW - 1, (a[3] - a[1] + 1) * CH - 1); g.setLineDash([]); };
     if (st.sel) box(st.sel, "#ffffff");
@@ -2539,6 +2573,10 @@ function viewAnsi() {
     const [x, y, sub] = at(e);
     if (st.tool === "pick") { const c = st.grid[y][x]; st.ch = c[0]; st.fg = c[1]; st.bg = c[2]; st.tool = "pen"; refresh(); return; }
     if (st.tool === "item") { if (st.menu && st.menu.items[st.item]) { st.menu.items[st.item].x = x + 1; st.menu.items[st.item].y = y + 1; st.menuDirty = true; menuPanel(); draw(); } return; }
+    if (st.tool === "ticker") {
+      if (!st.tickers[st.ticker]) addTicker();
+      const t = st.tickers[st.ticker]; t.col = x + 1; t.row = y + 1; dirty = true; tickerPanel(); draw(); return;
+    }
     if (st.tool === "text") { st.cursor = [x, y]; draw(); return; }
     if (st.tool === "select") { drag = {from:[x, y]}; st.sel = [x, y, x, y]; draw(); return; }
     push(); drag = {from:[x, y], base: copyGrid(st.grid), last:[x, y, sub]};
@@ -2585,7 +2623,7 @@ function viewAnsi() {
   });
 
   // Werkzeugleisten
-  const toolbar = el("div", {class:"tools", style:"flex-wrap:wrap"}), colors = el("div", {style:"margin-bottom:8px"}), chars = el("div", {style:"margin-bottom:8px"}), menuBox = el("div");
+  const toolbar = el("div", {class:"tools", style:"flex-wrap:wrap"}), colors = el("div", {style:"margin-bottom:8px"}), chars = el("div", {style:"margin-bottom:8px"}), menuBox = el("div"), tickerBox = el("div");
   function swatch(n, cur, pick, label) {
     return el("button", {type:"button", "aria-label": label + " " + n, "aria-pressed": n === cur ? "true" : "false", onclick: () => { pick(n); refresh(); },
       style:"width:22px;height:22px;padding:0;margin-right:2px;border-radius:4px;background:" + VGA[pipeFg(n)] + ";border:" + (n === cur ? "3px solid var(--acc2)" : "1px solid var(--line)")});
@@ -2602,6 +2640,27 @@ function viewAnsi() {
     chars.replaceChildren(el("div", {class:"row", style:"gap:2px;flex-wrap:wrap"}, setSel, own, ...Array.from(ART_SETS[st.set]).map(c =>
       el("button", {type:"button", class:"b" + (st.ch === c ? "" : " sec"), style:"min-width:28px;padding:2px 6px;font-family:monospace", onclick: () => { st.ch = c; if (["half","erase","pick","select","item","text"].includes(st.tool)) st.tool = "pen"; refresh(); }}, c))));
     draw();
+  }
+
+  // Lauftexte
+  function addTicker() {
+    if (st.tickers.length >= 4) return toast("Höchstens 4 Lauftexte je Bild.", true);
+    st.tickers.push({row:1, col:1, width:Math.min(40, st.width), speed:6, fg:st.fg, bg:st.bg, text:"Willkommen |UN"});
+    st.ticker = st.tickers.length - 1; dirty = true;
+  }
+  function tickerPanel() {
+    const t = st.tickers[st.ticker];
+    const num = (key, label, min, max) => field(label, el("input", {type:"number", min, max, value:t[key], style:"width:80px", oninput: e => { const v = Math.round(Number(e.target.value)); if (v >= min && v <= max) { t[key] = v; dirty = true; draw(); } }}));
+    const color = (key, label, count) => { const s = el("select", {style:"width:auto", onchange: e => { t[key] = Number(e.target.value); dirty = true; draw(); }},
+      Array.from({length:count}, (_, n) => el("option", {value:n, style:"background:" + VGA[pipeFg(n)]}, String(n).padStart(2, "0")))); s.value = String(t[key]); return field(label, s); };
+    const parts = [el("h3", {}, "Lauftexte"), el("div", {class:"row", style:"gap:8px;flex-wrap:wrap"},
+      ...st.tickers.map((_, n) => el("button", {type:"button", class:"b" + (n === st.ticker ? "" : " sec"), onclick: () => { st.ticker = n; st.tool = "ticker"; refresh(); tickerPanel(); }}, "Lauftext " + (n + 1))),
+      el("button", {type:"button", class:"b sec", onclick: () => { addTicker(); st.tool = "ticker"; refresh(); tickerPanel(); }}, "+ Lauftext"))];
+    if (t) parts.push(field("Text", el("input", {type:"text", maxlength:400, value:t.text, oninput: e => { t.text = e.target.value; dirty = true; draw(); }}), "Platzhalter wie |UN werden beim Anrufer ersetzt."),
+      el("div", {class:"row", style:"gap:12px;flex-wrap:wrap;align-items:flex-end"}, num("row", "Zeile", 1, 200), num("col", "Spalte", 1, 160), num("width", "Breite", 1, 160), num("speed", "Tempo (Zeichen/s)", 1, 20), color("fg", "Schriftfarbe", 16), color("bg", "Hintergrund", 8),
+        el("button", {type:"button", class:"b danger", onclick: () => { st.tickers.splice(st.ticker, 1); st.ticker = 0; dirty = true; tickerPanel(); draw(); }}, "Entfernen")),
+      el("div", {class:"h"}, "Werkzeug „Lauftext“ wählen und auf das Bild klicken, um die Stelle zu setzen. Er läuft beim Anrufer im Menü und bei „Taste drücken“."));
+    tickerBox.replaceChildren(...parts);
   }
 
   // Menüpunkte auf dem Bild
@@ -2646,9 +2705,9 @@ function viewAnsi() {
   }
   async function mayDiscard() { return !(dirty || st.menuDirty) || await askConfirm("Ungespeicherte Änderungen verwerfen?", {ok:"Verwerfen"}); }
   function reset(name, art, rows) {
-    Object.assign(st, {name, width: art.width, clear: art.clear, grid: artGrid(art, rows), undo:[], redo:[], sel:null, cursor:[0,0], menu:null, menuDirty:false, item:0});
+    Object.assign(st, {name, width: art.width, clear: art.clear, grid: artGrid(art, rows), undo:[], redo:[], sel:null, cursor:[0,0], menu:null, menuDirty:false, item:0, tickers: (art.tickers || []).map(t => ({...t})), ticker:0});
     if (st.tool === "item") st.tool = "pen";
-    dirty = false; widthSel.value = String(st.width); clearBox.checked = st.clear;
+    dirty = false; widthSel.value = String(st.width); clearBox.checked = st.clear; tickerPanel();
   }
   async function open(name) {
     if (!(await mayDiscard())) return;
@@ -2660,7 +2719,7 @@ function viewAnsi() {
       if (used) await loadMenu(used.id); else { refresh(); menuPanel(); }
     } catch (e) { toast(e.message, true); }
   }
-  const payload = () => ({rows: artRows(st.grid), width: st.width, clear: st.clear});
+  const payload = () => ({rows: artRows(st.grid), width: st.width, clear: st.clear, tickers: st.tickers});
   async function save(asNew) {
     if (asNew || !st.name) return askName();
     try { const r = await op("art_save", Object.assign({name: st.name}, payload())); dirty = false; toast(r.message); draw(); listFiles(); }
@@ -2675,7 +2734,7 @@ function viewAnsi() {
     const m = modal("Speichern unter", field("Dateiname", n, "Buchstaben, Ziffern, _ und -, dann optional .de/.en, .w132, .v2 und .ans. Ein Name wie die eingebaute Datei ersetzt diese."), [{node: go_}]);
   }
   async function exportAns() {
-    try { const r = await op("art_export", Object.assign({title: stem() || "bild"}, payload())); toast(r.message); }
+    try { const r = await op("art_export", {title: stem() || "bild", rows: artRows(st.grid), width: st.width, clear: st.clear}); toast(r.message); }
     catch (e) { toast(e.message, true); }
   }
   const widthSel = el("select", {style:"width:auto", "aria-label":"Breite", onchange: e => { const w = Number(e.target.value); push(); st.width = w; st.grid = st.grid.map(r => Array.from({length:w}, (_, x) => r[x] || blankCell())); st.undo = []; st.sel = null; draw(); }},
@@ -2691,8 +2750,13 @@ function viewAnsi() {
     el("label", {class:"row", style:"gap:6px"}, clearBox, "Bildschirm vorher löschen"));
 
   if (artOpen) { const name = artOpen; artOpen = null; dirty = false; listFiles().then(() => open(name)); } else listFiles();
-  refresh();
-  return el("div", {class:"card"}, title, bar, toolbar, colors, chars, wrap, status, menuBox);
+  refresh(); tickerPanel();
+  let seen = false;
+  const anim = setInterval(() => {                           // nur solange der Editor zu sehen ist
+    if (canvas.isConnected) { seen = true; if (st.tickers.length && !drag) draw(); }
+    else if (seen) clearInterval(anim);
+  }, 100);
+  return el("div", {class:"card"}, title, bar, toolbar, colors, chars, wrap, status, tickerBox, menuBox);
 }
 </script>
 </body>

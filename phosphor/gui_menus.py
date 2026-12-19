@@ -443,8 +443,8 @@ class MenuStore:
         art.update(name=name, source=source)
         return art
 
-    def art_save(self, name: str, rows: Any, width: Any = 80, clear: Any = False) -> Dict[str, Any]:
-        return self.screen_save(name, text=ansiart.to_pipe(rows, _art_width(width), bool(clear)))
+    def art_save(self, name: str, rows: Any, width: Any = 80, clear: Any = False, tickers: Any = None) -> Dict[str, Any]:
+        return self.screen_save(name, text=ansiart.to_pipe(rows, _art_width(width), bool(clear), tickers))
 
     def art_export(self, rows: Any, width: Any = 80, clear: Any = False, title: str = "") -> Dict[str, Any]:
         """Klassische .ans-Datei nach <Instanz>/export/ schreiben (ein Download ginge nicht in jedem Fenster)."""

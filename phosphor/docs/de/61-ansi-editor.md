@@ -7,3 +7,12 @@ Gespeichert wird als Pipe-Text nach `themes/<Theme>/screens/`; eine Datei mit de
 ## ANSI-Galerie
 
 Im Hauptmenü `A`. Lege Bilder als `.ans` oder `.asc` in den Ordner `gallery/` deiner Instanz (ohne Unterordner, höchstens 512 KB je Datei). Die Liste zeigt Titel, Künstler und Gruppe aus dem SAUCE-Block; ohne diesen steht dort der Dateiname. Breite Bilder werden in ihrer SAUCE-Breite (höchstens 160 Spalten) aufgebaut und brechen auf schmalen Fenstern um. Angezeigt werden bis zu 200 Zeilen. Der Ordner kommt mit in die Sicherung.
+
+## Lauftexte
+Ein Lauftext läuft, während die BBS in einem Menü oder bei „Taste drücken“ auf den Anrufer wartet.
+
+**Im ANSI-Editor:** **+ Lauftext** drücken, Text eingeben, mit dem Werkzeug **Lauftext** auf das Bild klicken. Einstellbar sind Zeile, Spalte, Breite, Tempo (1 bis 20 Zeichen je Sekunde) und Farben, höchstens 4 je Bild. Gespeichert wird er als `{{TICKER zeile,spalte,breite,tempo,farbe,grund:Text}}` in der Datei. Beim Export als `.ans` entfällt er.
+
+**Im Text (Textdateien und Texte):** `|TK[Dein Text]` setzt den Lauftext an die Stelle, an der der Befehl steht. Mit Breite und Tempo: `|TK[30,8:Dein Text]`. Die Farbe ist die des letzten Farbcodes davor. Im Text sind keine eckigen Klammern möglich. Platzhalter wie `|UN` werden ersetzt.
+
+Ohne ANSI, im Befehlszeilen-Modus und bei Anzeigen ohne Tastendruck steht der Anfang des Textes still da. Scrollt der Bildschirm weg, hört der Lauftext auf. In Nachrichten von Anrufern wirkt der Befehl nicht.

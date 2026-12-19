@@ -170,7 +170,9 @@ class Session:
 
     async def pause(self) -> None:
         await self.say("pause", nl=False)
-        await self.term.read_key()
+        run = getattr(self.term, "animate", None)
+        await (run(self.term.read_key()) if run else self.term.read_key())
+        getattr(self.term, "stop_tickers", lambda: None)()
         await self.term.send("\n")
 
     async def hash_password(self, pw: str) -> str:

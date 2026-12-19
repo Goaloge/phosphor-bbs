@@ -1,5 +1,12 @@
 # Changes by version
 
+## 0.72.1 (2026-12-20)
+- Fixed: screens using the **full width** (80 columns, e.g. frames) had a blank line after every row in some terminals.
+- Fixed: the **ANSI editor** preview showed vertical lines (frames) with gaps.
+
+## 0.72.0 (2026-12-20)
+- New: **scrolling text**, set in the ANSI editor or in text with `|TK[text]`.
+
 ## 0.71.4 (2026-12-19)
 - Fixed: **ESC** now returns from any submenu to the previous menu, even without a “back” item.
 
