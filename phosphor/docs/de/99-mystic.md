@@ -35,4 +35,4 @@ Diese Seite hilft, wenn du von Mystic kommst oder beide vergleichst. Links der O
 
 ## Was Phosphor (noch) nicht hat
 
-RLogin, FTP als Weg zu einer Gegenstelle, eigene Protokolle, IPv4/IPv6 je Dienst, Zugriffsflaggen, Echtnamen-Zwang je Bereich und Anonym-Bereiche. Das ist bewusst klein gehalten und kann später kommen.
+RLogin, FTP als Weg zu einer Gegenstelle, eigene Protokolle, IPv4/IPv6 je Dienst, Zugriffsflaggen, Anonym-Bereiche (Echtnamen verlangt Phosphor je Netz, nicht je einzelnem Bereich). Das ist bewusst klein gehalten und kann später kommen.

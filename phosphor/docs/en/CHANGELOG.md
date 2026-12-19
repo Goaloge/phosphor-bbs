@@ -1,5 +1,11 @@
 # Changes by version
 
+## 0.68.0 (2026-12-19)
+- New for menus: **statistics commands** (`usage`, `daystats`, `msgstats`, `yearstats`, `sysinfo`, `levels`, `lastuploads`) and **single top lists**, plus “most downloads” and “messages per call”.
+
+## 0.67.1 (2026-12-19)
+- Manual: added the `y` condition to access expressions, corrected the Mystic comparison about real names.
+
 ## 0.67.0 (2026-12-19)
 - New in menus: **wire the arrow keys per item** (grid) and the commands **`msg_board`** and **`msg_post`** for a fixed board.
 

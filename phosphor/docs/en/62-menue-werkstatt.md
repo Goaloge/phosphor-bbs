@@ -148,3 +148,21 @@ The start menu, or the logoff, follows by itself.
 | `msg_post:tag,Subject` | writes to this board; without a subject it is asked |
 
 The board's read and write permissions still apply.
+
+## Statistics menu (since 0.68.0)
+
+| Command | Shows |
+|---|---|
+| `callers:20` | the last callers |
+| `userlist` | the user list |
+| `usage:30` | calls by hour, as bars |
+| `daystats:14` | calls, messages and new users per day |
+| `msgstats:30` | message volume per board |
+| `yearstats:2026` | one year, month by month |
+| `sysinfo` | name, sysop, software, uptime, numbers |
+| `levels` | the levels from the level editor, yours marked |
+| `toplists` | all top lists; single ones `toplists:calls`, `:messages`, `:uploads`, `:files`, `:downloads`, `:percall` (messages per call) |
+| `lastuploads:100` | the latest uploads |
+| `file_list_get` | file list to download |
+
+Only what this board has stored is counted; boards and files only as far as the caller may see them. For a statistics menu create a menu (for example `stats`), give each item one of these commands and link it with `goto:stats`. Show old statistics from another system as a display file with `show:name`.

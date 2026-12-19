@@ -325,16 +325,21 @@ TOP = 10
 
 
 def toplist_data(db, level: int, uid: int) -> List[Tuple[str, List[Tuple[str, int]]]]:
-    """(Überschrift-Schlüssel, Zeilen) der vier Listen, nur aus Bereichen, die `level`/`uid` sehen darf."""
+    """(Überschrift-Schlüssel, Zeilen) der sechs Listen, nur aus Bereichen, die `level`/`uid` sehen darf."""
     users = [u for u in db.list_users() if u["pw_hash"] != "!" and not u["locked"]]
     callers = sorted(((u["handle"], u["call_count"]) for u in users if u["call_count"]), key=lambda x: (-x[1], x[0].casefold()))
     posters = db.top_posters([a["id"] for a in db.areas(level, uid)], TOP)
     files = db.master_files(level, uid, 20000)
+    loaders = sorted(((u["handle"], u["dl_files"]) for u in users if u["dl_files"]), key=lambda x: (-x[1], x[0].casefold()))
+    posted = dict(db.top_posters([a["id"] for a in db.areas(level, uid)], 100000))
+    per_call = sorted(((u["handle"], round(posted[u["handle"]] / u["call_count"], 1)) for u in users
+                       if u["call_count"] and posted.get(u["handle"])), key=lambda x: (-x[1], x[0].casefold()))
     handles = {u["id"]: u["handle"] for u in users}
     uploads = Counter(handles[f["uploader_id"]] for f in files if f["uploader_id"] in handles)
     loaded = sorted(((f["name"], f["downloads"]) for f in files if f["downloads"]), key=lambda x: (-x[1], x[0].casefold()))
     return [("top.callers", callers[:TOP]), ("top.posters", posters),
-            ("top.uploaders", uploads.most_common(TOP)), ("top.files", loaded[:TOP])]
+            ("top.uploaders", uploads.most_common(TOP)), ("top.files", loaded[:TOP]),
+            ("top.loaders", loaders[:TOP]), ("top.percall", per_call[:TOP])]
 
 
 def toplist_text(db, theme, lang: str, level: int) -> str:
@@ -343,19 +348,29 @@ def toplist_text(db, theme, lang: str, level: int) -> str:
     for key, rows in toplist_data(db, level, 0):
         if rows:
             out.append(theme.t(lang, key))
-            out += ["|08%3d. |15%s|11%6d|07" % (n, esc(name[:30].ljust(30)), count) for n, (name, count) in enumerate(rows, 1)]
+            out += ["|08%3d. |15%s|11%6s|07" % (n, esc(name[:30].ljust(30)), count) for n, (name, count) in enumerate(rows, 1)]
     return "\n".join(out) + "|07\n"
+
+
+TOP_NAMES = {"anrufe": "top.callers", "calls": "top.callers", "nachrichten": "top.posters", "messages": "top.posters",
+             "uploads": "top.uploaders", "dateien": "top.files", "files": "top.files", "downloads": "top.loaders",
+             "schnitt": "top.percall", "percall": "top.percall"}
 
 
 @action("toplists")
 async def toplists(s, arg: str) -> None:
-    """Die aktivsten Anrufer, Schreiber, Uploader und die beliebtesten Dateien (nur aus sichtbaren Bereichen)."""
+    """Die Top-Listen (nur aus sichtbaren Bereichen); mit `toplists:uploads` nur eine davon."""
     lists = toplist_data(s.server.db, s.level, s.user["id"])
+    only = TOP_NAMES.get(arg.strip().lower())
+    if only:
+        lists = [(k, r) for k, r in lists if k == only]
     await s.say("top.title")
     for key, rows in lists:
-        if not rows:
+        if not rows and not only:
             continue
         await s.say(key)
         for n, (name, count) in enumerate(rows, 1):
-            await s.term.send("|08%3d. |15%s|11%6d|07\n" % (n, esc(name[:30].ljust(30)), count))
+            await s.term.send("|08%3d. |15%s|11%6s|07\n" % (n, esc(name[:30].ljust(30)), count))
+        if not rows:
+            await s.say("stats.none")
         await s.pause()

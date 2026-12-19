@@ -10,6 +10,7 @@ Neben Stufe und Gruppen kann jeder Zugriff an einen kurzen Ausdruck gebunden wer
 | `c5` / `a30` / `p3` | mindestens 5 Anrufe / Konto 30 Tage alt / 3 freigegebene Uploads |
 | `h8-18` / `w1-5` | Uhrzeit (Stunde) / Wochentag (1=Mo bis 7=So), auch über Mitternacht (`h22-6`) |
 | `l:de` | Sprache des Benutzers |
+| `y` | die letzte Frage in einer Menü-Befehlskette wurde bejaht (nur dort, siehe Menü-Werkstatt) |
 
 Verknüpfung: Leerzeichen oder `&` = UND, `|` = ODER, `!` = NICHT, Klammern gruppieren; UND bindet stärker als ODER. Beispiele: `s10 g:vips`, `g:vips | s100`, `!g:banned s10`, `(h8-18 w1-5) | s200`.
 - **Wo:** Nachrichtenbereiche (lesen, schreiben), Dateibereiche (sehen, Download, Upload), Menüpunkte (`"acs"` in `menus.json`) und Doors (`"acs"` in `doors.json`). Die ACS gilt zusätzlich zu Stufe und Gruppen, auch bei QWK und NNTP. Sysop-Menü, Bereich bearbeiten: `[A]` ACS lesen, `[P]` schreiben (Nachrichten), `[W]` Download und `[U]` Upload (Dateien); `-` entfernt den Ausdruck.

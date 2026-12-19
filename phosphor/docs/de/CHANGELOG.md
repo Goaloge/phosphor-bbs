@@ -1,5 +1,11 @@
 # Änderungen nach Version
 
+## 0.68.0 (2026-12-19)
+- Neu für Menüs: **Statistik-Befehle** (`usage`, `daystats`, `msgstats`, `yearstats`, `sysinfo`, `levels`, `lastuploads`) und **einzelne Top-Listen**, dazu „meiste Downloads“ und „Nachrichten je Anruf“.
+
+## 0.67.1 (2026-12-19)
+- Handbuch: Bedingung `y` bei den Zugriffs-Ausdrücken ergänzt, Mystic-Vergleich zu Echtnamen berichtigt.
+
 ## 0.67.0 (2026-12-19)
 - Neu in Menüs: **Pfeiltasten je Punkt frei verdrahten** (Grid) und die Befehle **`msg_board`** und **`msg_post`** für ein festes Brett.
 

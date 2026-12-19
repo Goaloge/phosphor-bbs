@@ -148,3 +148,21 @@ Danach geht es von selbst ins Startmenü beziehungsweise zum Abmelden.
 | `msg_post:kürzel,Betreff` | schreibt in dieses Brett; ohne Betreff wird er erfragt |
 
 Lese- und Schreibrechte des Bretts gelten weiterhin.
+
+## Statistik-Menü (ab 0.68.0)
+
+| Befehl | Zeigt |
+|---|---|
+| `callers:20` | die letzten Anrufer |
+| `userlist` | die Benutzerliste |
+| `usage:30` | Anrufe nach Uhrzeit, als Balken |
+| `daystats:14` | Anrufe, Nachrichten und neue Benutzer je Tag |
+| `msgstats:30` | Nachrichtenaufkommen je Brett |
+| `yearstats:2026` | ein Jahr, Monat für Monat |
+| `sysinfo` | Name, Sysop, Software, Laufzeit, Zahlen |
+| `levels` | die Stufen aus dem Stufen-Editor, die eigene markiert |
+| `toplists` | alle Top-Listen; einzeln `toplists:anrufe`, `:nachrichten`, `:uploads`, `:dateien`, `:downloads`, `:schnitt` (Nachrichten je Anruf) |
+| `lastuploads:100` | die zuletzt hochgeladenen Dateien |
+| `file_list_get` | Dateiliste zum Herunterladen |
+
+Gezählt wird nur, was diese BBS selbst gespeichert hat; Bretter und Dateien nur, soweit der Anrufer sie sehen darf. Für ein Statistik-Menü legst du ein Menü an (zum Beispiel `stats`), gibst jedem Punkt einen dieser Befehle und verlinkst es mit `goto:stats`. Alte Statistiken aus einem anderen System zeigst du als Anzeigedatei mit `show:name`.

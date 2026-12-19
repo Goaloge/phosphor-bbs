@@ -35,4 +35,4 @@ This page helps when you come from Mystic or compare both. On the left the place
 
 ## What Phosphor does not have (yet)
 
-RLogin, FTP as a way to a link, custom protocols, IPv4/IPv6 per service, access flags, forced real names per area and anonymous areas. This is deliberately kept small and may come later.
+RLogin, FTP as a way to a link, custom protocols, IPv4/IPv6 per service, access flags, anonymous areas (real names are required per network, not per single area). This is deliberately kept small and may come later.
