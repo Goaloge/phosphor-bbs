@@ -1,5 +1,8 @@
 # Changes by version
 
+## 0.69.0 (2026-12-19)
+- New: **separator lines** in the message and file area lists, and drag-and-drop **arranging** in the control panel.
+
 ## 0.68.2 (2026-12-19)
 - `run.out` is capped at `log_max_kb` while running; the manual explains log sizes.
 

@@ -1,5 +1,8 @@
 # Änderungen nach Version
 
+## 0.69.0 (2026-12-19)
+- Neu: **Trennzeilen** in den Listen der Nachrichten- und Dateibereiche und in der Oberfläche **Anordnen** mit Ziehen und Ablegen.
+
 ## 0.68.2 (2026-12-19)
 - `run.out` wird im Betrieb auf `log_max_kb` begrenzt; Handbuch erklärt die Protokollgrößen.
 

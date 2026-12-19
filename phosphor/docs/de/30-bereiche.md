@@ -41,3 +41,14 @@ In Terminals mit ANSI und Menüstil „Lightbar + Hotkeys“ (Standard, Profil `
 - **Brett öffnen = Betreffliste:** Mit Lightbar zeigt ein Brett zuerst die Liste aller Nachrichten mit Nummer, Betreff, Absender und Datum (`*` = ungelesen). Der Balken steht auf der ersten ungelesenen Nachricht. Enter öffnet sie, Q im Lesen führt zurück in die Liste, Q in der Liste zurück zu den Brettern. Ohne Lightbar (Hotkeys, Zeilenmodus, ohne ANSI) liest du wie bisher gleich die erste ungelesene Nachricht; `L` zeigt die Liste auch dort.
 - **Öffnen und zurück:** Enter oder Pfeil rechts öffnet (Ordner, Bereich, Nachricht, Dateiinfo), Q, Esc oder Pfeil links geht zurück. Der Balken merkt sich seine Zeile pro Ordner.
 - **Dateilisten:** Leertaste markiert Dateien (`*`) und springt weiter; `D` (laden), `A` (Warteschlange), `Z` (ZIP-Inhalt), `V` (ansehen) gelten für die markierten, sonst für die Zeile unter dem Balken. Enter zeigt eine Infoseite. Sysops: `K` löschen, `E` bearbeiten, `M` verschieben.
+
+## Trennzeilen und Anordnen (ab 0.69.0)
+In der Liste der Nachrichten- und Dateibereiche kannst du Gruppen mit einer **Trennzeile** absetzen, zum Beispiel `[FIDO-Net] Germany`.
+
+In der Oberfläche unter **Bereiche** drückst du bei den Nachrichten- oder Dateibereichen **Anordnen und Trennzeilen …**:
+- Zeilen mit der Maus ziehen oder mit ▲ ▼ verschieben, auch in einen anderen Ordner. Dort gelten dann dessen Zugriffsrechte.
+- **+ Trennzeile** legt oben eine neue an; Text eintragen und an die Stelle ziehen. Sie gilt für alles darunter bis zur nächsten.
+- **A–Z** sortiert die Bereiche zwischen den Trennzeilen nach Namen.
+- **Speichern** übernimmt alles auf einmal.
+
+Eine Trennzeile erscheint für jeden, der mindestens einen Bereich darunter sehen darf. Neu angelegte Bereiche (auch automatisch aus den Netzen) stehen am Ende und lassen sich dann einordnen. Trennzeilen bleiben beim Bereich darunter: Verschiebst du diesen mit ▲ ▼ in der normalen Liste, wandert die Trennzeile mit.

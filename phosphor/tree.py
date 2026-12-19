@@ -38,6 +38,13 @@ def entries(db, kind: str, level: int, user_id: int):
     return shown, areas, by_id
 
 
+def heading_line(title: str, columns: int) -> str:
+    """„─ Titel ────“ über die Breite der Liste."""
+    width = max(20, min(columns - 6, 72))
+    title = esc(title[:width - 6])
+    return "|09─ |14%s |09%s|07" % (title, "─" * max(2, width - 3 - len(title)))
+
+
 def breadcrumb(by_id: Dict[int, Dict[str, Any]], cur: Optional[int]) -> List[str]:
     names: List[str] = []
     while cur is not None and cur in by_id and len(names) < MAX_DEPTH:
@@ -64,6 +71,18 @@ async def browse(s, kind: str, open_area: OpenArea, title_key: str, header_key: 
             return await s.pause()
         rows: List[Tuple[str, Dict[str, Any]]] = [("f", f) for f in subs] + [("a", a) for a in here]
         key_new = "unread" if kind == "m" else "new"
+        under = db.area_headings(kind)
+        above: Dict[int, str] = {}                                      # Zeile -> Trennzeile direkt darüber
+        previous = ""
+        for n, (what, item) in enumerate(rows):
+            if what == "a":
+                title = under.get(item["id"], "")
+                if title and title != previous:
+                    above[n] = heading_line(title, s.term.width)
+                previous = title
+
+        def lines(n: int) -> List[str]:
+            return ([listview.HEADING + above[n]] if n in above else []) + [line(n)]
 
         def line(n: int) -> str:
             what, item = rows[n]
@@ -79,7 +98,7 @@ async def browse(s, kind: str, open_area: OpenArea, title_key: str, header_key: 
             info = [x for x in (extra or "").split("\n") + path.split("\n") if x]
             layout = listview.Layout("head_messages" if kind == "m" else "head_files", listview.plain_title(s.t(title_key)),
                                      s.t(header_key), tuple(info))
-            ev, at = await listview.pick(s, len(rows), lambda n: [line(n)], header=head, hint=s.t("tree.hint"),
+            ev, at = await listview.pick(s, len(rows), lines, header=head, hint=s.t("tree.hint"),
                                          start=last.get(cur, 0), layout=layout)
             if ev == "enter":
                 last[cur] = at
@@ -99,6 +118,8 @@ async def browse(s, kind: str, open_area: OpenArea, title_key: str, header_key: 
         if not rows:
             await s.say("tree.empty")
         for n in range(len(rows)):
+            if n in above:
+                await s.term.send(above[n] + "|07\n")
             await s.term.send(line(n) + "\n")
         raw = (await s.prompt(prompt_key, 4)).strip()
         if not raw:

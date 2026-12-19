@@ -88,7 +88,7 @@ class Data:
               "group_save", "group_delete", "group_members", "levels_save", "mass_upload", "area_save", "area_delete",
               "folder_save", "folder_delete", "reorder", "poll_create", "poll_close", "poll_delete",
               "bbs_save", "bbs_status", "bbs_delete", "menu_save", "menu_delete", "screen_save", "screen_delete", "art_save", "art_export",
-              "text_save", "text_reset", "text_preview", "kick", "areafix", "poll_now", "event_run", "door_install", "door_window", "browse", "make_dir"}
+              "text_save", "text_reset", "text_preview", "kick", "areafix", "poll_now", "event_run", "door_install", "door_window", "browse", "make_dir", "arrange"}
 
     def __init__(self, base: Path):
         self.base = Path(base)
@@ -761,6 +761,30 @@ class Data:
         if moved:
             self._audit("moved %s %s %s %d" % ("message" if kind == "m" else "file", what, id, step))
         return {"moved": moved}
+
+    def arrange(self, kind: str, folders: Any = None) -> Dict[str, Any]:
+        """Organisierer: `folders` = [{"folder": Nummer|None, "items": [{"area": Nummer} | {"heading": Text}]}]."""
+        kind = self._kind(kind)
+        if not isinstance(folders, list):
+            raise ValueError("Ungültige Eingabe.")
+        layout = []
+        for f in folders:
+            if not isinstance(f, dict) or not isinstance(f.get("items"), list):
+                raise ValueError("Ungültige Eingabe.")
+            items: List[Any] = []
+            for it in f["items"]:
+                if isinstance(it, dict) and "heading" in it:
+                    items.append(_text(it["heading"], "Trennzeile", 60))
+                elif isinstance(it, dict):
+                    items.append(_int(it.get("area"), "Bereich", 1, 2**31))
+                else:
+                    raise ValueError("Ungültige Eingabe.")
+            folder = None if f.get("folder") is None else _int(f["folder"], "Ordner", 1, 2**31)
+            layout.append((folder, items))
+        with self._db() as db:
+            count = db.arrange(kind, layout)
+        self._audit("arranged %d %s areas" % (count, "message" if kind == "m" else "file"))
+        return {"message": "Anordnung gespeichert."}
 
     # -- Umfragen
     def polls(self) -> Dict[str, Any]:

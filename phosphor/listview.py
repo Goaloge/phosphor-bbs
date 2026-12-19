@@ -11,6 +11,7 @@ from typing import Awaitable, Callable, List, NamedTuple, Optional, Set, Tuple
 
 from . import barcolor
 
+HEADING = "\x00"                                   # Zeilenanfang: Trennzeile, wird nie als Balken gezeichnet
 MIN_HEIGHT = 8                                    # kleinere Fenster: klassische Liste
 FRAME_MIN = (40, 14)                              # kleinere Fenster: Liste ohne Rahmen
 MIN_ROWS = 5                                      # so viele Zeilen bleiben neben einem Kopfbild mindestens
@@ -155,11 +156,13 @@ async def pick(s, count: int, row_lines: RowLines, *, header: str, hint: str = "
         lines = row_lines(i)[:h] or [""]
         out = []
         for n, line in enumerate(lines):
+            chosen = i == sel and not line.startswith(HEADING)
+            line = line.lstrip(HEADING)
             if framed:
-                body = bar(clip(line, inner), inner, barc) if i == sel else pad(line, inner) + "|07"
+                body = bar(clip(line, inner), inner, barc) if chosen else pad(line, inner) + "|07"
                 out.append(term.goto(1, y + n) + "%s║|07 %s %s%s|07\x1b[K" % (color, body, color, edge(y + n - first_y)))
                 continue
-            text = bar(line, width, barc) if i == sel else plain_line(line)
+            text = bar(line, width, barc) if chosen else plain_line(line)
             out.append(term.goto(1, y + n) + text)
         return "".join(out)
 

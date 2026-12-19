@@ -378,6 +378,11 @@ MIGRATIONS = [
     """
     ALTER TABLE users ADD COLUMN bar_color TEXT NOT NULL DEFAULT '';
     """,
+    # 30: Trennzeilen in den Bereichslisten (stehen beim ersten Bereich darunter)
+    """
+    ALTER TABLE msg_areas ADD COLUMN heading TEXT NOT NULL DEFAULT '';
+    ALTER TABLE file_areas ADD COLUMN heading TEXT NOT NULL DEFAULT '';
+    """,
 ]
 
 def _statements(script: str):
@@ -549,9 +554,16 @@ class Database:
 
     def create_area(self, tag: str, name: str, description: str = "",
                     read_level: int = 0, write_level: int = 10) -> int:
-        return self.conn.execute(
+        rid = self.conn.execute(
             "INSERT INTO msg_areas (tag,name,description,read_level,write_level) "
             "VALUES (?,?,?,?,?)", (tag, name, description, read_level, write_level)).lastrowid
+        self._to_end("msg_areas", rid)
+        return rid
+
+    def _to_end(self, table: str, area_id: int) -> None:
+        """Gibt es Trennzeilen, gehört ein neuer Bereich ans Ende und nicht (mit Sortierung 0) über die erste."""
+        if self.conn.execute("SELECT 1 FROM %s WHERE heading!='' AND folder_id IS NULL" % table).fetchone():
+            self.conn.execute("UPDATE %s SET sort=(SELECT MAX(sort) FROM %s)+10 WHERE id=?" % (table, table), (area_id,))
 
     def area_tag_exists(self, tag: str) -> bool:
         return self.conn.execute("SELECT 1 FROM msg_areas WHERE tag=?", (tag,)).fetchone() is not None
@@ -778,10 +790,12 @@ class Database:
     def create_file_area(self, tag: str, name: str, description: str = "",
                          read_level: int = 0, download_level: int = 10,
                          upload_level: int = 10) -> int:
-        return self.conn.execute(
+        rid = self.conn.execute(
             "INSERT INTO file_areas (tag,name,description,read_level,download_level,upload_level) "
             "VALUES (?,?,?,?,?,?)",
             (tag, name, description, read_level, download_level, upload_level)).lastrowid
+        self._to_end("file_areas", rid)
+        return rid
 
     def file_area_by_tag(self, tag: str) -> Optional[Dict[str, Any]]:
         row = self.conn.execute("SELECT * FROM file_areas WHERE tag=?", (tag,)).fetchone()
@@ -1206,6 +1220,45 @@ class Database:
              "f": ("file_areas", "files", {"name", "description", "read_level",
                                            "download_level", "upload_level", "free_dl", "acs", "download_acs",
                                            "upload_acs", "path"})}
+
+    def area_headings(self, kind: str) -> Dict[int, str]:
+        """Bereich -> Trennzeile, unter der er steht ('' = keine), in der Reihenfolge je Ordner. Auch für Bereiche,
+        deren erster Nachbar für den Anrufer unsichtbar ist."""
+        out: Dict[int, str] = {}
+        current: Dict[Any, str] = {}
+        for r in self.conn.execute("SELECT id, folder_id, heading FROM %s ORDER BY sort, name" % self._AREA[kind][0]):
+            if r["heading"]:
+                current[r["folder_id"]] = r["heading"]
+            out[r["id"]] = current.get(r["folder_id"], "")
+        return out
+
+    def arrange(self, kind: str, layout: List[Tuple[Optional[int], List[Any]]]) -> int:
+        """Reihenfolge, Ordner und Trennzeilen der Bereiche setzen: je Ordner eine Liste aus Nummern (Bereich) und
+        Texten (Trennzeile vor dem nächsten Bereich). Nicht genannte Bereiche bleiben, wie sie sind."""
+        table = self._AREA[kind][0]
+        known = {r["id"] for r in self.conn.execute("SELECT id FROM %s" % table)}
+        folders = {f["id"] for f in self.list_folders(kind)}
+        seen: set = set()
+        rows = []
+        for folder, items in layout:
+            if folder is not None and folder not in folders:
+                raise ValueError("Diesen Ordner gibt es nicht mehr.")
+            heading, n = "", 0
+            for item in items:
+                if isinstance(item, str):
+                    heading = item.strip()
+                    continue
+                if item not in known or item in seen:
+                    raise ValueError("Die Liste ist nicht mehr aktuell; bitte neu laden.")
+                seen.add(item)
+                n += 10
+                rows.append((folder, n, heading, item))
+                heading = ""
+        self.conn.execute("SAVEPOINT arrange")
+        for row in rows:
+            self.conn.execute("UPDATE %s SET folder_id=?, sort=?, heading=? WHERE id=?" % table, row)
+        self.conn.execute("RELEASE arrange")
+        return len(rows)
 
     def all_areas(self, kind: str) -> List[Dict[str, Any]]:
         table, content, _ = self._AREA[kind]
