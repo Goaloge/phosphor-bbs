@@ -1,0 +1,4 @@
+{
+  "hello.title": "Hallo-Plugin",
+  "hello.msg": "|10Hallo, |15|UN|10! Dieses Menü wurde |15{n}|10 Mal geöffnet; seit Aktivierung des Plugins gab es |15{logins}|10 Anmeldungen."
+}

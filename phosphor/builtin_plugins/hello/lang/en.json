@@ -1,0 +1,4 @@
+{
+  "hello.title": "Hello plugin",
+  "hello.msg": "|10Hello, |15|UN|10! This menu was opened |15{n}|10 time(s); the board has counted |15{logins}|10 login(s) since this plugin was enabled."
+}

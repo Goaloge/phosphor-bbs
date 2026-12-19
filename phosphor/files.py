@@ -343,6 +343,7 @@ async def download_rows(s, picked: List[Dict[str, Any]]) -> List[Dict[str, Any]]
     for f in done:
         db.count_download(f["id"])
         f["downloads"] += 1
+        s.server.plugins.post("download", session=s, file_id=f["id"], name=f["name"])
     if done:
         db.add_usage(s.user["id"], s.day, dl_bytes=sum(f["size"] for f in done))
         access.charge_download(s.server.config, db, db.get_user(s.user["id"]), done)

@@ -19,7 +19,6 @@ from .terminal import Terminal, clean_text, esc
 
 log = logging.getLogger("phosphor.session")
 
-LANG_NAMES = {"en": "English", "de": "Deutsch"}
 HANDLE_RE = re.compile(r"^[A-Za-z0-9_\- ]{3,20}$")
 RESERVED = {"new", "neu", "guest", "gast", "all", "alle", "everyone"}
 
@@ -266,15 +265,15 @@ class Session:
             self.lang = langs[0] if langs else "en"
             return
         default = self.lang if self.lang in langs else langs[0]
-        opts = "  ".join("[%s] %s" % (LANG_NAMES.get(l, l.upper())[0].upper(),
-                                      LANG_NAMES.get(l, l.upper())) for l in langs)
-        await self.term.send("\nLanguage / Sprache:  %s\n(Enter = %s): " % (
-            opts, LANG_NAMES.get(default, default)))
+        names = {l: self.theme.lang_name(l) for l in langs}
+        keys: Dict[str, str] = {}
+        for i, l in enumerate(langs):                                        # Anfangsbuchstabe, wenn frei, sonst eine Ziffer
+            letter = names[l][0].upper()
+            keys[letter if letter.isalnum() and letter not in keys else str(i + 1)] = l
+        opts = "  ".join("[%s] %s" % (k, esc(names[l])) for k, l in keys.items())
+        await self.term.send("\nLanguage / Sprache:  %s\n(Enter = %s): " % (opts, esc(names[default])))
         key = await self.term.read_key()
-        self.lang = default
-        for l in langs:
-            if len(key) == 1 and key.upper() == LANG_NAMES.get(l, l.upper())[0].upper():
-                self.lang = l
+        self.lang = keys.get(key.upper(), default) if len(key) == 1 else default
         await self.term.send("\n")
 
     async def _choose_terminal(self) -> None:

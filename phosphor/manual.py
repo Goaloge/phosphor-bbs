@@ -128,7 +128,7 @@ def _commands(lang: str) -> str:
     return "\n".join(out) + "\n"
 
 
-_COMMAND_EN = {
+_COMMAND_EN = {"plugin": "Develop extensions: new, check, test, pack.", 
     "init": "Create a new instance with settings, database and sysop account.", "run": "Start the BBS.",
     "backup": "Write a backup of the instance.", "restore": "Restore a backup (stop the BBS first).",
     "passwd": "Reset a user's password.", "import-files": "Import files from the import folder into file areas.",

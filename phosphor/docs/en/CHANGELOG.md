@@ -1,5 +1,20 @@
 # Changes by version
 
+## 0.71.2 (2026-12-19)
+- Handbook: mounting an external disk at boot.
+
+## 0.71.1 (2026-12-19)
+- New: **allow a folder** (e.g. on an external disk) directly in the folder picker.
+
+## 0.71.0 (2026-12-19)
+- New: **plugin API 1** for third-party developers: packages with `plugin.json`, tools `plugin new/check/test/pack`, an **extensions** page, new events.
+
+## 0.70.1 (2026-12-19)
+- Fixed: after a restart the **SSH port** could stay busy for up to a minute, keeping the BBS from starting.
+
+## 0.70.0 (2026-12-19)
+- New: **theme manager** and **your own languages**.
+
 ## 0.69.1 (2026-12-19)
 - New: **separator line and area rows** can be restyled under “Texte”.
 

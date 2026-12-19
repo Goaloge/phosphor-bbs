@@ -647,6 +647,10 @@ def build_parser() -> argparse.ArgumentParser:
     prm.add_argument("target", nargs="?", default="", help="benutzer@adresse")
     prm.add_argument("--dir", default="~/bbs", help="Ordner der BBS auf dem anderen Rechner")
     prm.add_argument("--port", type=int, default=0)
+    ppl = sub.add_parser("plugin", help="Erweiterungen entwickeln: new, check, test, pack")
+    ppl.add_argument("tool", choices=("new", "check", "test", "pack"), help="Werkzeug")
+    ppl.add_argument("target", help="Name (bei new) oder Ordner des Plugins")
+    ppl.add_argument("--port", type=int, default=0, help="Telnet-Port für test (Vorgabe 2399)")
     pm2 = sub.add_parser("wiki", help="Handbuch lesen oder als HTML ausgeben")
     pm2.add_argument("page", nargs="?", default="", help="Kennung der Seite; ohne Angabe die Liste")
     pm2.add_argument("--export", default="", help="ganzes Handbuch als HTML in diesen Ordner")
@@ -654,9 +658,14 @@ def build_parser() -> argparse.ArgumentParser:
     return p
 
 
+def cmd_plugin(args) -> int:
+    from . import plugintool
+    return plugintool.run(args.tool, args.target, args.port)
+
+
 def main(argv=None) -> int:
     args = build_parser().parse_args(argv)
-    return {"wiki": cmd_wiki, "init": cmd_init, "local": cmd_local, "gui": cmd_gui, "setup": cmd_setup, "launch": cmd_launch, "remote": cmd_remote, "app": cmd_app, "run": cmd_run, "backup": cmd_backup, "countries": cmd_countries, "cert": cmd_cert,
+    return {"plugin": cmd_plugin, "wiki": cmd_wiki, "init": cmd_init, "local": cmd_local, "gui": cmd_gui, "setup": cmd_setup, "launch": cmd_launch, "remote": cmd_remote, "app": cmd_app, "run": cmd_run, "backup": cmd_backup, "countries": cmd_countries, "cert": cmd_cert,
             "restore": cmd_restore, "passwd": cmd_passwd, "nodediff": cmd_nodediff, "purge": cmd_purge, "menucheck": cmd_menucheck, "import-files": cmd_import_files,
             "files-relocate": cmd_files_relocate, "files-check": cmd_files_check, "files-pack": cmd_files_pack, "mass-upload": cmd_mass_upload, "unpack": cmd_unpack, "qwk-poll": cmd_qwk_poll, "import-echos": cmd_import_echos, "toplists": cmd_toplists, "archivers": cmd_archivers, "descriptions": cmd_descriptions}[args.cmd](args)
 

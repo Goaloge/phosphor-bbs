@@ -227,16 +227,19 @@ class ValidationError(Exception):
         self.errors = errors
 
 
-def available_languages() -> List[str]:
-    langs = sorted(p.stem for p in (THEMES / "default" / "lang").glob("*.json"))
-    return langs or ["en", "de"]
+def available_languages(base: Optional[Path] = None) -> List[str]:
+    """Eingebaute Sprachen, mit `base` auch die eigenen der Instanz."""
+    langs = {p.stem for p in (THEMES / "default" / "lang").glob("*.json")} or {"en", "de"}
+    if base is not None:
+        langs |= {p.stem for p in (Path(base) / "lang").glob("*.json")}
+    return sorted(langs)
 
 
-def validate_config(values: Dict[str, Any], base: Config) -> Config:
+def validate_config(values: Dict[str, Any], base: Config, instance: Optional[Path] = None) -> Config:
     """Prüft und wandelt Eingaben; liefert eine neue Config oder wirft ValidationError."""
     errors: Dict[str, str] = {}
     data = asdict(base)
-    langs_ok = available_languages()
+    langs_ok = available_languages(instance)
     for key, kind, label, _help, lo, hi in (f for _, fs in GROUPS for f in fs):
         if key not in values:
             continue
@@ -723,7 +726,8 @@ def make_handler(state: GuiState):
             if "application/json" not in (self.headers.get("Content-Type") or ""):
                 raise ValueError("JSON erwartet")
             n = int(self.headers.get("Content-Length") or 0)
-            if n > MAX_BODY:
+            limit = 3 * 1024 * 1024 if self.path == "/api/op/plugin_install" else MAX_BODY
+            if n > limit:
                 raise ValueError("Anfrage zu groß")
             data = json.loads(self.rfile.read(n) or b"{}")
             if not isinstance(data, dict):
@@ -827,7 +831,7 @@ def make_handler(state: GuiState):
                     backups.append({"name": p.name, "mb": round(p.stat().st_size / 1048576, 2), "time": int(p.stat().st_mtime)})
             ports = [{"name": FIELDS[k][2], "port": getattr(cfg, k), "key": k} for k in PORT_KEYS if getattr(cfg, k)]
             return {"version": __version__, "dir": str(state.base.resolve()), "initialised": state.initialised(),
-                    "status": st, "values": values, "groups": groups, "languages": available_languages(),
+                    "status": st, "values": values, "groups": groups, "languages": available_languages(state.base),
                     "ports": ports, "backups": backups, "now": int(time.time()),
                     "python": "%d.%d.%d" % sys.version_info[:3], "has_openssl": bool(shutil_which("openssl")),
                     "has_asyncssh": _has("asyncssh"), "update": state.checker.poll()}
@@ -858,7 +862,7 @@ def make_handler(state: GuiState):
             if not isinstance(values, dict):
                 raise ValueError("values fehlt")
             with state.lock:
-                new = validate_config(values, state.load_config())
+                new = validate_config(values, state.load_config(), state.base)
                 new.save(state.cfg_path)
             running = state.bbs.status()["running"]
             return {"ok": True, "restart_needed": running,

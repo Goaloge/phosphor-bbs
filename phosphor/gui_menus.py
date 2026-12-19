@@ -109,7 +109,15 @@ class MenuStore:
         return Config.load(self.base / "config" / "bbs.json")
 
     def _theme_name(self) -> str:
-        name = self._cfg().theme
+        """Das Theme, das die Editoren bearbeiten: die Wahl der Seite „Themes“, sonst das aktive."""
+        cfg = self._cfg()
+        name = cfg.theme
+        try:
+            chosen = (self.base / "data" / "gui_theme").read_text(encoding="utf-8").strip()
+        except OSError:
+            chosen = ""
+        if SCREEN_NAME.match(chosen) and (self.base / "themes" / chosen).is_dir():
+            name = chosen
         if not SCREEN_NAME.match(name):
             raise ValueError("Der Theme-Name in bbs.json ist ungültig.")
         return name

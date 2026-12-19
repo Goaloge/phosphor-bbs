@@ -393,6 +393,7 @@ class TicHandler:
                 return
             return self._reject(p, data, res, why)
         res["tic"] += 1
+        mgr.server.plugins.post("file_received", area={"tag": str(local)}, name=tic.file, file_id=fid)
         self.remember(local, sha)                   # Empfangenes wird nie selbst wieder verteilt
         mgr.server.audit("ftn tic: %s -> %s (%d bytes) from %s" % (tic.file, local, size, sender.address))
         self._replace(tic, local, fid)

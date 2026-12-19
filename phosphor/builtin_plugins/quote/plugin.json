@@ -1,0 +1,28 @@
+{
+  "name": "quote",
+  "title": {
+    "de": "Zitat des Tages",
+    "en": "Quote of the day"
+  },
+  "version": "1.0.0",
+  "api": 1,
+  "author": "Phosphor BBS",
+  "license": "MIT",
+  "description": {
+    "de": "Zeigt jeden Tag ein anderes Zitat.",
+    "en": "Shows a different quote every day."
+  },
+  "uses": [],
+  "requires": [],
+  "settings": [
+    {
+      "key": "extra",
+      "type": "text",
+      "default": "",
+      "label": {
+        "de": "Eigene Sprüche (mit ; getrennt)",
+        "en": "Own quotes (separated by ;)"
+      }
+    }
+  ]
+}

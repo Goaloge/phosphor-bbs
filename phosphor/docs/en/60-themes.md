@@ -64,3 +64,19 @@ The bar in menus, lists and the games list is white on blue by default. You can 
 4. **BBS** under Settings → "Colour of the selection bar" (`bar_color` in the configuration) and the **theme** with the text key `"bar.color"` in `lang/en.json`. The BBS setting comes before the theme.
 
 A value is a **name** (`blue`, `cyan`, `green`, `red`, `magenta`, `brown`, `gray`, `black`) or a **code** of background `|16`–`|23` and text `|00`–`|15`, for example `|20|14` (yellow on red). An invalid value is skipped; the next level applies then.
+
+## Theme manager (since 0.70.0)
+In the control panel under **Aussehen → Themes und Sprachen** (look → themes and languages; the panel is German):
+
+- **+ Neues Theme** creates an empty theme (everything comes from `default`) or a copy of an existing one.
+- **Bearbeiten** (edit) chooses which theme **menus**, **ANSI editor** and **texts** work on. Nothing changes for callers; the pages say which theme you are editing.
+- **Aktivieren** makes it the BBS theme, **Anrufern anbieten** offers it to callers. Both apply after a restart.
+- **Löschen** moves the theme to `data/trash/`. The active theme cannot be deleted.
+
+## Your own languages (since 0.70.0)
+On the same page: **+ Neue Sprache** with a code (e.g. `fr`), a name and the language missing texts come from (German or English).
+
+1. Translate under **Texte**. Untranslated entries are marked “fehlt” (missing).
+2. **Anbieten** (offer) on the themes page, then restart the BBS.
+
+Own languages live in `lang/<code>.json` of the instance, apply to all themes and are part of the backup. ANSI art for a language is named as usual, e.g. `welcome.fr.ans`. The handbook itself stays German and English.

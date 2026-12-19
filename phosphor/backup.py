@@ -67,7 +67,7 @@ def pack(base_dir: Path, db_snapshot: Path, include_files: bool = True, keep: in
         dest = out / ("%s%s-%d.tar.gz" % (PREFIX, stamp, n))
     with tarfile.open(dest, "w:gz") as tar:
         tar.add(db_snapshot, arcname="data/bbs.db")
-        for sub in ("config", "themes"):
+        for sub in ("config", "themes", "lang", "plugins", "data/plugins"):
             if (base / sub).exists():
                 tar.add(base / sub, arcname=sub)
         if (base / "gallery").is_dir():
@@ -96,7 +96,7 @@ def _check_member(m: tarfile.TarInfo) -> None:
     parts = PurePosixPath(m.name).parts
     if m.name.startswith("/") or ".." in parts or not (m.isfile() or m.isdir()):
         raise BackupError("unsafe entry in archive: %s" % m.name)
-    allowed = parts and (parts[0] in ("config", "themes", "doors", "gallery") or parts[:2] in (("data", "bbs.db"), ("data", "files")))
+    allowed = parts and (parts[0] in ("config", "themes", "lang", "plugins", "doors", "gallery") or parts[:2] in (("data", "bbs.db"), ("data", "files"), ("data", "plugins")))
     if not allowed:
         raise BackupError("unexpected entry in archive: %s" % m.name)
 
@@ -120,7 +120,7 @@ def restore_backup(archive: Path, base_dir: Path) -> None:
             shutil.copy2(db_path, str(db_path) + ".before-restore")
         for suffix in ("-wal", "-shm"):
             Path(str(db_path) + suffix).unlink(missing_ok=True)
-        for rel in ("config", "themes", "gallery", "data/files"):
+        for rel in ("config", "themes", "lang", "plugins", "gallery", "data/files", "data/plugins"):
             src = Path(tmp) / rel
             if src.exists():
                 dst = base / rel

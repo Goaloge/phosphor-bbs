@@ -1393,10 +1393,11 @@ class FtnManager:
         if m.reply:
             row = db.conn.execute("SELECT id FROM messages WHERE msgid=? AND area_id=?", (m.reply, area["id"])).fetchone()
             reply = row[0] if row else None
-        db.post_message(area["id"], db.network_user_id(), m.subject[:72] or "(no subject)", "\n".join(m.body),
-                        reply_to=reply, from_name=(m.frm or "?")[:36], to_name=to, msgid=m.msgid or None,
-                        origin=m.origin_addr or str(m.orig), net_status="in", created=self._created(m))
+        mid = db.post_message(area["id"], db.network_user_id(), m.subject[:72] or "(no subject)", "\n".join(m.body),
+                              reply_to=reply, from_name=(m.frm or "?")[:36], to_name=to, msgid=m.msgid or None,
+                              origin=m.origin_addr or str(m.orig), net_status="in", created=self._created(m))
         res["echo"] += 1
+        self.server.plugins.post("message_received", area=dict(area), message_id=mid, subject=m.subject[:72])
         if self.cfg.hub:
             res["forwarded"] += self._forward_echo(link, m)
 
@@ -1457,6 +1458,7 @@ class FtnManager:
         db.send_mail(db.network_user_id(), target["id"], subject, body,
                      from_name="%s (%s)" % (m.frm[:30], m.orig), origin=str(m.orig), created=self._created(m))
         res["netmail"] += 1
+        self.server.plugins.post("netmail_received", to_user=target["handle"], subject=subject)
 
     # --- Automatische Antworten ---
     ROBOTS = ("ping", "areafix", "areamgr", "areamanager", "filefix", "allfix", "filemgr")

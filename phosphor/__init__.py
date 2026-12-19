@@ -1,3 +1,3 @@
 """Phosphor BBS - ein Telnet-Mailboxsystem in reinem Python (nur Standardbibliothek)."""
 
-__version__ = "0.69.1"
+__version__ = "0.71.2"

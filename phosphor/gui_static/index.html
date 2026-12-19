@@ -226,7 +226,8 @@ let logName = "bbs", logTimer = null;
 const NAV = [                         // [Gruppe, [[Reiter-Kennung, Beschriftung], …]]
   [null, [["start","Übersicht"]]],
   ["Benutzer & Bereiche", [["users","Benutzer"],["groups","Gruppen"],["levels","Stufen"],["areas","Bereiche"],["polls","Umfragen"],["bbs","BBS-Liste"]]],
-  ["Aussehen", [["menus","Menüs"],["ansi","ANSI-Editor"],["texts","Texte"]]],
+  ["Aussehen", [["menus","Menüs"],["ansi","ANSI-Editor"],["texts","Texte"],["themes","Themes und Sprachen"]]],
+  ["Erweiterungen", [["plugins","Plugins"]]],
   ["Netzwerk", [["ftnserver","Netze und Uplinks"],["echomail","Bretter (Echomail)"],["ftnfiles","Dateien (TIC, FREQ)"]]],
   ["System", [["config","Einstellungen"],["doors","Doors"],["log","Protokoll"],["tools","Werkzeuge"]]],
   ["Hilfe", [["manual","Handbuch"]]],
@@ -304,7 +305,7 @@ function render() {
   document.title = "Phosphor BBS – " + (!S.initialised ? "Einrichtung" : (cur ? cur[1] : "Steuerung"));
   const m = document.getElementById("main");
   if (!S.initialised) return m.replaceChildren(viewSetup());
-  const v = {start: viewStart, users: viewUsers, groups: viewGroups, levels: viewLevels, areas: viewAreas, menus: viewMenus, ansi: viewAnsi, texts: viewTexts, polls: viewPolls, bbs: viewBbs, config: viewConfig, ftnserver: () => viewFtn("server"), echomail: () => viewFtn("echo"), ftnfiles: () => viewFtn("files"), ftn: () => viewFile("ftn", "FidoNet (ftn.json)", "Verbindungen, Echos, Hub, TIC, FREQ und Nodelist. Beispiele und alle Felder stehen im README, Abschnitt FidoNet."),
+  const v = {start: viewStart, users: viewUsers, groups: viewGroups, levels: viewLevels, areas: viewAreas, menus: viewMenus, ansi: viewAnsi, texts: viewTexts, themes: viewThemes, plugins: viewPlugins, polls: viewPolls, bbs: viewBbs, config: viewConfig, ftnserver: () => viewFtn("server"), echomail: () => viewFtn("echo"), ftnfiles: () => viewFtn("files"), ftn: () => viewFile("ftn", "FidoNet (ftn.json)", "Verbindungen, Echos, Hub, TIC, FREQ und Nodelist. Beispiele und alle Felder stehen im README, Abschnitt FidoNet."),
              doors: viewDoors, doorsraw: () => viewFile("doors", "Doors (doors.json)", "Nur zum Reparieren einer unlesbaren Datei."),
              log: viewLog, tools: viewTools, manual: viewManual}[tab];
   m.replaceChildren(...[].concat(v()).filter(x => x != null && x !== false));      // null würde als Text „null“ erscheinen
@@ -370,27 +371,33 @@ function viewSetup() {
 let fieldSeq = 0;
 // Eingabefeld mit „Auswählen“-Knopf. mode: dir, file oder zip; add = an eine Liste mit Komma anhängen.
 const PICK_KEYS = {files_dir:["dir"], file_roots:["dir", true], sz_path:["file"], rz_path:["file"], tls_cert:["file"], tls_key:["file"]};
-function pickable(input, mode, add) {
+function pickable(input, mode, add, area) {
   const btn = el("button", {type:"button", class:"b sec sm", onclick: () => openPicker(mode, add ? input.value.split(",").pop().trim() : input.value, path => {
     const old = input.value.split(",").map(x => x.trim()).filter(Boolean);
     input.value = add ? (old.includes(path) ? old : old.concat(path)).join(", ") : path;
     input.dispatchEvent(new Event("input", {bubbles:true}));
-  })}, add ? "Hinzufügen …" : "Auswählen …");
+  }, area)}, add ? "Hinzufügen …" : "Auswählen …");
   return el("div", {class:"pick"}, input, btn);
 }
-function openPicker(mode, start, done) {
-  const here = el("div", {class:"h", style:"word-break:break-all;margin:8px 0"}), places = el("div", {class:"row"}), list = el("div", {class:"pal"}), note = el("div", {class:"wn"});
+function openPicker(mode, start, done, area) {
+  const here = el("div", {class:"h", style:"word-break:break-all;margin:8px 0"}), places = el("div", {class:"row"}), list = el("div", {class:"pal"}), note = el("div", {class:"wn"}), lock = el("div", {});
   let current = "", dialog = null;
   const take = path => { dialog.close(); done(path); };
   const row = (icon, name, fn) => el("button", {type:"button", onclick: fn}, el("b", {}, icon + " " + name));
   async function show(path) {
     let r;
-    try { r = await op("browse", {path, mode}); } catch (e) { toast(e.message, true); return; }
+    try { r = await op("browse", {path, mode, area: !!area}); } catch (e) { toast(e.message, true); return; }
     current = r.path; here.textContent = r.path; note.textContent = r.note || "";
+    lock.replaceChildren(...(area && r.allowed === false ? [el("div", {class:"wn"}, "Dieser Ordner ist für Dateibereiche noch nicht freigegeben. Das gilt zum Beispiel für externe Festplatten."),
+      el("button", {type:"button", class:"b sec sm", style:"margin:4px 0 8px", onclick: allow}, "Ordner freigeben")] : []));
     places.replaceChildren(...r.places.map(p => el("button", {type:"button", class:"b sec sm", onclick: () => show(p.path)}, p.name)));
     list.replaceChildren(...(r.parent ? [row("↰", "..", () => show(r.parent))] : []),
       ...r.dirs.map(d => row("▸", d.name, () => show(d.path))), ...r.files.map(f => row("·", f.name, () => take(f.path))));
     list.scrollTop = 0;
+  }
+  async function allow() {
+    if (!(await askConfirm("„" + current + "“ für Dateibereiche freigeben? Die BBS darf dort und in allen Unterordnern Dateien ablegen und zum Download anbieten. Die Sicherung enthält diesen Ordner nicht."))) return;
+    try { const r = await op("allow_root", {path: current}); toast(r.message); S = await api("/api/state"); show(current); } catch (e) { toast(e.message, true); }
   }
   const newName = el("input", {type:"text", maxlength:100, placeholder:"Name des neuen Ordners", "aria-label":"Name des neuen Ordners"});
   async function create() {
@@ -403,7 +410,7 @@ function openPicker(mode, start, done) {
   const newRow = mode === "dir" ? el("div", {class:"pick", style:"margin-bottom:8px"}, newName, el("button", {type:"button", class:"b sec sm", onclick: create}, "+ Neuer Ordner")) : null;
   const buttons = mode === "file" ? [] : [{node: el("button", {type:"button", class:"b", onclick: () => take(current)}, "Diesen Ordner wählen"), right:true}];
   const title = mode === "file" ? "Datei auswählen" : mode === "zip" ? "ZIP-Datei oder Ordner auswählen" : "Ordner auswählen";
-  dialog = modal(title, el("div", {}, ...[places, here, note, newRow, list].filter(Boolean)), buttons, null, "Abbrechen");
+  dialog = modal(title, el("div", {}, ...[places, here, note, lock, newRow, list].filter(Boolean)), buttons, null, "Abbrechen");
   show(start);
 }
 function field(label, input, help, err) {
@@ -1741,7 +1748,7 @@ function openArea(kind, a, groups, folders, done) {
     ? common.concat([field("Lesestufe", rl, "Ab dieser Stufe sichtbar und lesbar"), field("Schreibstufe", wl, "Ab dieser Stufe darf man schreiben"),
        field("Ausdruck: sehen & lesen", acsA, ACSH), field("Ausdruck: schreiben", acsP),
        field("Höchstzahl Nachrichten", keepN, "0 = Standard aus den Einstellungen (dort 0 = unbegrenzt)"), field("Höchstalter in Tagen", keepD, "0 = Standard aus den Einstellungen")])
-    : common.concat([field("Ordner auf der Festplatte", pickable(dir, "dir"), a.dir ? "Jetzt: " + a.dir + ". Neue Dateien landen hier mit Originalnamen; schon abgelegte bleiben, wo sie sind (files-relocate --all)." : "Leer = Standardordner. Sonst absolut oder relativ zur Instanz."), field("Sichtstufe", rl), field("Download-Stufe", dlv), field("Upload-Stufe", ul), checkRow(free, "Gratis-Downloads", "Kosten kein Ratio-Guthaben."),
+    : common.concat([field("Ordner auf der Festplatte", pickable(dir, "dir", false, true), a.dir ? "Jetzt: " + a.dir + ". Neue Dateien landen hier mit Originalnamen; schon abgelegte bleiben, wo sie sind (files-relocate --all)." : "Leer = Standardordner. Sonst absolut oder relativ zur Instanz."), field("Sichtstufe", rl), field("Download-Stufe", dlv), field("Upload-Stufe", ul), checkRow(free, "Gratis-Downloads", "Kosten kein Ratio-Guthaben."),
        field("Ausdruck: sehen", acsA, ACSH), field("Ausdruck: Download", acsD), field("Ausdruck: Upload", acsU)]);
   const body = el("div", {}, el("div", {class:"grid"}, fields),
     el("h3", {}, "Beschränkt auf Gruppen (keine Auswahl = für alle)"), groups.length ? grp : el("div", {class:"h"}, "Es gibt noch keine Gruppen."),
@@ -1826,7 +1833,7 @@ function viewMenus() {
     let name = f.name.replace(/\.[^.]*$/, "").replace(/[^A-Za-z0-9_-]+/g, "_").slice(0, 40) + ".ans";
     openScreenName(name, btoa(bin), load);
   }});
-  return [el("div", {class:"card"}, el("h2", {}, "Menüs"),
+  return [el("div", {class:"card"}, el("h2", {}, "Menüs"), themeNote(),
     el("p", {class:"sub"}, "Eigene Menüs anlegen oder eingebaute ändern. Jedes Menü kann eine eigene ANSI-Datei als ganzen Bildschirm haben; die Punkte lassen sich darin per Koordinaten als Lightbar markieren. Änderungen gelten für den nächsten Menüaufruf, die BBS muss nicht neu starten. „eingebaut“ lässt sich ändern und später zurücksetzen."),
     el("div", {class:"tools"}, el("button", {class:"b", onclick: () => openMenu(null, load)}, "+ Neues Menü")),
     el("table", {}, el("thead", {}, el("tr", {}, ["Kennung","Titel","Punkte","ANSI-Datei","Quelle"].map(h => el("th", {}, h)))), tbody)),
@@ -2081,7 +2088,7 @@ function viewTexts() {
   }
   q.addEventListener("input", draw); grp.addEventListener("change", draw); only.addEventListener("change", draw);
   load();
-  return [el("div", {class:"card"}, el("h2", {}, "Texte"),
+  return [el("div", {class:"card"}, el("h2", {}, "Texte"), themeNote(),
     el("p", {class:"sub"}, "Alle Texte der BBS in jeder Sprache. Ein Klick öffnet den Editor mit Farbwähler und Vorschau. Änderungen liegen im Instanz-Ordner (themes/<Theme>/lang) und überschreiben die eingebauten Texte; die laufende BBS übernimmt sie innerhalb weniger Sekunden, auch für Angemeldete."),
     el("div", {class:"tools"}, q, grp, el("label", {style:"display:flex;gap:6px;align-items:center;font-size:13.5px"}, only, "nur geänderte"), info),
     el("table", {}, el("thead", {}, el("tr", {}, ["Schlüssel","Text","Stand"].map(h => el("th", {}, h)))), tbody))];
@@ -2137,7 +2144,7 @@ function openText(item, data, done) {
     ta.addEventListener("input", () => { m.ov.dirty = true; update(lang); });
     shows[lang] = el("div", {});
     const std = item.defaults[lang] != null ? el("button", {class:"b sec", style:"padding:3px 10px;font-size:12.5px", onclick: () => { ta.value = item.defaults[lang]; ta.dispatchEvent(new Event("input")); }}, "Standardtext einsetzen") : null;
-    body.append(...[el("h3", {}, lang === "de" ? "Deutsch" : lang === "en" ? "Englisch" : lang), ta,
+    body.append(...[el("h3", {}, lang === "de" ? "Deutsch" : lang === "en" ? "Englisch" : lang.toUpperCase()), ta,
       std ? el("div", {style:"margin:6px 0"}, std) : null,
       el("div", {class:"h", style:"margin:6px 0 4px"}, "Vorschau (80 Spalten, Beispielwerte):"), shows[lang]].filter(Boolean));
   }
@@ -2159,6 +2166,122 @@ function openText(item, data, done) {
   const m = modal("Text bearbeiten", body, buttons);
   m.ov.firstChild.style.width = "min(900px,100%)";
   for (const l of langs) update(l);
+}
+
+function themeNote() {
+  const box = el("p", {class:"sub"});
+  api("/api/q/themes").then(d => { const t = d.themes.find(x => x.editing); box.textContent = "Du bearbeitest das Theme „" + t.name + "“" + (t.active ? " (aktiv)." : " (nicht aktiv; umschalten unter Themes und Sprachen)."); }).catch(() => {});
+  return box;
+}
+function viewThemes() {
+  const tb = el("tbody"), lb = el("tbody");
+  let data = null;
+  const small = (label, fn, cls) => el("button", {class:"b " + (cls || "sec"), style:"padding:3px 9px;font-size:12px;margin:0 4px 4px 0", onclick: fn}, label);
+  async function run(name, args) {
+    try { const r = await op(name, args); toast(r.message); S = await api("/api/state"); load(); } catch (e) { toast(e.message, true); }
+  }
+  function draw() {
+    tb.replaceChildren(...data.themes.map(t => el("tr", {},
+      el("td", {}, el("b", {}, t.name), el("div", {class:"h"}, [t.builtin ? "eingebaut" : "eigen", t.files ? t.files + " eigene Dateien" : ""].filter(Boolean).join(" · "))),
+      el("td", {}, [t.active ? "aktiv" : "", t.offered && !t.active ? "wählbar" : "", t.editing ? "wird bearbeitet" : ""].filter(Boolean).join(" · ")),
+      el("td", {}, el("div", {style:"display:flex;flex-wrap:wrap;white-space:normal"},
+        t.editing ? null : small("Bearbeiten", () => run("theme_set", {name:t.name, what:"edit"})),
+        t.active ? null : small("Aktivieren", () => run("theme_set", {name:t.name, what:"active"})),
+        t.active ? null : small(t.offered ? "Nicht mehr anbieten" : "Anrufern anbieten", () => run("theme_set", {name:t.name, what:"offer", on:!t.offered})),
+        small("Kopieren", () => newTheme(t.name)),
+        t.own && !t.active ? small("Löschen", async () => { if (await askConfirm((t.builtin ? "Die eigenen Änderungen am Theme „" : "Das Theme „") + t.name + "“ löschen?")) run("theme_delete", {name:t.name}); }, "danger") : null)))));
+    lb.replaceChildren(...data.languages.map(l => el("tr", {},
+      el("td", {}, el("b", {}, l.name), " ", el("span", {class:"h"}, l.code)),
+      el("td", {}, l.builtin ? "eingebaut" : l.done + " von " + l.total + " Texten übersetzt, Rest aus " + (l.fallback === "de" ? "Deutsch" : "Englisch")),
+      el("td", {}, [l.default ? "Standard" : "", l.offered ? "angeboten" : "nicht angeboten"].filter(Boolean).join(" · ")),
+      el("td", {},
+        l.default ? null : small(l.offered ? "Nicht mehr anbieten" : "Anbieten", () => run("language_set", {code:l.code, what:"offer", on:!l.offered})),
+        l.default ? null : small("Als Standard", () => run("language_set", {code:l.code, what:"default"})),
+        !l.builtin && !l.default ? small("Löschen", async () => { if (await askConfirm("Die Sprache „" + l.name + "“ löschen?")) run("language_delete", {code:l.code}); }, "danger") : null))));
+  }
+  async function load() { try { data = await api("/api/q/themes"); draw(); } catch (e) { toast(e.message, true); } }
+  function newTheme(from) {
+    const name = el("input", {type:"text", maxlength:31, placeholder:"mein-theme"});
+    const src = el("select", {}, el("option", {value:""}, "leer (alles wie default)"), data.themes.map(t => el("option", {value:t.name}, "Kopie von " + t.name)));
+    src.value = from || "";
+    const save = el("button", {class:"b", onclick: async () => {
+      const r = await guard(m, save, () => op("theme_create", {name: name.value, copy_from: src.value})); if (r) { m.close(); toast(r.message); load(); }
+    }}, "Anlegen");
+    const m = modal("Neues Theme", el("div", {class:"grid"}, field("Name", name, "Kleinbuchstaben, Ziffern, - und _."), field("Ausgangspunkt", src, "")), [{node: save}]);
+  }
+  function newLang() {
+    const code = el("input", {type:"text", maxlength:3, placeholder:"fr"}), title = el("input", {type:"text", maxlength:30, placeholder:"Français"});
+    const back = el("select", {}, el("option", {value:"en"}, "Englisch"), el("option", {value:"de"}, "Deutsch"));
+    const save = el("button", {class:"b", onclick: async () => {
+      const r = await guard(m, save, () => op("language_create", {code: code.value, title: title.value, fallback: back.value})); if (r) { m.close(); toast(r.message); S = await api("/api/state"); load(); }
+    }}, "Anlegen");
+    const m = modal("Neue Sprache", el("div", {class:"grid"}, field("Kürzel", code, "Zwei oder drei Buchstaben."), field("Name", title, "So sehen ihn die Anrufer."),
+      field("Fehlende Texte aus", back, "Solange etwas nicht übersetzt ist.")), [{node: save}]);
+  }
+  load();
+  return [el("div", {class:"card"}, el("h2", {}, "Themes"),
+      el("p", {class:"sub"}, "Ein Theme bestimmt Menüs, Texte und ANSI-Bilder. „Bearbeiten“ legt fest, woran Menüs, ANSI-Editor und Texte arbeiten, ohne etwas für die Anrufer umzuschalten."),
+      el("div", {class:"tools"}, el("button", {class:"b", onclick: () => newTheme("")}, "+ Neues Theme")),
+      el("table", {}, el("thead", {}, el("tr", {}, ["Theme","Stand","Aktionen"].map(h => el("th", {}, h)))), tb)),
+    el("div", {class:"card"}, el("h2", {}, "Sprachen"),
+      el("p", {class:"sub"}, "Eigene Sprachen gelten für alle Themes. Übersetzt wird unter Texte (Haken „nur geänderte“ aus, fehlende sind dort markiert)."),
+      el("div", {class:"tools"}, el("button", {class:"b", onclick: newLang}, "+ Neue Sprache")),
+      el("table", {}, el("thead", {}, el("tr", {}, ["Sprache","Übersetzung","Stand","Aktionen"].map(h => el("th", {}, h)))), lb))];
+}
+
+function viewPlugins() {
+  const box = el("div", {});
+  const small = (label, fn, cls) => el("button", {class:"b " + (cls || "sec"), style:"padding:3px 9px;font-size:12px;margin:0 6px 4px 0", onclick: fn}, label);
+  async function run(name, args) { try { const r = await op(name, args); toast(r.message); load(); } catch (e) { toast(e.message, true); } }
+  function settingsDialog(p) {
+    const inputs = {};
+    const rows = p.settings.map(f => {
+      let i;
+      if (f.type === "bool") { i = el("input", {type:"checkbox"}); i.checked = !!f.value; }
+      else if (f.type === "choice") { i = el("select", {}, f.choices.map(c => el("option", {value:c}, c))); i.value = String(f.value); }
+      else { i = el("input", {type: f.type === "secret" ? "password" : f.type === "number" ? "number" : "text", autocomplete:"off"}); i.value = f.value == null ? "" : f.value; }
+      inputs[f.key] = [f, i];
+      return field(f.label, i, f.type === "secret" && f.stored ? "Gespeichert. Leer lassen, um ihn zu behalten." : "");
+    });
+    const net = el("input", {type:"checkbox"}); net.checked = p.network;
+    const save = el("button", {class:"b", onclick: async () => {
+      const values = {};
+      for (const [k, [f, i]] of Object.entries(inputs)) values[k] = f.type === "bool" ? i.checked : i.value;
+      const r = await guard(m, save, () => op("plugin_settings", {name:p.name, values, network:net.checked})); if (r) { m.close(); toast(r.message); load(); }
+    }}, "Speichern");
+    const m = modal("Einstellungen: " + p.title, el("div", {}, el("div", {class:"grid"}, rows),
+      el("label", {style:"display:flex;gap:8px;align-items:center;margin-top:10px"}, net, "Dieses Plugin darf in Netzbrettern schreiben")), [{node: save}]);
+  }
+  function card(p) {
+    const meta = [p.version && "Version " + p.version, p.author, p.license, p.builtin ? "mitgeliefert" : "selbst installiert", p.api === 0 ? "alte Form (eine Datei)" : ""].filter(Boolean).join(" · ");
+    return el("div", {style:"border-top:1px solid var(--line);padding:10px 0"},
+      el("div", {}, el("b", {}, p.title), " ", el("span", {class:"h"}, p.name), "  ", p.enabled ? "eingeschaltet" : "aus"),
+      el("div", {class:"h"}, meta), p.description ? el("div", {}, p.description) : null,
+      p.uses.length ? el("div", {class:"h"}, "Nutzt nach eigener Angabe: " + p.uses.join(", ")) : null,
+      p.requires.length ? el("div", {class:"h"}, "Braucht Python-Pakete: " + p.requires.join(", ")) : null,
+      p.error ? el("div", {class:"e"}, p.error) : null, ...p.notes.map(n => el("div", {class:"wn"}, n)),
+      el("div", {style:"margin-top:6px"},
+        small(p.enabled ? "Ausschalten" : "Einschalten", async () => {
+          if (!p.enabled && !(await askConfirm("„" + p.title + "“ einschalten? Ein Plugin ist Programmcode mit allen Rechten der BBS. Es kann auch Benutzerdaten und Netzpasswörter lesen. Nur einschalten, wenn du der Quelle vertraust."))) return;
+          run("plugin_enable", {name:p.name, on:!p.enabled});
+        }),
+        small("Einstellungen", () => settingsDialog(p)),
+        p.builtin ? null : small("Entfernen", async () => { if (await askConfirm("Plugin „" + p.title + "“ entfernen?")) run("plugin_remove", {name:p.name}); }, "danger")));
+  }
+  async function load() { try { const d = await api("/api/q/plugins"); box.replaceChildren(...d.plugins.map(card)); } catch (e) { toast(e.message, true); } }
+  const file = el("input", {type:"file", accept:".zip", style:"display:none"});
+  file.addEventListener("change", () => {
+    const f = file.files[0]; file.value = "";
+    if (!f) return;
+    if (f.size > 2 * 1024 * 1024) return toast("Die Datei ist größer als 2 MB.", true);
+    const reader = new FileReader();
+    reader.onload = () => run("plugin_install", {data: String(reader.result).split(",")[1]});
+    reader.readAsDataURL(f);
+  });
+  load();
+  return el("div", {class:"card"}, el("h2", {}, "Erweiterungen (Plugins)"),
+    el("p", {class:"sub"}, "Neu installierte Plugins sind ausgeschaltet. Änderungen wirken nach einem Neustart der BBS. Anleitung für Entwickler im Handbuch unter „Plugins entwickeln“."),
+    el("div", {class:"tools"}, el("button", {class:"b", onclick: () => file.click()}, "+ Aus ZIP installieren"), file), box);
 }
 
 function viewPolls() {

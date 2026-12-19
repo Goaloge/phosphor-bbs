@@ -1,0 +1,18 @@
+{
+  "name": "hello",
+  "title": {
+    "de": "Hallo-Plugin",
+    "en": "Hello plugin"
+  },
+  "version": "1.0.0",
+  "api": 1,
+  "author": "Phosphor BBS",
+  "license": "MIT",
+  "description": {
+    "de": "Beispiel: Menüpunkt, Texte, Speicher und Ereignis.",
+    "en": "Example: menu item, texts, storage and event."
+  },
+  "uses": [],
+  "requires": [],
+  "settings": []
+}

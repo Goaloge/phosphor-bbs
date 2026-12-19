@@ -2,6 +2,8 @@
 
 Suchreihenfolge: <instanz>/themes/<name> -> eingebautes Theme <name> -> eingebautes 'default'.
 Ein eigenes Theme muss daher nur das überschreiben, was es ändern will.
+Eigene Sprachen liegen für alle Themes gemeinsam in <instanz>/lang/<kürzel>.json; `_name` ist der Anzeigename,
+`_fallback` die Sprache, aus der fehlende Texte kommen.
 """
 from __future__ import annotations
 
@@ -45,11 +47,25 @@ class Theme:
         self.rng: Any = random.Random()
         self._lang: Dict[str, Dict[str, str]] = {}
         self._menus: Dict[str, Any] = {}
+        self.meta: Dict[str, Dict[str, str]] = {}
         for d in reversed(dirs):                      # Default zuerst, Überschreibungen danach
             for f in sorted((d / "lang").glob("*.json")):
-                self._lang.setdefault(f.stem, {}).update(self._load(f))
+                self._add_table(f.stem, self._load(f))
+            if d == PKG_THEMES / "default":           # eigene Sprachen der Instanz: über den Vorgaben, unter den Themes
+                for f in sorted((self.base_dir / "lang").glob("*.json")):
+                    self._add_table(f.stem, self._load(f))
             if (d / "menus.json").exists():
                 self._menus.update(self._load(d / "menus.json"))
+
+    def _add_table(self, lang: str, table: Dict[str, Any]) -> None:
+        self._lang.setdefault(lang, {}).update({k: v for k, v in table.items() if not k.startswith("_")})
+        self.meta.setdefault(lang, {}).update({k: v for k, v in table.items() if k.startswith("_")})
+
+    def lang_name(self, lang: str) -> str:
+        return self.meta.get(lang, {}).get("_name") or {"de": "Deutsch", "en": "English"}.get(lang, lang.upper())
+
+    def fallback(self, lang: str) -> str:
+        return self.meta.get(lang, {}).get("_fallback") or "en"
 
     @staticmethod
     def _load(path: Path) -> Dict[str, Any]:
@@ -72,6 +88,12 @@ class Theme:
         (zum Beispiel die Steuer-Oberfläche) Texte, Menüs oder Bilder geändert. Eingebaute Themes ändern sich zur Laufzeit nicht."""
         root = self.base_dir / "themes" / self.name
         out = []
+        for p in sorted((self.base_dir / "lang").glob("*.json"))[:100]:
+            try:
+                st = p.stat()
+                out.append(("/" + p.name, st.st_mtime_ns, st.st_size))
+            except OSError:
+                continue
         for folder, pattern in (("lang", "*.json"), ("screens", "*.ans"), (".", "menus.json")):
             try:
                 for p in sorted((root / folder).glob(pattern))[:2000]:
@@ -112,7 +134,8 @@ class Theme:
         self._plugin_log.append(("item", menu_id, dict(item)))
 
     def t(self, lang: str, key: str, **kw: Any) -> str:
-        text = self._lang.get(lang, {}).get(key) or self._lang.get("en", {}).get(key) or key
+        text = (self._lang.get(lang, {}).get(key) or self._lang.get(self.fallback(lang), {}).get(key)
+                or self._lang.get("en", {}).get(key) or key)
         if kw:
             try:
                 return text.format_map(_Safe(kw))
@@ -155,7 +178,8 @@ class Theme:
             return None
         for d in self.dirs:
             folder = d / "screens"
-            for tag in (lang, None):
+            back = self.fallback(lang)
+            for tag in ((lang, None, back) if back != lang else (lang, None)):
                 matches = self._variants(folder, name, tag)
                 if matches:
                     try:

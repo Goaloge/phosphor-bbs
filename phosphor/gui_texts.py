@@ -170,10 +170,12 @@ class TextStore:
     # -- Grundlagen
     def _tables(self):
         theme, built = self._m._effective(), self._m._builtin()
-        return theme, built, self._m._langs(theme)
+        langs = self._m._langs(theme)                       # eigene Sprachen auch, solange sie noch nicht angeboten werden
+        return theme, built, langs + [l for l in theme.languages if l not in langs and (self.base / "lang" / (l + ".json")).is_file()]
 
     def _file(self, lang: str) -> Path:
-        return self._m._dir() / "lang" / ("%s.json" % lang)
+        own = self.base / "lang" / ("%s.json" % lang)          # eigene Sprachen gelten für alle Themes
+        return own if own.is_file() else self._m._dir() / "lang" / ("%s.json" % lang)
 
     @staticmethod
     def _clean(value: Any, label: str) -> str:

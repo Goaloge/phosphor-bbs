@@ -144,9 +144,11 @@ async def start_ssh(bbs):
         finally:
             writer.close()
 
-    listener = await asyncssh.listen(
-        cfg.host, cfg.ssh_port, server_factory=BBSSSHServer, server_host_keys=key_paths, encryption_algs=ciphers,
-        process_factory=handle, encoding=None, line_editor=False, login_timeout=60,
-        allow_scp=False)
+    options = dict(server_factory=BBSSSHServer, server_host_keys=key_paths, encryption_algs=ciphers,
+                   process_factory=handle, encoding=None, line_editor=False, login_timeout=60, allow_scp=False)
+    if os.name == "posix":
+        # asyncssh schaltet das von sich aus ab; dann bleibt der Port nach einem Neustart bis zu einer Minute gesperrt
+        options["reuse_address"] = True
+    listener = await asyncssh.listen(cfg.host, cfg.ssh_port, **options)
     log.info("SSH aktiv auf Port %d", listener.get_port())
     return listener

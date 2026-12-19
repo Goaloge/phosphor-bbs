@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "phosphor-bbs"
-version = "0.69.1"
+version = "0.71.2"
 description = "Telnet-BBS (Mailbox) in reinem Python, inspiriert von Mystic BBS"
 requires-python = ">=3.9"
 license = {text = "MIT"}
@@ -20,4 +20,4 @@ phosphor = "phosphor.__main__:main"
 include = ["phosphor*"]
 
 [tool.setuptools.package-data]
-phosphor = ["themes/**/*", "builtin_plugins/*.py", "web/*", "gui_static/*", "docs/*/*.md", "games/*.py", "games/*/*.py", "games/*/*.md"]
+phosphor = ["themes/**/*", "builtin_plugins/**/*", "web/*", "gui_static/*", "docs/*/*.md", "games/*.py", "games/*/*.py", "games/*/*.md"]

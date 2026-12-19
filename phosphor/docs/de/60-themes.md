@@ -64,3 +64,19 @@ Der Balken in Menüs, Listen und der Spieleliste ist standardmäßig weiß auf b
 4. **BBS** unter Einstellungen → „Farbe des Auswahlbalkens“ (`bar_color` in der Konfiguration) und das **Theme** mit dem Textschlüssel `"bar.color"` in `lang/de.json`. Die Einstellung der BBS steht vor dem Theme.
 
 Als Wert gilt ein **Name** (`blue`, `cyan`, `green`, `red`, `magenta`, `brown`, `gray`, `black`) oder ein **Code** aus Hintergrund `|16`–`|23` und Schrift `|00`–`|15`, zum Beispiel `|20|14` (gelb auf rot). Ein ungültiger Wert wird übersprungen; es gilt dann die nächste Stufe.
+
+## Theme-Verwaltung (ab 0.70.0)
+In der Oberfläche unter **Aussehen → Themes und Sprachen**:
+
+- **+ Neues Theme** legt ein leeres Theme an (alles kommt aus `default`) oder eine Kopie eines vorhandenen.
+- **Bearbeiten** legt fest, woran **Menüs**, **ANSI-Editor** und **Texte** arbeiten. Für die Anrufer ändert sich dadurch nichts; oben auf den Seiten steht, welches Theme du gerade bearbeitest.
+- **Aktivieren** macht es zum Theme der BBS, **Anrufern anbieten** stellt es zur Wahl. Beides gilt nach einem Neustart der BBS. Zusätzlich gibt es die Einstellung „Beim Verbinden nach dem Theme fragen“.
+- **Löschen** verschiebt das Theme nach `data/trash/`. Das aktive Theme lässt sich nicht löschen.
+
+## Eigene Sprachen (ab 0.70.0)
+Auf derselben Seite: **+ Neue Sprache** mit Kürzel (zum Beispiel `fr`), Name und der Sprache, aus der Fehlendes kommt (Deutsch oder Englisch).
+
+1. Unter **Texte** übersetzen. Noch nicht Übersetztes ist als „fehlt“ markiert.
+2. Auf der Seite Themes und Sprachen **Anbieten**, dann die BBS neu starten.
+
+Eigene Sprachen liegen in `lang/<Kürzel>.json` der Instanz, gelten für alle Themes und sind in der Sicherung enthalten. ANSI-Bilder für die Sprache heißen wie gewohnt, zum Beispiel `welcome.fr.ans`; fehlen sie, erscheint das Bild ohne Sprachkürzel oder das der Ersatzsprache. Das Handbuch selbst bleibt Deutsch und Englisch.

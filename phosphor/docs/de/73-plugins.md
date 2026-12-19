@@ -23,3 +23,7 @@ def setup(api):
 ```
 
 Ereignisse: `startup`, `shutdown`, `login`, `logout`, `user_registered`, `message_posted`, `mail_sent`, `file_uploaded`, `oneliner_added`. Fehler in einem Plugin beenden weder den Anruf noch andere Plugins, sie landen im Log. Im Sysop-Menü zeigt `[X] Plugins`, was geladen ist und was nicht. **Plugins laufen mit allen Rechten des BBS-Prozesses – nur Code aus vertrauenswürdiger Quelle aktivieren.** Die vollständige Beschreibung steht im Kopf von [phosphor/plugins.py](phosphor/plugins.py).
+
+
+## Verwalten in der Oberfläche (ab 0.71.0)
+Unter **Erweiterungen → Plugins** schaltest du Plugins ein und aus, stellst sie ein, installierst sie aus einer ZIP-Datei und entfernst sie. Neu Installiertes ist aus. Änderungen wirken nach einem Neustart der BBS. Wer selbst welche schreiben will: [Plugins entwickeln](76-plugins-entwickeln.md).

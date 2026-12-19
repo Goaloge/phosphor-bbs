@@ -264,6 +264,7 @@ class BBSServer:
         self.plugins.on_emit = self.emit_signal
         self.db.real_name_check = lambda tag: bool(getattr(self, "ftn", None)) and self.ftn.needs_real_name(tag)
         await self.plugins.emit("startup", server=self)
+        self.plugins.start_timers()
 
     async def _watch_accounts(self) -> None:
         """Angemeldete Anrufer gegen die Datenbank prüfen: Wer gesperrt oder gelöscht wurde (zum Beispiel über die
@@ -405,6 +406,7 @@ class BBSServer:
             self._watch_task.cancel()
         self.control.remove()
         try:
+            self.plugins.stop_timers()
             await self.plugins.emit("shutdown", server=self)
         except Exception:
             log.exception("shutdown-Hook fehlgeschlagen")

@@ -1,8 +1,4 @@
-"""Beispiel-Plugin: Zitat des Tages (wechselt täglich).
-
-Aktivieren:   "plugins_enabled": ["quote"]
-Eigene Sprüche ergänzen:   "plugins": {"quote": {"extra": ["Mein Spruch", "Noch einer"]}}
-"""
+"""Beispiel: Zitat des Tages (wechselt täglich)."""
 import time
 
 QUOTES = [
@@ -22,15 +18,15 @@ QUOTES = [
 
 
 def setup(api):
-    api.strings("en", {"quote.title": "Quote of the day", "quote.head": "|11=== Quote of the day ==="})
-    api.strings("de", {"quote.title": "Zitat des Tages", "quote.head": "|11=== Zitat des Tages ==="})
-
     @api.action("show")
-    async def show(s, arg):
-        quotes = QUOTES + [str(q) for q in api.settings.get("extra", [])]
+    async def show(call, arg):
+        own = api.settings.get("extra") or []
+        if isinstance(own, str):
+            own = [t.strip() for t in own.split(";") if t.strip()]
+        quotes = QUOTES + [str(q) for q in own]
         text = quotes[int(time.time() // 86400) % len(quotes)]
-        await s.say("quote.head")
-        await s.term.send("\n  |15%s|07\n\n" % text.replace("|", "/"))
-        await s.pause()
+        await call.say("quote.head")
+        await call.write("\n  |15" + call.clean(text) + "|07\n\n")
+        await call.pause()
 
     api.menu_item("main", "D", "quote.title", "quote.show")

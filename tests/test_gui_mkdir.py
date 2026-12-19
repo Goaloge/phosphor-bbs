@@ -20,6 +20,20 @@ class Tests(unittest.TestCase):
                     gui_browse.make_dir(Path(tmp), parent, name)
             self.assertIn("make_dir", gui_admin.Data.WRITES)
 
+    def test_allow_root(self):
+        from phosphor.config import Config
+        with tempfile.TemporaryDirectory() as tmp:
+            base, disk = Path(tmp) / "bbs", Path(tmp) / "platte"
+            disk.mkdir()
+            Config().save(base / "config" / "bbs.json")
+            data = gui_admin.Data(base)
+            self.assertFalse(data.write("browse", {"path": str(disk), "area": True})["allowed"])
+            data.write("allow_root", {"path": str(disk)})
+            self.assertTrue(data.write("browse", {"path": str(disk), "area": True})["allowed"])
+            for bad in (tmp, str(base), "/", "/etc", "relativ", str(disk / "nix")):
+                with self.assertRaises(ValueError):
+                    data.write("allow_root", {"path": bad})
+
 
 if __name__ == "__main__":
     unittest.main()

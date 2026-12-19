@@ -1,5 +1,20 @@
 # Änderungen nach Version
 
+## 0.71.2 (2026-12-19)
+- Handbuch: externe Festplatte beim Start einbinden.
+
+## 0.71.1 (2026-12-19)
+- Neu: Ordner (z. B. auf einer externen Festplatte) direkt im Auswahlfenster **freigeben**.
+
+## 0.71.0 (2026-12-19)
+- Neu: **Plugin-Schnittstelle API 1** für fremde Entwickler: Pakete mit `plugin.json`, Werkzeuge `plugin new/check/test/pack`, Seite **Erweiterungen**, neue Ereignisse.
+
+## 0.70.1 (2026-12-19)
+- Behoben: Nach einem Neustart konnte der **SSH-Port** bis zu einer Minute belegt bleiben; so lange startete die BBS nicht.
+
+## 0.70.0 (2026-12-19)
+- Neu: **Theme-Verwaltung** (anlegen, kopieren, bearbeiten, aktivieren, löschen) und **eigene Sprachen**.
+
 ## 0.69.1 (2026-12-19)
 - Neu: **Trennzeile und Brettzeilen** sind unter „Texte“ in Farbe und Aufbau anpassbar.
 

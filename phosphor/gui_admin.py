@@ -7,6 +7,7 @@ Fehler der Eingabe sind `ValueError` mit einem lesbaren deutschen Text.
 from __future__ import annotations
 
 import json
+import os
 import re
 import time
 from contextlib import contextmanager
@@ -83,12 +84,14 @@ def _date(v: Any, label: str) -> Optional[int]:
 
 
 class Data:
-    READS = {"users", "user", "groups", "levels", "areas", "polls", "bbslist", "menus", "menu", "screens", "screen_get", "art_load", "texts", "overview", "online", "poll_state", "event_state", "poll_log", "held_state", "stats", "network", "events"}
+    READS = {"users", "user", "groups", "levels", "areas", "polls", "bbslist", "menus", "menu", "screens", "screen_get", "art_load", "texts", "overview", "online", "poll_state", "event_state", "poll_log", "held_state", "stats", "network", "events", "themes", "plugins"}
     WRITES = {"user_create", "user_update", "user_password", "user_groups", "user_credits", "user_delete",
               "group_save", "group_delete", "group_members", "levels_save", "mass_upload", "area_save", "area_delete",
               "folder_save", "folder_delete", "reorder", "poll_create", "poll_close", "poll_delete",
               "bbs_save", "bbs_status", "bbs_delete", "menu_save", "menu_delete", "screen_save", "screen_delete", "art_save", "art_export",
-              "text_save", "text_reset", "text_preview", "kick", "areafix", "poll_now", "event_run", "door_install", "door_window", "browse", "make_dir", "arrange"}
+              "text_save", "text_reset", "text_preview", "kick", "areafix", "poll_now", "event_run", "door_install", "door_window", "browse", "make_dir", "arrange",
+              "theme_create", "theme_delete", "theme_set", "language_create", "language_delete", "language_set",
+              "plugin_enable", "plugin_settings", "plugin_install", "plugin_remove", "allow_root"}
 
     def __init__(self, base: Path):
         self.base = Path(base)
@@ -215,6 +218,52 @@ class Data:
     def screen_delete(self, name: str) -> Dict[str, Any]:
         return self._menus().screen_delete(name)
 
+    # -- Themes und Sprachen (siehe gui_themes.py)
+    def _themes(self):
+        from .gui_themes import ThemeStore
+        return ThemeStore(self.base, self._audit)
+
+    def themes(self) -> Dict[str, Any]:
+        return self._themes().overview()
+
+    def theme_create(self, name: str = "", copy_from: str = "") -> Dict[str, Any]:
+        return self._themes().theme_create(name, copy_from)
+
+    def theme_delete(self, name: str = "") -> Dict[str, Any]:
+        return self._themes().theme_delete(name)
+
+    def theme_set(self, name: str = "", what: str = "", on: Any = True) -> Dict[str, Any]:
+        return self._themes().theme_set(name, what, bool(on))
+
+    def language_create(self, code: str = "", title: str = "", fallback: str = "en") -> Dict[str, Any]:
+        return self._themes().language_create(code, title, fallback)
+
+    def language_delete(self, code: str = "") -> Dict[str, Any]:
+        return self._themes().language_delete(code)
+
+    def language_set(self, code: str = "", what: str = "", on: Any = True) -> Dict[str, Any]:
+        return self._themes().language_set(code, what, bool(on))
+
+    # -- Erweiterungen (siehe gui_plugins.py)
+    def _plugins(self):
+        from .gui_plugins import PluginStore
+        return PluginStore(self.base, self._audit)
+
+    def plugins(self) -> Dict[str, Any]:
+        return self._plugins().overview()
+
+    def plugin_enable(self, name: str = "", on: Any = True) -> Dict[str, Any]:
+        return self._plugins().enable(name, bool(on))
+
+    def plugin_settings(self, name: str = "", values: Any = None, network: Any = False) -> Dict[str, Any]:
+        return self._plugins().settings(name, values if isinstance(values, dict) else {}, bool(network))
+
+    def plugin_install(self, data: str = "") -> Dict[str, Any]:
+        return self._plugins().install(str(data))
+
+    def plugin_remove(self, name: str = "") -> Dict[str, Any]:
+        return self._plugins().remove(name)
+
     def read(self, name: str, args: Dict[str, Any]) -> Any:
         if name not in self.READS:
             raise ValueError("Unbekannte Abfrage")
@@ -324,9 +373,36 @@ class Data:
             text += " Das Spiel hat ein Einrichtungsprogramm (%s): bitte einmal ausführen." % result["setup"]
         return {"ok": True, "message": text, **result}
 
-    def browse(self, path: str = "", mode: str = "dir") -> Dict[str, Any]:
+    def _file_storage(self):
+        from .storage import Storage
+        cfg = self._config()
+        return Storage(self.base, None, cfg.file_roots, cfg.files_dir)
+
+    def browse(self, path: str = "", mode: str = "dir", area: Any = False) -> Dict[str, Any]:
         from . import gui_browse
-        return {"ok": True, **gui_browse.browse(self.base, path, mode)}
+        out = {"ok": True, **gui_browse.browse(self.base, path, mode)}
+        if area:                                       # Ordner für einen Dateibereich: ist er freigegeben?
+            out["allowed"] = self._file_storage().allowed(Path(out["path"]))
+        return out
+
+    def allow_root(self, path: str = "") -> Dict[str, Any]:
+        """Einen Ordner zu „Weitere erlaubte Ordner“ (file_roots) hinzufügen."""
+        folder = Path(str(path))
+        if not folder.is_absolute() or not folder.is_dir():
+            raise ValueError("Diesen Ordner gibt es nicht.")
+        real = Path(os.path.realpath(str(folder)))
+        inst = Path(os.path.realpath(str(self.base)))
+        system = ("/etc", "/usr", "/bin", "/sbin", "/boot", "/dev", "/proc", "/sys", "/root", "/System", "/Library", "/private/etc")
+        if real == inst or real in inst.parents or str(real) == real.anchor:
+            raise ValueError("Dieser Ordner enthält die BBS selbst und ist zu weit gefasst. Bitte einen Unterordner wählen.")
+        if any(str(real) == s or str(real).startswith(s + "/") for s in system) or any(p.startswith(".") for p in real.parts):
+            raise ValueError("System- und versteckte Ordner werden nicht freigegeben.")
+        cfg = self._config()
+        if str(folder) not in cfg.file_roots:
+            cfg.file_roots = list(cfg.file_roots) + [str(folder)]
+            cfg.save(self.base / "config" / "bbs.json")
+            self._audit("folder allowed for file areas: %s" % folder)
+        return {"ok": True, "message": "Ordner freigegeben. Für die laufende BBS gilt das nach einem Neustart."}
 
     def make_dir(self, parent: str = "", name: str = "") -> Dict[str, Any]:
         from . import gui_browse
@@ -457,8 +533,9 @@ class Data:
                 if new["email_verified"]:
                     db.clear_verify_code(u["id"])             # ein offener Code ist dann überflüssig
             if "lang" in f:
-                if f["lang"] not in ("en", "de"):
-                    raise ValueError("Sprache: en oder de")
+                from .gui import available_languages
+                if f["lang"] not in available_languages(self.base):
+                    raise ValueError("Diese Sprache gibt es nicht.")
                 new["lang"] = f["lang"]
             if "time_limit" in f:
                 new["time_limit"] = _int(f["time_limit"], "Minuten pro Tag", 0, 1440, none_ok=True)
