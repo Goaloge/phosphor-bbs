@@ -1,5 +1,12 @@
 # Änderungen nach Version
 
+## 0.58.0 (2026-12-19)
+- Behoben: **In den gerahmten Listen (Bretter, Dateibereiche, Dateilisten) war der Lightbar-Balken nicht zu sehen.** Er bekam die Farbe des Rahmens statt der eigenen Balkenfarbe und hatte dadurch keinen Hintergrund. Jetzt gilt die Balkenfarbe aus dem Profil, der Einstellung der BBS oder dem Theme.
+- Neu: **Dateibereiche bestellen in der Oberfläche** (Netzwerk → Bereiche, unter „FileFix bei …“): Namen eintragen, „Bestellen“ oder „Abbestellen“. Die Anfrage geht als Netmail an den FileFix des Uplinks.
+
+## 0.57.1 (2026-12-19)
+- Neu: **Bretter und Dateibereiche im Ordner eines Netzes stehen alphabetisch.** Neue Bretter und Dateibereiche reihen sich nach ihrem Namen ein (ohne Rücksicht auf Groß- und Kleinschreibung); bereits angelegte werden beim ersten Start einmal geordnet. Hast du die Reihenfolge von Hand geändert, bleibt sie unangetastet.
+
 ## 0.57.0 (2026-12-19)
 - Neu: **ESC im Editor öffnet ein ANSI-Fenster** mit den Befehlen (Speichern, Als Entwurf ablegen, Abbrechen, Rechtschreibung, Zeile löschen/ausschneiden/einfügen, Absatz umbrechen) statt der Befehlszeile. Das Bild `edit_menu` und das Menü `edit` lassen sich im Panel ändern; neue Aktion `editcmd:<Befehl>`. Ohne Bild bleibt die Befehlszeile.
 - Neu: **Der Kopf über dem Text ist ein Bild** (`edit_head`, bis acht Zeilen): `|SU` = Betreff, `|WH` = Brett oder Empfänger. Gilt für Nachrichten, private Post, Netmail und Rundmail.

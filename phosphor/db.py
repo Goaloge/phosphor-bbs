@@ -1005,6 +1005,19 @@ class Database:
             "UPDATE %s SET folder_id=?, sort=COALESCE((SELECT MAX(sort)+10 FROM %s WHERE folder_id IS ?), 10) WHERE id=?"
             % (table, table), (folder_id, folder_id, area_id))
 
+    def folder_is_alphabetical(self, kind: str, folder_id: Optional[int]) -> bool:
+        """Stehen die Bereiche des Ordners (None = ohne Ordner) schon in der Reihenfolge ihrer Namen (ohne Rücksicht auf Groß/Klein)?"""
+        rows = self.conn.execute("SELECT name FROM %s WHERE folder_id IS ? ORDER BY sort, id" % self._AREA[kind][0], (folder_id,)).fetchall()
+        names = [str(r[0]).casefold() for r in rows]
+        return names == sorted(names)
+
+    def sort_folder_by_name(self, kind: str, folder_id: Optional[int]) -> None:
+        """Die Bereiche eines Ordners alphabetisch ordnen: Sortierwerte 10, 20, 30 … nach dem Namen."""
+        table = self._AREA[kind][0]
+        rows = self.conn.execute("SELECT id, name FROM %s WHERE folder_id IS ?" % table, (folder_id,)).fetchall()
+        for n, row in enumerate(sorted(rows, key=lambda r: (str(r[1]).casefold(), r[0])), 1):
+            self.conn.execute("UPDATE %s SET sort=? WHERE id=?" % table, (n * 10, row[0]))
+
     def delete_folder(self, kind: str, folder_id: int) -> bool:
         """Löscht nur leere Ordner (ohne Unterordner und Bereiche). True = gelöscht."""
         if self.conn.execute("SELECT 1 FROM folders WHERE kind=? AND parent_id=?", (kind, folder_id)).fetchone():

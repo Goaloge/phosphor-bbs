@@ -860,6 +860,14 @@ function viewFtn(part) {
     const show = btn("Protokoll", () => { box.style.display = box.style.display === "none" ? "block" : "none"; refresh(); });
     return el("div", {style:"margin-top:8px"}, el("div", {class:"row"}, b, show, span), box);
   }
+  function fileFixOrder(l) {
+    const box = el("input", {type:"text", placeholder:"Namen der Dateibereiche, durch Leerzeichen getrennt", style:"flex:1;min-width:260px"});
+    const tags = () => box.value.split(/[\s,;]+/).map(t => t.trim().toUpperCase()).filter(Boolean);
+    const send = (key) => { const t = tags(); if (!t.length) return toast("Erst die Namen der Dateibereiche eintragen.", true); areafix(l, {[key]: t, robot:"FileFix"}); };
+    return el("div", {}, el("div", {class:"row", style:"margin-top:8px"}, el("span", {class:"h"}, "Dateibereiche:"), box,
+        btn("Bestellen", () => send("add")), btn("Abbestellen", () => send("remove"), "dan sm")),
+      el("div", {class:"h", style:"margin-top:4px"}, "Die Liste des Hubs kommt nach „Liste anfordern“ und dem nächsten Abruf als Netmail beim Sysop an. Die Namen daraus hier eintragen. Sobald die erste Datei eines Bereichs eintrifft, legt die BBS den Dateibereich selbst an."));
+  }
   async function areafix(link, body) {
     if (dirty) return toast("Erst speichern, dann bestellen.", true);
     try { const r = await op("areafix", Object.assign({address: link.address}, body)); toast(r.message); }
@@ -896,7 +904,8 @@ function viewFtn(part) {
         btn("Rückblick 7 Tage", () => areafix(l, {rescan_days:7}))),
         el("div", {class:"row", style:"margin-top:8px"}, el("span", {class:"h"}, "FileFix bei " + (l.name || l.address || "?") + " (Dateibereiche):"),
           btn("Liste anfordern", () => areafix(l, {query:"list", robot:"FileFix"})),
-          btn("Meine Bereiche", () => areafix(l, {query:"linked", robot:"FileFix"}))), pollRow(l))));
+          btn("Meine Bereiche", () => areafix(l, {query:"linked", robot:"FileFix"}))),
+        fileFixOrder(l), pollRow(l))));
   }
 
   function draw(note) {

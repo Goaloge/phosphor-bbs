@@ -110,7 +110,8 @@ async def pick(s, count: int, row_lines: RowLines, *, header: str, hint: str = "
     zeigen die Markierung in `row_lines`). Rückgabe `(Ereignis, Nummer)`: `enter` (Enter oder Pfeil rechts), `back` (Q,
     Esc oder Pfeil links) oder ein Buchstabe aus `keys`; Nummer ist die Zeile unter dem Balken.
     """
-    color = barcolor.bar(s)
+    barc = barcolor.bar(s)                                        # Farbe des Balkens; `color` unten ist die des Rahmens
+    color = barc
     if count <= 0:
         return "back", 0
     term = s.term
@@ -155,10 +156,10 @@ async def pick(s, count: int, row_lines: RowLines, *, header: str, hint: str = "
         out = []
         for n, line in enumerate(lines):
             if framed:
-                body = bar(clip(line, inner), inner, color) if i == sel else pad(line, inner) + "|07"
+                body = bar(clip(line, inner), inner, barc) if i == sel else pad(line, inner) + "|07"
                 out.append(term.goto(1, y + n) + "%s║|07 %s %s%s|07\x1b[K" % (color, body, color, edge(y + n - first_y)))
                 continue
-            text = bar(line, width, color) if i == sel else plain_line(line)
+            text = bar(line, width, barc) if i == sel else plain_line(line)
             out.append(term.goto(1, y + n) + text)
         return "".join(out)
 

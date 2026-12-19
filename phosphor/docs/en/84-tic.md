@@ -13,6 +13,16 @@ and per link `"tic_password"`, `"tic_areas"` (`"*"` = all), `"freq": true`, opti
 - **Requesting:** sysop menu `W` → `R`. Answers go to `data/ftn/freq_in/` or `import_area`; requests expire after 7 days.
 - **Not included:** magic names other than `NODELIST`, FREQ replies on outgoing calls (only when answering). Tested only with self-made TICs and between two Phosphor instances.
 
+## Ordering file areas at the hub (since 0.58.0)
+
+File areas only appear when the first file of an area arrives by TIC, and for that you have to order the area at the hub. In the panel under Network → areas, at the uplink under "FileFix at …":
+
+1. **Request list.** The answer arrives as netmail for the sysop after the next call.
+2. Write the names of the areas you want into the **Dateibereiche** field (separated by spaces) and press **Order**. **Cancel** gives an area back.
+3. After the next call the hub sends the files. With "create file areas automatically" the BBS makes every new area itself, in the network's folder and in alphabetical order.
+
+Requirements: "Netmail via this link" is on and the uplink has its AreaFix password, which also serves FileFix.
+
 ## Auto-hatch: distributing your own files
 
 With `"hatch": true` on the TIC area (or the checkbox in the panel under Dateien & FREQ) every **new** file of that area goes to the net by itself:

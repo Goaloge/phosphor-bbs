@@ -624,6 +624,22 @@ class FtnManager:
         except OSError:
             pass
 
+    def _sort_once(self) -> None:
+        """Einmal je Netz: die schon angelegten Bretter und Dateibereiche des Netz-Ordners alphabetisch ordnen (sie standen in der
+        Reihenfolge des Eintreffens). Danach hält `_auto_folder` die Ordnung, solange niemand sie von Hand ändert."""
+        mark = self.nodelist_dir.parent / ".sorted"
+        if mark.exists() or not self.cfg.auto_folder:
+            return
+        db, name = self.server.db, self.folder_name()
+        for kind in ("m", "f"):
+            row = db.conn.execute("SELECT id FROM folders WHERE kind=? AND parent_id IS NULL AND name=?", (kind, name)).fetchone()
+            if row:
+                db.sort_folder_by_name(kind, row[0])
+        try:
+            mark.write_text("1", encoding="utf-8")
+        except OSError:
+            pass
+
     def _auto_folder(self, kind: str, area_id: int) -> None:
         """Den neuen Bereich in den Ordner „<Netzname>“ legen (wird bei Bedarf angelegt)."""
         if not self.cfg.auto_folder:
@@ -632,7 +648,10 @@ class FtnManager:
         name = self.folder_name()
         row = db.conn.execute("SELECT id FROM folders WHERE kind=? AND parent_id IS NULL AND name=?", (kind, name)).fetchone()
         folder = row[0] if row else db.create_folder(kind, None, name, "FidoNet")
+        tidy = db.folder_is_alphabetical(kind, folder)          # nur wenn die Reihenfolge nicht von Hand geändert wurde
         db.move_area(kind, area_id, folder)
+        if tidy:
+            db.sort_folder_by_name(kind, folder)
 
     def _auto_budget(self) -> bool:
         """Darf heute noch ein Bereich automatisch angelegt werden? Zählt Bretter und Dateibereiche zusammen."""
@@ -867,9 +886,11 @@ class FtnManager:
         self.reload_nodelist()
         if not self.name:
             self._follow_renamed_nets()
+            self._sort_once()
         for net in self.cfg.networks:
             sub = FtnManager(self.server, net)
             sub._sync_folder()
+            sub._sort_once()
             self.nets.append(sub)
             self.foreign_tags.update(net.areas)
             self.foreign_zones.add(net.address.zone)

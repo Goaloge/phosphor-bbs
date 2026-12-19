@@ -13,6 +13,16 @@ und pro Link `"tic_password": "..."`, `"tic_areas": ["NODELIST"]` (`"*"` = alle)
 - **FREQ-Anforderung:** Sysop-Menü `[W]` → `[R]`: Link wählen, Dateinamen und Passwort eingeben. Die Anforderung geht beim nächsten Anruf mit; die Antwort kommt in derselben Verbindung. Sie landet in `data/ftn/freq_in/`, oder im Dateibereich `import_area`, falls gesetzt (Dubletten werden ausgesiebt). Offene Anforderungen verfallen nach 7 Tagen.
 - **Nicht dabei:** Magic-Namen außer `NODELIST`, FREQ-Antworten bei ausgehenden Anrufen (nur beim Annehmen eines Anrufs). Der Code ist nur gegen selbst erzeugte TICs und gegen zwei Phosphor-Instanzen getestet, nicht gegen binkd, Mystic oder Synchronet.
 
+## Dateibereiche beim Hub bestellen (ab 0.58.0)
+
+Dateibereiche entstehen erst, wenn die erste Datei eines Bereichs per TIC eintrifft, und dafür musst du den Bereich beim Hub bestellen. In der Oberfläche unter Netzwerk → Bereiche, bei dem Uplink unter „FileFix bei …“:
+
+1. **Liste anfordern.** Die Antwort kommt nach dem nächsten Abruf als Netmail beim Sysop.
+2. Die Namen der gewünschten Bereiche in das Feld **Dateibereiche** schreiben (durch Leerzeichen getrennt) und **Bestellen** drücken. Mit **Abbestellen** gibst du einen Bereich wieder ab.
+3. Nach dem nächsten Abruf schickt der Hub die Dateien. Mit „Dateibereiche automatisch anlegen“ legt die BBS jeden neuen Bereich selbst an, im Ordner des Netzes und alphabetisch einsortiert.
+
+Voraussetzung: „Netmail über diesen Link“ ist an und der Uplink hat sein AreaFix-Passwort, das auch für FileFix gilt.
+
 ## Auto-Hatch: eigene Dateien verteilen
 
 Mit `"hatch": true` beim TIC-Bereich (oder dem Haken in der Oberfläche unter Dateien & FREQ) geht jede **neue** Datei dieses Bereichs von selbst ins Netz:

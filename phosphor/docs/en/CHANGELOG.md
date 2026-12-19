@@ -1,5 +1,12 @@
 # Changes by version
 
+## 0.58.0 (2026-12-19)
+- Fixed: **The lightbar bar was not visible in the framed lists (boards, file areas, file lists).** It got the frame's colour instead of its own bar colour and so had no background. Now the bar colour from the profile, the BBS setting or the theme applies.
+- New: **Order file areas in the panel** (Network → areas, under "FileFix at …"): enter the names, "Order" or "Cancel". The request goes as netmail to the uplink's FileFix.
+
+## 0.57.1 (2026-12-19)
+- New: **Boards and file areas in a network's folder are in alphabetical order.** New boards and file areas slot in by name (case does not matter); ones that already exist are sorted once at the first start. If you rearranged them by hand, your order is left alone.
+
 ## 0.57.0 (2026-12-19)
 - New: **ESC in the editor opens an ANSI window** with the commands (save, park as draft, abort, spell check, delete/cut/paste line, reflow paragraph) instead of the command line. The `edit_menu` picture and the `edit` menu can be changed in the panel; new action `editcmd:<command>`. Without a picture the command line stays.
 - New: **The header above the text is a picture** (`edit_head`, up to eight lines): `|SU` = subject, `|WH` = board or recipient. It applies to messages, private mail, netmail and broadcasts.
