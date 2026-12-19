@@ -19,3 +19,6 @@ python3 -m phosphor files-relocate --dir instance --apply
 ```
 
 `--apply` sichert vorher die Datenbank und schreibt ein Protokoll nach `data/backups/umzug-*.jsonl`; `--undo <Protokoll>` legt alles zurück. `--all` zieht auch schon einsortierte Dateien nach, wenn du den Ordner eines Bereichs geändert hast. `python3 -m phosphor files-check --dir instance` (läuft auch beim nächtlichen Aufräumen) markiert fehlende Dateien als `[offline]`, ohne etwas zu löschen. **Sicherung:** Ordner außerhalb von `data/files` sind nicht in der Sicherung enthalten; die musst du selbst sichern.
+
+## Neuen Ordner anlegen (ab 0.68.1)
+Im Fenster **Auswählen …** gibst du unten einen Namen ein und drückst **+ Neuer Ordner**. Der Ordner entsteht im gerade gezeigten Verzeichnis und wird sofort geöffnet; mit **Diesen Ordner wählen** übernimmst du ihn. Ein Dateibereich darf nur unterhalb von `data/files` oder eines Eintrags in `file_roots` liegen.

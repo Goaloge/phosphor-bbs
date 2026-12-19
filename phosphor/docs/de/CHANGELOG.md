@@ -1,5 +1,11 @@
 # Änderungen nach Version
 
+## 0.68.2 (2026-12-19)
+- `run.out` wird im Betrieb auf `log_max_kb` begrenzt; Handbuch erklärt die Protokollgrößen.
+
+## 0.68.1 (2026-12-19)
+- Neu: Im Auswahlfenster für Ordner kannst du **einen neuen Ordner anlegen**.
+
 ## 0.68.0 (2026-12-19)
 - Neu für Menüs: **Statistik-Befehle** (`usage`, `daystats`, `msgstats`, `yearstats`, `sysinfo`, `levels`, `lastuploads`) und **einzelne Top-Listen**, dazu „meiste Downloads“ und „Nachrichten je Anruf“.
 

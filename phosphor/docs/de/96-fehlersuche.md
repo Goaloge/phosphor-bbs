@@ -100,3 +100,6 @@ Bei der ersten Verbindung hat ein Hub oft Tage an Post für dich gesammelt, als 
 ### Einzelne kaputte Pakete in einem Bündel
 
 Ein Bündel (`.mo0`, `.tu0` …) enthält oft Tausende Pakete. Ist eines davon kaputt, wird **nur dieses** übersprungen und gezählt; alle anderen werden verarbeitet und das Bündel danach gelöscht. Im Betriebsprotokoll steht dazu „kaputte Pakete übersprungen“, im Ordner `data/ftn/nets/<Netz>/bad` liegen bis zu drei Muster zur Untersuchung. Fehler, die für die ganze Datei gelten (falsches Paketpasswort, unbekannter Absender), lassen weiter das ganze Bündel in `bad` landen.
+
+## Wie groß werden die Protokolle?
+`bbs.log`, `audit.log` und `fidopoll.log` wachsen nie endlos: bei `log_max_kb` (Standard 1000 KB) beginnt eine neue Datei, höchstens `log_keep` alte (Standard 5) bleiben. Das sind mit den Vorgaben rund 6 MB je Protokoll. `run.out` (Konsolenausgabe, wenn die Oberfläche die BBS startet) wird bei jedem Start und ab 0.68.2 auch bei `log_max_kb` geleert. Als Dienst unter Linux schreibt die BBS zusätzlich ins Systemjournal, dessen Größe das System begrenzt. Protokolle fremder Programme in Door-Ordnern verwaltet die BBS nicht.

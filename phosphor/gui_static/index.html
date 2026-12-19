@@ -392,9 +392,18 @@ function openPicker(mode, start, done) {
       ...r.dirs.map(d => row("▸", d.name, () => show(d.path))), ...r.files.map(f => row("·", f.name, () => take(f.path))));
     list.scrollTop = 0;
   }
+  const newName = el("input", {type:"text", maxlength:100, placeholder:"Name des neuen Ordners", "aria-label":"Name des neuen Ordners"});
+  async function create() {
+    if (!newName.value.trim()) { newName.focus(); return; }
+    let r;
+    try { r = await op("make_dir", {parent: current, name: newName.value}); } catch (e) { toast(e.message, true); return; }
+    newName.value = ""; toast(r.message); show(r.path);
+  }
+  newName.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); create(); } });
+  const newRow = mode === "dir" ? el("div", {class:"pick", style:"margin-bottom:8px"}, newName, el("button", {type:"button", class:"b sec sm", onclick: create}, "+ Neuer Ordner")) : null;
   const buttons = mode === "file" ? [] : [{node: el("button", {type:"button", class:"b", onclick: () => take(current)}, "Diesen Ordner wählen"), right:true}];
   const title = mode === "file" ? "Datei auswählen" : mode === "zip" ? "ZIP-Datei oder Ordner auswählen" : "Ordner auswählen";
-  dialog = modal(title, el("div", {}, places, here, note, list), buttons, null, "Abbrechen");
+  dialog = modal(title, el("div", {}, ...[places, here, note, newRow, list].filter(Boolean)), buttons, null, "Abbrechen");
   show(start);
 }
 function field(label, input, help, err) {

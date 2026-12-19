@@ -88,7 +88,7 @@ class Data:
               "group_save", "group_delete", "group_members", "levels_save", "mass_upload", "area_save", "area_delete",
               "folder_save", "folder_delete", "reorder", "poll_create", "poll_close", "poll_delete",
               "bbs_save", "bbs_status", "bbs_delete", "menu_save", "menu_delete", "screen_save", "screen_delete", "art_save", "art_export",
-              "text_save", "text_reset", "text_preview", "kick", "areafix", "poll_now", "event_run", "door_install", "door_window", "browse"}
+              "text_save", "text_reset", "text_preview", "kick", "areafix", "poll_now", "event_run", "door_install", "door_window", "browse", "make_dir"}
 
     def __init__(self, base: Path):
         self.base = Path(base)
@@ -327,6 +327,12 @@ class Data:
     def browse(self, path: str = "", mode: str = "dir") -> Dict[str, Any]:
         from . import gui_browse
         return {"ok": True, **gui_browse.browse(self.base, path, mode)}
+
+    def make_dir(self, parent: str = "", name: str = "") -> Dict[str, Any]:
+        from . import gui_browse
+        path = gui_browse.make_dir(self.base, parent, name)
+        self._audit("folder created: %s" % path)
+        return {"ok": True, "message": "Ordner angelegt.", "path": path}
 
     def door_window(self, key: str = "", program: str = "") -> Dict[str, Any]:
         from . import door_install

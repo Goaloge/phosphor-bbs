@@ -435,8 +435,9 @@ class BBSProcess:
                 raise RuntimeError("Diese Ports sind schon belegt: " + ", ".join("%s (%d)" % (n, p) for n, p in busy))
             logdir = self.base / "data" / "logs"
             logdir.mkdir(parents=True, exist_ok=True)
-            out = open(logdir / "run.out", "wb")
-            env = dict(os.environ, PYTHONUNBUFFERED="1", PYTHONPATH=str(Path(__file__).resolve().parent.parent))
+            open(logdir / "run.out", "wb").close()             # je Start leer, danach nur anhängen (damit Leeren wirkt)
+            out = open(logdir / "run.out", "ab")
+            env = dict(os.environ, PYTHONUNBUFFERED="1", PHOSPHOR_RUN_OUT="1", PYTHONPATH=str(Path(__file__).resolve().parent.parent))
             env.pop("PHOSPHOR_SYSOP_PASSWORD", None)
             kwargs: Dict[str, Any] = {}
             if os.name == "nt":

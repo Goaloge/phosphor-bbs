@@ -100,3 +100,6 @@ On the first connection a hub often has days of mail collected for you, as **wee
 ### Single broken packets inside a bundle
 
 A bundle (`.mo0`, `.tu0` …) often holds thousands of packets. If one of them is broken, **only that one** is skipped and counted; all the others are processed and the bundle is deleted afterwards. The operating log says "kaputte Pakete übersprungen", and up to three samples are kept in `data/ftn/nets/<net>/bad` for inspection. Errors that apply to the whole file (wrong packet password, unknown sender) still send the whole bundle to `bad`.
+
+## How large do the logs get?
+`bbs.log`, `audit.log` and `fidopoll.log` never grow without limit: at `log_max_kb` (default 1000 KB) a new file starts and at most `log_keep` old ones (default 5) are kept, about 6 MB per log with the defaults. `run.out` (console output when the control panel starts the BBS) is emptied at each start and, since 0.68.2, also at `log_max_kb`. As a Linux service the BBS also writes to the system journal, whose size the system limits. Logs of third-party programs in door folders are not managed by the BBS.

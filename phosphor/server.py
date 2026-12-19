@@ -4,6 +4,7 @@ from __future__ import annotations
 import asyncio
 import ipaddress
 import logging
+import os
 import logging.handlers
 import shlex
 import ssl
@@ -100,6 +101,25 @@ class Guard:
 LOG_LEVELS = {"warning": logging.WARNING, "info": logging.INFO, "debug": logging.DEBUG}
 
 
+class _Console(logging.StreamHandler):
+    """Ausgabe auf der Konsole. Leitet die Oberfläche sie nach `run.out` um (PHOSPHOR_RUN_OUT), wird die Datei bei
+    `limit` Bytes geleert: alles steht ohnehin auch in bbs.log, das eigene alte Stände behält."""
+
+    def __init__(self, limit: int):
+        super().__init__()
+        self.limit = limit if os.environ.get("PHOSPHOR_RUN_OUT") else 0
+
+    def emit(self, record: logging.LogRecord) -> None:
+        if self.limit:
+            try:
+                fd = self.stream.fileno()
+                if os.fstat(fd).st_size > self.limit:
+                    os.ftruncate(fd, 0)
+            except (OSError, ValueError):
+                pass
+        super().emit(record)
+
+
 def setup_logging(base_dir: Path, cfg: Optional[Config] = None) -> None:
     """Protokolle einrichten: Stufe, Größe und Anzahl der Dateien kommen aus den Einstellungen (Standard: info, 1000 KB, 5)."""
     logdir = Path(base_dir) / "data" / "logs"
@@ -120,7 +140,7 @@ def setup_logging(base_dir: Path, cfg: Optional[Config] = None) -> None:
                                                  backupCount=keep, encoding="utf-8")
     audit.setFormatter(fmt)
     logging.getLogger("phosphor.audit").addHandler(audit)
-    for h in (logging.StreamHandler(),
+    for h in (_Console(size),
               logging.handlers.RotatingFileHandler(logdir / "bbs.log", maxBytes=size,
                                                    backupCount=keep, encoding="utf-8")):
         h.setFormatter(fmt)

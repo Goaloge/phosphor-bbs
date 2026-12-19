@@ -1,5 +1,11 @@
 # Changes by version
 
+## 0.68.2 (2026-12-19)
+- `run.out` is capped at `log_max_kb` while running; the manual explains log sizes.
+
+## 0.68.1 (2026-12-19)
+- New: the folder chooser can **create a new folder**.
+
 ## 0.68.0 (2026-12-19)
 - New for menus: **statistics commands** (`usage`, `daystats`, `msgstats`, `yearstats`, `sysinfo`, `levels`, `lastuploads`) and **single top lists**, plus “most downloads” and “messages per call”.
 
