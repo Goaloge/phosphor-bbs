@@ -355,7 +355,9 @@ class TicHandler:
                 raise TicError("TIC too large")
             tic = parse(p.read_bytes())
             sender = self._authenticate(tic)
-            local = self.local_area(tic.area) or self.mgr.auto_file_area(sender, tic.area)
+            local = self.local_area(tic.area) or self.mgr.auto_file_area(sender, tic.area, tic.areadesc)
+            if tic.areadesc:
+                self.mgr.learn_descriptions("f", tic.area, tic.areadesc)       # Areadesc: Beschreibung des Bereichs vom Hub
             if local is None:
                 raise TicError("area %s not configured" % tic.area)
             if not self.link_allows(sender, tic.area):

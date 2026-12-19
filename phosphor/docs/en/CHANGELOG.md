@@ -1,5 +1,8 @@
 # Changes by version
 
+## 0.59.0 (2026-12-19)
+- New: **Descriptions for automatically created boards and file areas.** `Areadesc` from the TIC file and the lists from the hub's AreaFix and FileFix ("Request list") supply the text. It is filled in at once for new areas and replaces only the default line "FidoNet echo …" in existing ones. Descriptions you wrote yourself are left alone.
+
 ## 0.58.0 (2026-12-19)
 - Fixed: **The lightbar bar was not visible in the framed lists (boards, file areas, file lists).** It got the frame's colour instead of its own bar colour and so had no background. Now the bar colour from the profile, the BBS setting or the theme applies.
 - New: **Order file areas in the panel** (Network → areas, under "FileFix at …"): enter the names, "Order" or "Cancel". The request goes as netmail to the uplink's FileFix.

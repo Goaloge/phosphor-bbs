@@ -1,5 +1,8 @@
 # Änderungen nach Version
 
+## 0.59.0 (2026-12-19)
+- Neu: **Beschreibungen für automatisch angelegte Bretter und Dateibereiche.** `Areadesc` aus der TIC-Datei und die Listen von AreaFix und FileFix des Hubs („Liste anfordern“) liefern den Text. Er wird bei neuen Bereichen gleich eingetragen und ersetzt bei vorhandenen nur die Standardzeile „FidoNet echo …“. Eigene Beschreibungen bleiben unangetastet.
+
 ## 0.58.0 (2026-12-19)
 - Behoben: **In den gerahmten Listen (Bretter, Dateibereiche, Dateilisten) war der Lightbar-Balken nicht zu sehen.** Er bekam die Farbe des Rahmens statt der eigenen Balkenfarbe und hatte dadurch keinen Hintergrund. Jetzt gilt die Balkenfarbe aus dem Profil, der Einstellung der BBS oder dem Theme.
 - Neu: **Dateibereiche bestellen in der Oberfläche** (Netzwerk → Bereiche, unter „FileFix bei …“): Namen eintragen, „Bestellen“ oder „Abbestellen“. Die Anfrage geht als Netmail an den FileFix des Uplinks.

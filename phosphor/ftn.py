@@ -536,6 +536,7 @@ class FtnManager:
         self.auto_file = root / "auto_areas.json"
         self._auto: Dict[str, Any] = {"areas": {}, "files": {}, "day": "", "count": 0}
         self._auto_dirty = False
+        self._auto_desc: Dict[str, Dict[str, str]] = {"m": {}, "f": {}}      # Beschreibungen aus Listen des Hubs und aus TIC-Dateien
         self._auto_warned = False
         self._subs_dirty: set = set()
         self._load_auto()
@@ -574,6 +575,8 @@ class FtnManager:
         """Von der BBS selbst angelegte Bretter (stehen nicht in ftn.json) wieder bekannt machen."""
         try:
             data = json.loads(self.auto_file.read_text(encoding="utf-8")) if self.auto_file.exists() else {}
+            descs = data.get("desc") or {}
+            self._auto_desc = {k: {str(t).upper(): str(d)[:80] for t, d in (descs.get(k) or {}).items()} for k in ("m", "f")}
             self._auto = {"areas": {str(k).upper(): str(v) for k, v in (data.get("areas") or {}).items()},
                           "files": {str(k).upper(): str(v) for k, v in (data.get("files") or {}).items()},
                           "day": str(data.get("day", "")), "count": int(data.get("count", 0))}
@@ -586,9 +589,58 @@ class FtnManager:
 
     def _save_auto(self) -> None:
         tmp = self.auto_file.with_suffix(".tmp")
-        tmp.write_text(json.dumps(self._auto, indent=1), encoding="utf-8")
+        tmp.write_text(json.dumps(dict(self._auto, desc=self._auto_desc), indent=1), encoding="utf-8")
         os.replace(tmp, self.auto_file)
         self._auto_dirty = False
+
+    # --- Beschreibungen der Bretter und Dateibereiche ---
+    _DESC_LINE = re.compile(r"^\s*([A-Z0-9][A-Z0-9_.\-]{2,39})\s*[-:=]*\s+(\S.{2,}?)\s*$")
+
+    @staticmethod
+    def _default_desc(kind: str, tag: str) -> str:
+        return ("FidoNet echo %s" if kind == "m" else "FidoNet file area %s") % tag
+
+    def _wanted_desc(self, kind: str, tag: str) -> str:
+        return self._auto_desc[kind].get(tag.upper(), "") or self._default_desc(kind, tag.upper())
+
+    def _area_row(self, kind: str, tag: str):
+        db = self.server.db
+        if kind == "m":
+            return db.area_by_echotag(tag)
+        spec = self.cfg.tic_areas.get(tag.upper())
+        return db.file_area_by_tag(str(spec.get("area") or tag.lower())) if spec else None
+
+    def _set_desc(self, kind: str, tag: str, text: str) -> bool:
+        """Beschreibung eines vorhandenen Bereichs eintragen, aber nur, wenn dort noch die Standardzeile oder nichts steht."""
+        row = self._area_row(kind, tag)
+        if row is None or not text:
+            return False
+        if row["description"] not in ("", self._default_desc(kind, tag.upper())):
+            return False                                      # vom Sysop geschrieben: nicht überschreiben
+        self.server.db.update_area(kind, row["id"], description=text[:80])
+        return True
+
+    def learn_descriptions(self, kind: str, tag: str, text: str) -> None:
+        """Beschreibung von einem Bereich merken (TIC-Feld Areadesc, Liste des Hubs) und, falls es den Bereich gibt, eintragen."""
+        text = "".join(c for c in str(text) if c >= " ").strip()[:80]
+        tag = tag.upper()
+        if not text or self._auto_desc[kind].get(tag) == text:
+            return
+        self._auto_desc[kind][tag] = text
+        self._auto_dirty = True
+        self._set_desc(kind, tag, text)
+
+    def _learn_list(self, m: "Msg") -> None:
+        """Antwort des AreaFix/FileFix des Hubs auf %LIST: Zeilen „TAG   Beschreibung“ merken."""
+        kind = "f" if "file" in m.frm.lower() else "m"
+        n = 0
+        for line in m.body:
+            hit = self._DESC_LINE.match(line)
+            if hit and any(c.isalpha() for c in hit.group(1)) and hit.group(1) == hit.group(1).upper():
+                self.learn_descriptions(kind, hit.group(1), hit.group(2))
+                n += 1
+        if n:
+            log.info("FTN: %d Beschreibungen aus der Liste von %s gemerkt", n, m.frm)
 
     def _auto_local(self, tag: str, files: bool = False) -> str:
         """Ein freies Kürzel für das neue Brett (oder den Dateibereich): höchstens 20 Zeichen aus a-z, 0-9, _ und -."""
@@ -669,7 +721,7 @@ class FtnManager:
         return bool(link.host or link.use_nodelist) and bool(AUTO_TAG_RE.match(tag)) and any(
             fnmatch.fnmatchcase(tag, p) for p in self.cfg.auto_patterns)
 
-    def auto_file_area(self, link: Link, tag: str) -> Optional[str]:
+    def auto_file_area(self, link: Link, tag: str, desc: str = "") -> Optional[str]:
         """Für einen neuen TIC-Bereich von einem eigenen Uplink einen Dateibereich anlegen. Gibt das lokale Kürzel zurück."""
         cfg, db = self.cfg, self.server.db
         tag = tag.upper()
@@ -680,7 +732,7 @@ class FtnManager:
             if not self._auto_budget():
                 return None
             local = self._auto_local(tag, files=True)
-            db.create_file_area(local, tag, "FidoNet file area %s" % tag, read_level=0, download_level=10, upload_level=255)
+            db.create_file_area(local, tag, desc or self._wanted_desc("f", tag), read_level=0, download_level=10, upload_level=255)
             self._auto_folder("f", db.file_area_by_tag(local)["id"])
             spec = cfg.tic_areas[tag] = {"area": local, "name": tag}
             self._auto["files"][tag] = local
@@ -706,7 +758,7 @@ class FtnManager:
                 if not self._auto_budget():
                     return False
                 local = self._auto_local(tag)
-                db.create_area(local, tag, "FidoNet echo %s" % tag)
+                db.create_area(local, tag, self._wanted_desc("m", tag))
                 area = db.area_by_tag(local)
                 db.set_echotag(area["id"], tag)
                 self._auto_folder("m", area["id"])
@@ -1372,6 +1424,9 @@ class FtnManager:
             return self._route_netmail(link, m, res)
         if cfg.hub and m.to.strip().lower() in ("areafix", "areamgr", "areamanager"):
             return self._areafix(link, m, res)
+        if (m.orig.zone, m.orig.net, m.orig.node) == (link.address.zone, link.address.net, link.address.node) \
+                and m.frm.strip().lower() in ("areafix", "areamgr", "areamanager", "filefix", "allfix", "filemgr", "filemgr"):
+            self._learn_list(m)                                    # Antwort des Hubs: Beschreibungen mitnehmen
         if cfg.hub and cfg.tic_enabled and m.to.strip().lower() in ("filefix", "allfix", "filemgr"):
             return self._filefix(link, m, res)
         target = db.get_user_by_handle(m.to.strip())
