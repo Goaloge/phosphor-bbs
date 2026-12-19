@@ -1,5 +1,9 @@
 # Changes by version
 
+## 0.71.3 (2026-12-19)
+- Fixed: in the control panel’s retro look, **button labels** in highlighted table rows were invisible.
+- Fixed: the **menu editor** now offers the actions of enabled plugins (group “Plugins”) and saves them; `menucheck` accepts them too. If you place one in a menu yourself, the automatic menu item is left out.
+
 ## 0.71.2 (2026-12-19)
 - Handbook: mounting an external disk at boot.
 

@@ -1,5 +1,9 @@
 # Änderungen nach Version
 
+## 0.71.3 (2026-12-19)
+- Behoben: Im Retro-Aussehen der Oberfläche war die **Beschriftung von Knöpfen** in markierten Tabellenzeilen unsichtbar.
+- Behoben: Der **Menü-Editor** bietet jetzt die Aktionen eingeschalteter Plugins an (Gruppe „Plugins“) und speichert sie; `menucheck` kennt sie auch. Legst du eine selbst in ein Menü, entfällt der automatische Menüpunkt.
+
 ## 0.71.2 (2026-12-19)
 - Handbuch: externe Festplatte beim Start einbinden.
 

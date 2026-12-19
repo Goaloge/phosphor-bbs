@@ -105,10 +105,11 @@ CATALOG: Dict[str, tuple] = {
     "area_add": (G_SYSOP, "Einen Nachrichtenbereich anlegen.", "", ""),
 }
 
-GROUPS = [G_MENU, G_MSG, G_POST, G_FILES, G_QWK, G_ONLINE, G_PLAY, G_ME, G_SYSOP]
+G_PLUGINS = "Plugins"
+GROUPS = [G_MENU, G_MSG, G_POST, G_FILES, G_QWK, G_ONLINE, G_PLAY, G_ME, G_PLUGINS, G_SYSOP]
 
 
-def entries() -> List[Dict[str, Any]]:
+def entries(plugins: Dict[str, str] = {}) -> List[Dict[str, Any]]:
     """Alle Aktionen der BBS mit Gruppe, Beschreibung, Parameter und Mystic-Kürzeln, nach Gruppe geordnet."""
     from . import session  # noqa: F401  (registriert alle Aktionen)
     from .menus import ACTIONS, MYSTIC
@@ -117,7 +118,10 @@ def entries() -> List[Dict[str, Any]]:
         codes.setdefault(target, []).append(code)
     out = []
     for name in ACTIONS:
-        group, text, param, kind = CATALOG.get(name, (G_SYSOP, "", "", ""))
+        group, text, param, kind = CATALOG.get(name, (G_PLUGINS if "." in name else G_SYSOP, "", "", ""))
         out.append({"name": name, "group": group, "text": text, "param": param, "kind": kind, "mystic": sorted(codes.get(name, []))})
+    for name, title in plugins.items():                 # Aktion -> Titel des Plugins
+        if name not in ACTIONS:
+            out.append({"name": name, "group": G_PLUGINS, "text": "Plugin „%s“." % title, "param": "", "kind": "", "mystic": []})
     out.sort(key=lambda e: (GROUPS.index(e["group"]), e["name"]))
     return out

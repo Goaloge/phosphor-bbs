@@ -81,6 +81,7 @@ class PackageTests(Base):
         self.assertEqual(api.settings["place"], "Berlin")
         self.assertIn("demo.show", ACTIONS)
         self.assertTrue(api.notes)                                   # Taste M ist belegt: Hinweis statt Fehler
+        self.assertEqual(pluginpkg.actions(self.base, ["demo"]), {"demo.show": "demo"})   # für den Menü-Editor
         c = await self.telnet_login("alice")
         await asyncio.sleep(1.3)
         self.assertIn(("login", "alice", False), seen)

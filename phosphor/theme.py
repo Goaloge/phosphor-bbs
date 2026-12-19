@@ -39,6 +39,7 @@ class Theme:
     def __init__(self, base_dir: Path, name: str):
         self.base_dir, self.name = Path(base_dir), name
         self._plugin_log: List[tuple] = []             # Ergänzungen durch Plugins, damit `reload` sie wieder einsetzen kann
+        self._plugin_items: List[Dict[str, Any]] = []  # von Plugins eingefügte Menüpunkte
         dirs: List[Path] = []
         for d in (Path(base_dir) / "themes" / name, PKG_THEMES / name, PKG_THEMES / "default"):
             if d.is_dir() and d not in dirs:
@@ -118,7 +119,15 @@ class Theme:
                 try:
                     self.add_menu_item(entry[1], dict(entry[2]))
                 except ValueError:
-                    pass                                      # Taste inzwischen vergeben: das Plugin-Menü bleibt dann ohne den Punkt
+                    self._plugin_log.append(entry)            # Taste inzwischen vergeben: ohne den Punkt, bis sie wieder frei ist
+
+    def _placed(self, action: str) -> bool:
+        """Steht die Aktion schon in einem Punkt aus den Menü-Dateien (nicht von einem Plugin)?"""
+        from .menus import spec_names
+        own = {mid: {"items": [i for i in m.get("items", []) if not any(i is p for p in self._plugin_items)]}
+               for mid, m in self._menus.items()}
+        # nur Plugin-Aktionen (<plugin>.<name>): eingebaute wie „back“ dürfen mehrfach vorkommen
+        return "." in action and action in spec_names(own)
 
     def add_menu_item(self, menu_id: str, item: Dict[str, Any]) -> None:
         menu = self._menus.get(menu_id)
@@ -126,11 +135,15 @@ class Theme:
             raise ValueError("unknown menu: %s" % menu_id)
         if any(i["key"].upper() == item["key"].upper() for i in menu["items"]):
             raise ValueError("hotkey %s already used in menu %s" % (item["key"], menu_id))
+        if self._placed(item.get("action", "")):                    # der Sysop hat die Aktion selbst eingetragen
+            self._plugin_log.append(("item", menu_id, dict(item)))   # nimmt er sie wieder heraus, kommt der Punkt zurück
+            return
         items = menu["items"]
         if items and items[-1].get("action") in ("back", "logout"):     # Zurück/Auflegen bleibt unten
             items.insert(len(items) - 1, item)
         else:
             items.append(item)
+        self._plugin_items.append(item)
         self._plugin_log.append(("item", menu_id, dict(item)))
 
     def t(self, lang: str, key: str, **kw: Any) -> str:

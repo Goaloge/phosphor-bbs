@@ -16,7 +16,7 @@ from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional
 
 from .config import Config
-from . import ansiart
+from . import ansiart, pluginpkg
 from .theme import SCREEN_NAME, Theme, read_art
 
 MENU_ID = re.compile(r"^[a-z][a-z0-9_]{0,23}$")
@@ -141,16 +141,36 @@ class MenuStore:
     def _own_menus(self) -> Dict[str, Any]:
         return _json_load(self._dir() / "menus.json")
 
-    @staticmethod
-    def _actions() -> List[str]:
+    def _plugin_actions(self) -> Dict[str, str]:
+        return pluginpkg.actions(self.base, self._cfg().plugins_enabled)
+
+    def _actions(self) -> List[str]:
         from . import session  # noqa: F401  (registriert alle Aktionen)
         from .menus import ACTIONS
-        return sorted(ACTIONS)
+        return sorted(set(ACTIONS) | set(self._plugin_actions()))
 
-    def _problems(self, menus: Dict[str, Any], lang: Dict[str, Dict[str, str]]) -> List[str]:
+    def _kept(self, menus: Dict[str, Any]) -> set:
+        """Plugin-Aktionen, die schon in Menüs stehen (Plugin installiert, aber gerade aus oder nicht geladen):
+        sie dürfen das Speichern und Umsortieren nicht verhindern."""
+        from .menus import spec_names
+        installed = set(pluginpkg.names(self.base))
+        return {n for n in spec_names(menus) if "." in n and n.split(".")[0] in installed}
+
+    def _problems(self, menus: Dict[str, Any], lang: Dict[str, Dict[str, str]], extra: set) -> List[str]:
         from . import session  # noqa: F401
         from .menus import check_menus
-        return check_menus(menus, lang)
+        return check_menus(menus, lang, extra)
+
+    def _catalog(self) -> List[Dict[str, Any]]:
+        from . import menu_catalog
+        titles: Dict[str, str] = {}
+        for action, name in self._plugin_actions().items():
+            try:
+                m = pluginpkg.read(pluginpkg.find(self.base, name))
+            except pluginpkg.ManifestError:
+                m = {}
+            titles[action] = pluginpkg.text(m.get("title") or name)
+        return menu_catalog.entries(titles)
 
     def _langs(self, theme: Theme) -> List[str]:
         cfg = self._cfg()
@@ -166,11 +186,10 @@ class MenuStore:
             source = ("changed" if mid in own else "builtin") if mid in built.menus() else "custom"
             out.append({"id": mid, "source": source, "items": len(menu.get("items", [])), "screen": menu.get("screen") or "",
                         "title": {l: theme.t(l, menu.get("title", "")) for l in langs}})
-        from . import menu_catalog
         from .doors import load_doors
         games = [{"key": str(d["key"]).upper()[:1], "name": str(d["name"])[:60], "level": int(d.get("level", 0) or 0), "acs": str(d.get("acs") or "")}
                  for d in load_doors(self.base) if not d.get("hidden")]
-        return {"menus": out, "languages": langs, "actions": self._actions(), "catalog": menu_catalog.entries(), "theme": self._theme_name(),
+        return {"menus": out, "languages": langs, "actions": self._actions(), "catalog": self._catalog(), "theme": self._theme_name(),
                 "games": games}
 
     def menu(self, id: str) -> Dict[str, Any]:
@@ -220,7 +239,8 @@ class MenuStore:
             raise ValueError("Höchstens %d Menüpunkte." % MAX_ITEMS)
         if screen and not SCREEN_NAME.match(str(screen)):
             raise ValueError("Der Name der ANSI-Datei darf nur Buchstaben, Ziffern, _ und - enthalten.")
-        actions_known = set(self._actions())
+        kept = self._kept(theme.menus())
+        actions_known = set(self._actions()) | kept
         new_texts: Dict[str, Dict[str, str]] = {l: {} for l in langs}
 
         def keep_or_new(old_key: str, texts: Any, new_key: str, label: str) -> str:
@@ -345,9 +365,9 @@ class MenuStore:
 
         # Prüfen, ob die Änderung neue Probleme bringt, bevor etwas geschrieben wird
         lang_now = {l: dict(theme._lang.get(l, {})) for l in langs}
-        before = self._problems(dict(theme.menus()), lang_now)
+        before = self._problems(dict(theme.menus()), lang_now, actions_known)
         lang_new = {l: {**lang_now[l], **new_texts[l]} for l in langs}
-        after = self._problems({**theme.menus(), id: menu}, lang_new)
+        after = self._problems({**theme.menus(), id: menu}, lang_new, actions_known)
         fresh = [p for p in after if p not in before]
         if fresh:
             raise ValueError("Das Menü würde Probleme verursachen: " + " ".join(fresh[:3]))
@@ -373,7 +393,9 @@ class MenuStore:
         merged = {**built.menus(), **rest}
         langs = self._langs(theme)
         lang = {l: dict(theme._lang.get(l, {})) for l in langs}
-        fresh = [p for p in self._problems(merged, lang) if p not in self._problems(dict(theme.menus()), lang)]
+        known = set(self._plugin_actions()) | self._kept(theme.menus())
+        old_problems = self._problems(dict(theme.menus()), lang, known)
+        fresh = [p for p in self._problems(merged, lang, known) if p not in old_problems]
         if fresh:
             raise ValueError("Das Menü wird noch gebraucht: " + " ".join(fresh[:3]))
         _write(self._dir() / "menus.json", (json.dumps(rest, indent=2, ensure_ascii=False) + "\n").encode("utf-8"))

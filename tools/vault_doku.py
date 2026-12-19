@@ -243,6 +243,7 @@ ev = re.search(r"EVENTS = \{(.*?)\}", p, re.S).group(1)
 w("Plugin-API.md", FM("plugins") + "# Plugin-API\n\nZurück zu [[Phosphor BBS]] · Code: [[plugins]]\n\n"
   "Ein Plugin ist eine Python-Datei in `instance/plugins/` oder `phosphor/builtin_plugins/` (Namen `[a-z][a-z0-9_]{0,30}`) mit `setup(api)`. Aktiviert über `plugins_enabled` in `bbs.json`, Einstellungen unter `plugins.<name>`.\n\n"
   "**Ereignisse (Hooks, 30 s Zeitlimit, Fehler werden geloggt):** " + ", ".join("`%s`" % x.strip().strip('"') for x in ev.replace("\n", " ").split(",") if x.strip()) + "\n\n"
+  "**Menü-Editor (0.71.3):** Die BBS schreibt die registrierten Aktionen nach `data/plugins_status.json`; Oberfläche und `menucheck` lesen sie über `pluginpkg.actions` (kein Plugin-Code). Steht eine Aktion in einem Menü aus den Dateien, lässt `Theme.add_menu_item` den automatischen Punkt weg.\n\n"
   "**API-Objekt:** `api.server`, `api.db`, `api.settings`, `api.log`, `api.on(event)`, `api.action(name)`, `api.menu_item(menu_id, key, text, action, level)`, `api.strings(lang, tabelle)`, `api.get/set/delete(key)` (Speicher in Tabelle `plugin_kv`).\n\n"
   "**Hinweise:** `message_posted` bekommt bei Posts über NNTP `session=None`. Plugins laufen mit allen Rechten des BBS-Prozesses. Mitgeliefert: `hello`, `quote` in `phosphor/builtin_plugins/`.\n")
 

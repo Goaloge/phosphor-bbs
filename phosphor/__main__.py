@@ -153,11 +153,13 @@ def cmd_menucheck(args) -> int:
     from . import session  # noqa: F401  (registriert alle Menüaktionen)
     from .config import Config
     from .menus import check_menus
+    from . import pluginpkg
     from .theme import Theme
     base = Path(args.dir)
     cfg = Config.load(base / "config" / "bbs.json") if (base / "config" / "bbs.json").exists() else Config()
     theme = Theme(base, cfg.theme)
-    problems = check_menus(theme.menus(), {l: theme._lang[l] for l in cfg.languages if l in theme._lang})
+    problems = check_menus(theme.menus(), {l: theme._lang[l] for l in cfg.languages if l in theme._lang},
+                           pluginpkg.actions(base, cfg.plugins_enabled))
     for line in problems:
         print(line)
     print("%d Menü(s), %d Problem(e)." % (len(theme.menus()), len(problems)))

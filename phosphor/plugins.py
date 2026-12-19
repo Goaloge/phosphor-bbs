@@ -224,7 +224,7 @@ class PluginManager:
 
     def write_status(self) -> None:
         """Für die Steuer-Oberfläche (eigener Prozess): was geladen ist und was nicht."""
-        out = {n: {"ok": True, "notes": a.notes} for n, a in self.loaded.items()}
+        out = {n: {"ok": True, "notes": a.notes, "actions": a.actions} for n, a in self.loaded.items()}
         out.update({n: {"ok": False, "error": e} for n, e in self.errors.items()})
         try:
             path = self.server.base_dir / "data" / "plugins_status.json"

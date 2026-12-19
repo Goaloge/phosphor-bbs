@@ -198,6 +198,17 @@ def specs(value: Any) -> List[str]:
     return [p.strip() for p in parts if isinstance(p, str) and p.strip()][:MAX_CHAIN]
 
 
+def spec_names(menus: Dict[str, Any]) -> set:
+    """Namen aller Aktionen, die in den Menüs vorkommen."""
+    specs_all = []
+    for menu in menus.values():
+        if not isinstance(menu, dict):
+            continue
+        specs_all += [menu.get("on_enter"), menu.get("after")]
+        specs_all += [i.get("actions") or i.get("action") for i in menu.get("items") or [] if isinstance(i, dict)]
+    return {split_cond(one)[1].strip() for spec in specs_all for one in specs(spec)}
+
+
 _COND = re.compile(r"^\[([^\]]*)\]\s*(.*)$", re.S)
 
 
@@ -644,8 +655,9 @@ async def _menu_loop(s, menu_id: str, menu: Dict[str, Any]) -> None:
         redraw = True
 
 
-def check_menus(menus: Dict[str, Any], lang_tables: Dict[str, Dict[str, str]]) -> List[str]:
-    """Prüft menus.json auf Fehler, die erst im Betrieb auffallen würden. Liefert lesbare Meldungen (leer = in Ordnung)."""
+def check_menus(menus: Dict[str, Any], lang_tables: Dict[str, Dict[str, str]], extra: Any = ()) -> List[str]:
+    """Prüft menus.json auf Fehler, die erst im Betrieb auffallen würden. Liefert lesbare Meldungen (leer = in Ordnung).
+    `extra`: Aktionen von Plugins, die in diesem Prozess nicht geladen sind."""
     problems: List[str] = []
     if not isinstance(menus, dict) or "main" not in menus:
         return ["Das Menü „main“ fehlt."]
@@ -656,7 +668,7 @@ def check_menus(menus: Dict[str, Any], lang_tables: Dict[str, Dict[str, str]]) -
             name = canon(name)
             if cond and acs.validate(cond):
                 problems.append("%s: Bedingung „[%s]“: %s." % (where, cond, acs.validate(cond)))
-            if name not in ACTIONS:
+            if name not in ACTIONS and name not in extra:
                 problems.append("%s: unbekannte Aktion „%s“." % (where, name))
             elif name in ("goto", "gosub") and arg.strip() not in menus:
                 problems.append("%s: Menü „%s“ gibt es nicht." % (where, arg.strip()))

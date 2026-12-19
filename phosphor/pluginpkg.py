@@ -50,6 +50,25 @@ def names(base_dir: Path) -> List[str]:
     return sorted(found)
 
 
+def actions(base_dir: Path, enabled: List[str]) -> Dict[str, str]:
+    """Menüaktionen der eingeschalteten Plugins (Aktion -> Plugin), so wie die BBS sie beim letzten Start in
+    `data/plugins_status.json` gemeldet hat. Für Prüfer außerhalb der BBS: es wird kein Plugin-Code ausgeführt."""
+    try:
+        status = json.loads((Path(base_dir) / "data" / "plugins_status.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    out: Dict[str, str] = {}
+    for name, state in (status.items() if isinstance(status, dict) else []):
+        listed = state.get("actions") if isinstance(state, dict) else None
+        if name not in enabled or not isinstance(listed, list) or find(base_dir, name) is None:
+            continue
+        for full in listed:
+            head, _, tail = str(full).partition(".")
+            if head == name and NAME_RE.match(tail):
+                out[str(full)] = name
+    return out
+
+
 def parse(data: Any) -> Dict[str, Any]:
     if not isinstance(data, dict):
         raise ManifestError("plugin.json muss ein Objekt sein")
