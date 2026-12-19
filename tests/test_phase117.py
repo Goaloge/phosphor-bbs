@@ -35,6 +35,9 @@ class ArrangeTests(unittest.TestCase):
                 db.arrange("m", [(None, [a, a])])
             db.close()
         self.assertIn("FIDO", heading_line("FIDO", 80))
+        own = heading_line("FIDO", 80, "|13== {title} {line}|07", "=")
+        self.assertTrue(own.startswith("|13== FIDO ="), own)
+        self.assertIn("FIDO", heading_line("FIDO", 80, "kaputt", ""))              # ohne {title}: die Vorgabe
 
 
 class ListTests(Base):

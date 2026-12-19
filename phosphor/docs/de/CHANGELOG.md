@@ -1,5 +1,8 @@
 # Änderungen nach Version
 
+## 0.69.1 (2026-12-19)
+- Neu: **Trennzeile und Brettzeilen** sind unter „Texte“ in Farbe und Aufbau anpassbar.
+
 ## 0.69.0 (2026-12-19)
 - Neu: **Trennzeilen** in den Listen der Nachrichten- und Dateibereiche und in der Oberfläche **Anordnen** mit Ziehen und Ablegen.
 

@@ -1,5 +1,8 @@
 # Changes by version
 
+## 0.69.1 (2026-12-19)
+- New: **separator line and area rows** can be restyled under “Texte”.
+
 ## 0.69.0 (2026-12-19)
 - New: **separator lines** in the message and file area lists, and drag-and-drop **arranging** in the control panel.
 

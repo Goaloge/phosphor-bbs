@@ -38,11 +38,14 @@ def entries(db, kind: str, level: int, user_id: int):
     return shown, areas, by_id
 
 
-def heading_line(title: str, columns: int) -> str:
-    """„─ Titel ────“ über die Breite der Liste."""
+def heading_line(title: str, columns: int, template: str = "", char: str = "") -> str:
+    """Trennzeile aus der Vorlage `list.heading`: `{title}` ist der Text, `{line}` füllt den Rest der Breite mit `char`."""
     width = max(20, min(columns - 6, 72))
-    title = esc(title[:width - 6])
-    return "|09─ |14%s |09%s|07" % (title, "─" * max(2, width - 3 - len(title)))
+    template = template if "{title}" in template else "|09─ |14{title} |09{line}|07"
+    used = listview.visible_len(template.replace("{title}", "").replace("{line}", ""))
+    title = title[:max(1, width - used - 2)]
+    fill = (char.strip() or "─")[:1] * max(2, width - used - len(title))
+    return template.replace("{title}", esc(title)).replace("{line}", fill)
 
 
 def breadcrumb(by_id: Dict[int, Dict[str, Any]], cur: Optional[int]) -> List[str]:
@@ -78,7 +81,7 @@ async def browse(s, kind: str, open_area: OpenArea, title_key: str, header_key: 
             if what == "a":
                 title = under.get(item["id"], "")
                 if title and title != previous:
-                    above[n] = heading_line(title, s.term.width)
+                    above[n] = heading_line(title, s.term.width, s.t("list.heading"), s.t("list.heading.char"))
                 previous = title
 
         def lines(n: int) -> List[str]:
@@ -86,10 +89,11 @@ async def browse(s, kind: str, open_area: OpenArea, title_key: str, header_key: 
 
         def line(n: int) -> str:
             what, item = rows[n]
-            new = "|10%4d" % item[key_new if what == "a" else "new"] if item[key_new if what == "a" else "new"] else "|08%4d" % 0
-            name = esc(("[+] " + item["name"])[:22].ljust(22)) if what == "f" else esc(item["name"][:22].ljust(22))
-            return "|14%2d %s%s|07%5d %s|07  |08%s|07" % (n + 1, "|11" if what == "f" else "|15", name, item["total"], new,
-                                                          esc(item["description"][:30]))
+            new = item[key_new if what == "a" else "new"]
+            label = "[+] " + item["name"] if what == "f" else item["name"]
+            return s.t("list.row.area" if what == "a" else "list.row.folder", nr="%2d" % (n + 1), name=esc(label[:22].ljust(22)),
+                       total="%5d" % item["total"], new="%4d" % new, newcolor=s.t("list.new" if new else "list.zero"),
+                       desc=esc(item["description"][:30]))
 
         extra = await pre_header() if pre_header else ""
         path = s.t("tree.path", path=esc(" / ".join(breadcrumb(by_id, cur)))) + "\n" if cur is not None else ""

@@ -50,3 +50,17 @@ In the control panel under **Bereiche** (areas) press **Anordnen und Trennzeilen
 - **Speichern** saves everything at once.
 
 A separator is shown to everyone who may see at least one area below it. New areas (also those created from the networks) go to the end. A separator stays with the area below it: moving that area with ▲ ▼ in the normal list takes it along.
+
+## Look of the area list (since 0.69.1)
+Under **Texte** (texts, per theme and language) you can adapt the list. Colour codes are `|00` to `|15`.
+
+| Key | For | Placeholders |
+|---|---|---|
+| `list.heading` | separator line | `{title}` text, `{line}` fills the remaining width |
+| `list.heading.char` | character of the line, e.g. `─`, `═` or `-` | |
+| `list.row.area` / `list.row.folder` | row of an area / folder | `{nr}`, `{name}`, `{total}`, `{newcolor}`, `{new}`, `{desc}` |
+| `list.new` / `list.zero` | colour of the “new” number with / without new items | |
+| `list.frame`, `list.title` | frame and title | |
+| `msg.areas.header`, `files.areas.header` | column header | |
+
+Placeholders have fixed widths so the columns line up. If you change their order, adapt the column header. The selection bar keeps its own colour (`bar.color` or the caller's choice).

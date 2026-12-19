@@ -52,3 +52,17 @@ In der Oberfläche unter **Bereiche** drückst du bei den Nachrichten- oder Date
 - **Speichern** übernimmt alles auf einmal.
 
 Eine Trennzeile erscheint für jeden, der mindestens einen Bereich darunter sehen darf. Neu angelegte Bereiche (auch automatisch aus den Netzen) stehen am Ende und lassen sich dann einordnen. Trennzeilen bleiben beim Bereich darunter: Verschiebst du diesen mit ▲ ▼ in der normalen Liste, wandert die Trennzeile mit.
+
+## Aussehen der Bereichsliste (ab 0.69.1)
+Unter **Texte** (je Theme und Sprache) passt du die Liste an. Farbcodes sind `|00` bis `|15`.
+
+| Schlüssel | Wofür | Platzhalter |
+|---|---|---|
+| `list.heading` | Trennzeile | `{title}` Text, `{line}` füllt die restliche Breite |
+| `list.heading.char` | Zeichen der Linie, zum Beispiel `─`, `═` oder `-` | |
+| `list.row.area` / `list.row.folder` | Zeile eines Bereichs / Ordners | `{nr}`, `{name}`, `{total}`, `{newcolor}`, `{new}`, `{desc}` |
+| `list.new` / `list.zero` | Farbe der Zahl „Neu“, wenn es Neues gibt / nicht | |
+| `list.frame`, `list.title` | Rahmen und Titel | |
+| `msg.areas.header`, `files.areas.header` | Spaltenüberschrift | |
+
+Die Platzhalter haben feste Breiten, damit die Spalten untereinander stehen. Änderst du ihre Reihenfolge, passe die Spaltenüberschrift an. Der Auswahlbalken behält seine eigene Farbe (`bar.color` oder die Wahl des Anrufers).
