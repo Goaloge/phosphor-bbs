@@ -1,5 +1,15 @@
 # Changes by version
 
+## 0.67.0 (2026-12-19)
+- New in menus: **wire the arrow keys per item** (grid) and the commands **`msg_board`** and **`msg_post`** for a fixed board.
+
+## 0.66.0 (2026-12-19)
+- New in menus: **access per menu with a fallback menu**, **global items** and a command chain **after each item**.
+
+## 0.65.0 (2026-12-19)
+- New in menus: **yes/no and password questions**, a **condition per command**, `break`, `text`, `pause`, `callers:count`.
+- New: the menus **`login`** and **`logoff`** run by themselves.
+
 ## 0.64.0 (2026-12-19)
 - New: the BBS **answers PING netmail**, marks outgoing mail with the **time zone** and tells callers that netmail is not truly private.
 - New (hub): undeliverable netmail is **returned to the sender with the reason**.

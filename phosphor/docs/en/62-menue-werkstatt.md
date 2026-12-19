@@ -103,3 +103,48 @@ To add a new item (for example "MRC chat" with the action `door:C`): "+ Item", e
 - **Key (hotkey):** the "Taste" field of the menu item, one character. You may assign any key, digits and symbols too.
 - **Colour of an item:** "Farbe" at the menu item, for example `|07` or `|14`.
 - **Colour of the selection bar:** for everyone in **Einstellungen → Farbe des Auswahlbalkens** (`bar_color`), for one menu in the menu editor, for one item in the "Balken" field. Every caller can change it in their profile (action `set_bar_color`); their choice wins.
+
+## Questions, conditions, login and logoff (since 0.65.0)
+
+Every command in a chain may start with a **condition** in square brackets: `[s20]`, `[g:vips]`, `[h18-23]`, and after a question `[y]` (yes) or `[!y]` (no). Sysops are not exempt.
+
+| Command | Effect |
+|---|---|
+| `ask:Question` (Mystic `-Y`) | yes/no, Enter means yes |
+| `askno:Question` (`-N`) | yes/no, Enter means no |
+| `askpw:secret,Question` | the right password counts as yes (stored in plain text in `menus.json`) |
+| `break` (`-B`) | stop the chain |
+| `text:Line` (`GT`) | print text |
+| `pause` | wait for a key |
+| `callers:20` | the last 20 callers |
+
+A question must not contain `;`, which separates the commands.
+
+**Two menus run by themselves** once you create them (**Menus → new menu**):
+- `login`: after sign-in, before the start menu.
+- `logoff`: when the caller chooses `logout`. Not on time-outs or dropped connections.
+
+They need no items, only the on-enter chain (at most 10 commands). Example:
+
+- `login`: `callers;msg_newscan`
+- `logoff`: `ask:Show other boards?;[y]bbslist`
+
+The start menu, or the logoff, follows by itself.
+
+## Access, global items, after each item (since 0.66.0)
+
+- **Access: level / expression** protects the whole menu, also against `goto`. The `main` menu must not be protected.
+- **Fallback menu:** shown instead when access is missing. Without one the caller stays where they are.
+- **Global items:** create a menu with the id `global` (for example “Who is online”, “Help”) and tick “show global items” in the menus that should have them. A menu's own key wins.
+- **Run after each item:** a command chain that runs after an item of the menu was executed (not after “back”). Conditions such as `[s200]` work here too.
+
+## Wiring arrow keys and fixed boards (since 0.67.0)
+
+**Arrow keys (grid):** every menu item has an “arrow keys” field in the editor. It says which key leads from the highlighted item to which other one, for example `up=A down=C right=E`. Available: `up`, `down`, `left`, `right`, `home`, `end`, `pgup`, `pgdn`, `tab` and `esc`; the right side is the menu key of the target item. Keys without an entry behave as before. Lightbar only.
+
+| Command | Effect |
+|---|---|
+| `msg_board:tag` | opens exactly this board |
+| `msg_post:tag,Subject` | writes to this board; without a subject it is asked |
+
+The board's read and write permissions still apply.

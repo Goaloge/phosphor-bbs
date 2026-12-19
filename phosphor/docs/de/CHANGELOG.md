@@ -1,5 +1,15 @@
 # Änderungen nach Version
 
+## 0.67.0 (2026-12-19)
+- Neu in Menüs: **Pfeiltasten je Punkt frei verdrahten** (Grid) und die Befehle **`msg_board`** und **`msg_post`** für ein festes Brett.
+
+## 0.66.0 (2026-12-19)
+- Neu in Menüs: **Zugriffsschutz je Menü mit Ausweichmenü**, **globale Punkte** und eine Befehlskette **nach jedem Punkt**.
+
+## 0.65.0 (2026-12-19)
+- Neu in Menüs: **Ja/Nein- und Kennwortfragen**, eine **Bedingung je Befehl**, `break`, `text`, `pause`, `callers:Anzahl`.
+- Neu: Die Menüs **`login`** und **`logoff`** laufen von selbst.
+
 ## 0.64.0 (2026-12-19)
 - Neu: Die BBS **beantwortet PING-Netmails**, kennzeichnet ausgehende Post mit der **Zeitzone** und weist beim Schreiben darauf hin, dass Netmail nicht sicher privat ist.
 - Neu (Hub): Unzustellbare Netmail geht **mit Begründung an den Absender zurück**.

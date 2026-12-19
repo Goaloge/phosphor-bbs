@@ -248,7 +248,8 @@ async def ensure_real_name(s) -> bool:
     return True
 
 
-async def write_message(s, area: Dict[str, Any], reply: Optional[Dict[str, Any]] = None) -> bool:
+async def write_message(s, area: Dict[str, Any], reply: Optional[Dict[str, Any]] = None,
+                        preset: str = "") -> bool:
     if not can_post(s, area):
         await s.say("msg.noaccess")
         return False
@@ -258,6 +259,9 @@ async def write_message(s, area: Dict[str, Any], reply: Optional[Dict[str, Any]]
         return False
     if reply:
         subject = reply_subject(reply["subject"])
+        await s.say("msg.subject.auto", subj=esc(subject))
+    elif preset:
+        subject = preset
         await s.say("msg.subject.auto", subj=esc(subject))
     else:
         subject = (await s.prompt("msg.subject", 60)).strip()
@@ -401,6 +405,32 @@ async def _paged_raw(s, rows: List[str], limit: int) -> None:
             await s.term.send("|07\n")
             if key.upper() == "Q":
                 return
+
+
+async def _board(s, tag: str) -> Optional[Dict[str, Any]]:
+    """Das Brett mit diesem Kürzel, sofern der Anrufer es lesen darf."""
+    found = next((a for a in s.server.db.areas(s.level, s.user["id"]) if a["tag"].lower() == tag.strip().lower()), None)
+    if found is None:
+        await s.say("msg.noaccess")
+        await s.pause()
+    return found
+
+
+@action("msg_board")
+async def msg_board(s, arg: str) -> None:
+    """`msg_board:kuerzel` öffnet genau dieses Brett."""
+    area = await _board(s, arg)
+    if area:
+        await read_area(s, area)
+
+
+@action("msg_post")
+async def msg_post(s, arg: str) -> None:
+    """`msg_post:kuerzel,Betreff` schreibt in dieses Brett; ohne Betreff wird er erfragt."""
+    tag, _, subject = arg.partition(",")
+    area = await _board(s, tag)
+    if area:
+        await write_message(s, area, preset=subject.strip()[:60])
 
 
 @action("msg_areas")

@@ -103,3 +103,48 @@ So legst du einen neuen Punkt (zum Beispiel „MRC Chat“ mit der Aktion `door:
 - **Taste (Hotkey):** das Feld „Taste“ am Menüpunkt, ein Zeichen. Du kannst jede Taste frei vergeben, auch Zahlen und Zeichen.
 - **Farbe des Punkts:** am Menüpunkt „Farbe“, zum Beispiel `|07` oder `|14`.
 - **Farbe des Auswahlbalkens:** für alle in **Einstellungen → Farbe des Auswahlbalkens** (`bar_color`), für ein Menü im Menü-Editor, für einen Punkt im Feld „Balken“. Jeder Anrufer kann sie selbst im Profil ändern (Aktion `set_bar_color`); seine Wahl geht vor.
+
+## Fragen, Bedingungen, Login und Logoff (ab 0.65.0)
+
+Vor jeden Befehl einer Kette kann eine **Bedingung** in eckigen Klammern: `[s20]`, `[g:vips]`, `[h18-23]`, und nach einer Frage `[y]` (Ja) oder `[!y]` (Nein). Für Sysops gelten diese Bedingungen genauso.
+
+| Befehl | Wirkung |
+|---|---|
+| `ask:Frage` (Mystic `-Y`) | Ja/Nein, Enter heißt Ja |
+| `askno:Frage` (`-N`) | Ja/Nein, Enter heißt Nein |
+| `askpw:Kennwort,Frage` | richtiges Kennwort zählt wie Ja (steht im Klartext in `menus.json`) |
+| `break` (`-B`) | Kette abbrechen |
+| `text:Zeile` (`GT`) | Text ausgeben |
+| `pause` | auf eine Taste warten |
+| `callers:20` | die letzten 20 Anrufer |
+
+Ein `;` darf im Fragetext nicht vorkommen, es trennt die Befehle.
+
+**Zwei Menüs laufen von selbst**, wenn du sie anlegst (**Menüs → Neues Menü**):
+- `login`: nach der Anmeldung, vor dem Startmenü.
+- `logoff`: wenn der Anrufer `logout` wählt. Nicht beim Zeitablauf oder wenn die Verbindung abreißt.
+
+Sie brauchen keine Punkte, nur „Beim Betreten ausführen“ (höchstens 10 Befehle). Beispiel:
+
+- `login`: `callers;msg_newscan`
+- `logoff`: `ask:Weitere Mailboxen anzeigen?;[y]bbslist`
+
+Danach geht es von selbst ins Startmenü beziehungsweise zum Abmelden.
+
+## Zugriffsschutz, globale Punkte, nach jedem Punkt (ab 0.66.0)
+
+- **Zugriff: Stufe / Ausdruck** schützt das ganze Menü, auch gegen `goto`. Das Hauptmenü `main` darf keinen Schutz haben.
+- **Ausweichmenü:** erscheint stattdessen, wenn der Zugriff fehlt. Ohne Angabe bleibt der Anrufer, wo er ist.
+- **Globale Punkte:** Lege ein Menü mit der Kennung `global` an (zum Beispiel „Wer ist online“, „Hilfe“) und setze bei den gewünschten Menüs den Haken „Globale Punkte anzeigen“. Hat das Menü dieselbe Taste schon, gilt seine eigene.
+- **Nach jedem Punkt ausführen:** eine Befehlskette, die läuft, nachdem ein Punkt des Menüs ausgeführt wurde (nicht nach „Zurück“). Bedingungen wie `[s200]` gelten auch hier.
+
+## Pfeiltasten verdrahten und feste Bretter (ab 0.67.0)
+
+**Pfeiltasten (Grid):** Jeder Menüpunkt hat im Editor das Feld „Pfeiltasten“. Dort steht, welche Taste vom markierten Punkt zu welchem anderen führt, zum Beispiel `up=A down=C right=E`. Möglich sind `up`, `down`, `left`, `right`, `home`, `end`, `pgup`, `pgdn`, `tab` und `esc`; rechts steht die Menütaste des Zielpunkts. Ohne Angabe verhält sich die Taste wie bisher. Das wirkt nur mit Lightbar.
+
+| Befehl | Wirkung |
+|---|---|
+| `msg_board:kürzel` | öffnet genau dieses Brett |
+| `msg_post:kürzel,Betreff` | schreibt in dieses Brett; ohne Betreff wird er erfragt |
+
+Lese- und Schreibrechte des Bretts gelten weiterhin.

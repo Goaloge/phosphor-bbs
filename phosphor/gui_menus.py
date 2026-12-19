@@ -88,6 +88,17 @@ def _doors_view(menu: Dict[str, Any]) -> Dict[str, Any]:
     return {"on": True, "x": ",".join(str(x) for x in lay["x"]), "y": lay["y"], "rows": lay["rows"], "width": lay["width"]}
 
 
+def _check_one(one: str, known: set, where: str) -> None:
+    """Ein Befehl einer Kette, mit oder ohne `[Bedingung]`; Mystic-Kürzel gelten auch."""
+    from .acs import validate
+    from .menus import canon, split_cond
+    cond, name, _arg = split_cond(one)
+    if cond and validate(cond):
+        raise ValueError("%s: Bedingung [%s]: %s" % (where, cond[:60], validate(cond)))
+    if canon(name) not in known:
+        raise ValueError("%s: Die Aktion „%s“ gibt es nicht." % (where, name[:30]))
+
+
 class MenuStore:
     def __init__(self, base: Path, audit: Callable[[str], None] = lambda _t: None):
         self.base = Path(base)
@@ -167,11 +178,15 @@ class MenuStore:
                           "text": {l: theme.t(l, it.get("text", "")) for l in langs},
                           "actions": ";".join(acts) if isinstance(acts, list) else str(acts),
                           "level": it.get("level", 0), "acs": it.get("acs", ""), "x": it.get("x"), "y": it.get("y"),
-                          "width": it.get("width"), "fg": it.get("fg", ""), "hl": it.get("hl", ""), "keyfg": it.get("keyfg", "")})
+                          "width": it.get("width"), "fg": it.get("fg", ""), "hl": it.get("hl", ""), "keyfg": it.get("keyfg", ""),
+                          "nav": " ".join("%s=%s" % kv for kv in it.get("nav", {}).items())})
         on_enter = menu.get("on_enter") or ""
         return {"id": id, "languages": langs, "title_key": menu.get("title", ""),
                 "title": {l: theme.t(l, menu.get("title", "")) for l in langs}, "items": items,
                 "on_enter": ";".join(on_enter) if isinstance(on_enter, list) else str(on_enter),
+                "after": ";".join(menu["after"]) if isinstance(menu.get("after"), list) else str(menu.get("after") or ""),
+                "level": menu.get("level", 0), "acs": menu.get("acs", ""), "fallback": menu.get("fallback", ""),
+                "global": bool(menu.get("global")),
                 "screen": menu.get("screen") or "", "prompt_y": menu.get("prompt_y"), "art_labels": bool(menu.get("art_labels")),
                 "bar": menu.get("bar") or "", "doors": _doors_view(menu),
                 "source": ("changed" if id in self._own_menus() else "builtin") if id in built.menus() else "custom"}
@@ -179,7 +194,8 @@ class MenuStore:
     # -- Menü speichern und löschen
     def menu_save(self, id: str, title: Dict[str, str], items: List[Dict[str, Any]], title_key: str = "", on_enter: str = "",
                   screen: str = "", prompt_y: Any = None, is_new: bool = False,
-                  art_labels: Any = None, bar: Any = None, doors: Any = None) -> Dict[str, Any]:
+                  art_labels: Any = None, bar: Any = None, doors: Any = None, after: Any = None,
+                  level: Any = None, acs: Any = None, fallback: Any = None, use_global: Any = None) -> Dict[str, Any]:
         from .acs import validate as acs_validate
         from .menus import specs
         if not isinstance(id, str) or not MENU_ID.match(id):
@@ -227,9 +243,7 @@ class MenuStore:
             if not acts:
                 raise ValueError("%s: Eine Aktion fehlt." % where)
             for one in acts:
-                name = one.partition(":")[0]
-                if not ACTION_NAME.match(name) or name not in actions_known:
-                    raise ValueError("%s: Die Aktion „%s“ gibt es nicht." % (where, name[:30]))
+                _check_one(one, actions_known, where)
             item: Dict[str, Any] = {"key": key, "text": keep_or_new(str(raw.get("text_key") or ""), raw.get("text"),
                                                                     "custom.%s.item%d" % (id, ord(key)), where),
                                     "actions": acts if len(acts) > 1 else acts[0]}
@@ -256,13 +270,18 @@ class MenuStore:
                     if not re.fullmatch(r"(\|\d\d)+", v) or len(v) > 20:
                         raise ValueError("%s: „%s“ besteht aus Farbcodes wie |15 oder |17|15." % (where, field))
                     item[field] = v
+            if raw.get("nav"):
+                from .menus import parse_nav
+                try:
+                    item["nav"] = parse_nav(raw["nav"])
+                except ValueError as exc:
+                    raise ValueError("%s: Pfeiltasten: %s" % (where, exc))
             out_items.append(item)
-        if not out_items:
+        if not out_items and id not in ("login", "logoff"):
             raise ValueError("Ein Menü braucht mindestens einen Punkt.")
         menu["items"] = out_items
         for one in specs(on_enter or ""):
-            if one.partition(":")[0] not in actions_known:
-                raise ValueError("Beim Betreten: Die Aktion „%s“ gibt es nicht." % one.partition(":")[0][:30])
+            _check_one(one, actions_known, "Beim Betreten")
         if on_enter and specs(on_enter):
             menu["on_enter"] = ";".join(specs(on_enter))
         if screen:
@@ -293,6 +312,25 @@ class MenuStore:
                              "rows": _int(doors.get("rows"), "Zeilen je Spalte", 1, 100, 5), "width": _int(doors.get("width"), "Breite der Spiele", 1, 255, 34)}
         elif doors not in (False, {}) and not (isinstance(doors, dict) and not doors.get("on")):
             raise ValueError("Ungültige Angabe zu den Spielen.")
+        old = theme.menus().get(id) or {}                        # None = Feld nicht mitgeschickt: bisherigen Wert behalten
+        after = old.get("after", "") if after is None else after
+        for one in specs(after or ""):
+            _check_one(one, actions_known, "Nach jedem Punkt")
+        if specs(after or ""):
+            menu["after"] = ";".join(specs(after))
+        lvl = _int(old.get("level") if level is None else level, "Menü: Stufe", 0, 255, 0)
+        if lvl:
+            menu["level"] = lvl
+        expr = str(old.get("acs", "") if acs is None else acs).strip()
+        if expr:
+            if acs_validate(expr):
+                raise ValueError("Menü: Zugriffs-Ausdruck: %s" % acs_validate(expr))
+            menu["acs"] = expr
+        fb = str(old.get("fallback", "") if fallback is None else fallback).strip()
+        if fb:
+            menu["fallback"] = fb
+        if old.get("global") if use_global is None else use_global in (True, "1", "true"):
+            menu["global"] = True
         old_timer = (theme.menus().get(id) or {}).get("timer")   # nur in der Datei pflegbar: beim Speichern behalten
         if old_timer is not None:
             menu["timer"] = old_timer

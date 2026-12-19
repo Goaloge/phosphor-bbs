@@ -8,6 +8,7 @@ Begriffe (durch Leerzeichen, `&`, `|` oder Klammern getrennt):
   c<n>      mindestens n Anrufe                 a<n>       Konto mindestens n Tage alt
   p<n>      mindestens n freigegebene Uploads   h<a>-<b>   Uhrzeit (Stunde) von a bis b, auch über Mitternacht
   w<a>-<b>  Wochentag 1=Mo ... 7=So (auch w6 allein)
+  y                  die letzte Ja/Nein- oder Passwortfrage wurde bejaht (nur in Menü-Befehlsketten)
 Verknüpfung: Leerzeichen oder `&` = UND, `|` = ODER, `!` = NICHT, Klammern gruppieren. UND bindet stärker als ODER.
 Ein leerer Ausdruck erlaubt alle. Ein ungültiger gespeicherter Ausdruck erlaubt niemanden (aber Sysops ab Stufe 200
 umgehen ACS in Bereichen und Menüs, damit sie sich nicht aussperren). Es wird nie Code ausgeführt.
@@ -25,7 +26,7 @@ MAX_DEPTH = 12
 NAME = r"[A-Za-z0-9_.\-]{1,40}"
 TERM_RE = re.compile(r"([A-Za-z])(?::(%s)|(\d{1,6})(?:-(\d{1,6}))?)?" % NAME)
 PREDICATES = {"s": "num", "c": "num", "a": "num", "p": "num", "g": "name", "u": "name", "l": "name",
-              "h": "range", "w": "range"}
+              "h": "range", "w": "range", "y": "flag"}
 
 
 class AcsError(ValueError):
@@ -44,6 +45,7 @@ class Ctx:
     age_days: int = 0
     up_files: int = 0
     lang: str = ""
+    yes: bool = False                                 # Antwort auf die letzte Frage in einer Menükette
     now: Optional[time.struct_time] = None
 
     @classmethod
@@ -85,6 +87,10 @@ def _predicate(raw: str, pos: int):
     if kind is None:
         raise AcsError("unknown term %r" % raw, pos)
     name, a, b = m.group(2), m.group(3), m.group(4)
+    if kind == "flag":
+        if name is not None or a is not None:
+            raise AcsError("%s takes no value" % letter, pos)
+        return ("pred", letter, None)
     if kind == "name":
         if name is None:
             raise AcsError("%s needs a name, e.g. %s:value" % (letter, letter), pos)
@@ -181,6 +187,8 @@ def _eval(node, ctx: Ctx) -> bool:
         return not _eval(node[1], ctx)
     _, letter, arg = node
     now = ctx.now or time.localtime()
+    if letter == "y":
+        return ctx.yes
     if letter == "s":
         return ctx.level >= arg
     if letter == "g":
@@ -252,6 +260,8 @@ def describe(text: str) -> str:
         if n[0] == "not":
             return "NOT " + d(n[1])
         _, letter, arg = n
+        if letter == "y":
+            return "answered yes"
         if letter in _WORDS:
             return _WORDS[letter] % arg
         lo, hi = arg

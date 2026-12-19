@@ -73,7 +73,8 @@ async def who(s, arg: str) -> None:
 @action("callers")
 async def callers(s, arg: str) -> None:
     await s.say("callers.title")
-    for row in s.server.db.recent_calls(10):
+    count = min(99, max(1, int(arg))) if arg.strip().isdigit() else 10
+    for row in s.server.db.recent_calls(count):
         await s.term.send("|15%-22s|07%-20s|08%s|07\n" % (
             row["handle"], (row["location"] or "-")[:19], _fmt(row["at"])))
     await s.pause()

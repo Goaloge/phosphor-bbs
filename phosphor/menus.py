@@ -1,10 +1,12 @@
 """Menü-Engine: Lightbar (Pfeiltasten + Enter) und Hotkeys. Menüs stehen in menus.json."""
 from __future__ import annotations
 
+import hmac
 import re
+from dataclasses import replace
 from typing import Any, Awaitable, Callable, Dict, List, Optional, Tuple
 
-from . import barcolor
+from . import acs, barcolor
 from .terminal import render
 from .theme import SCREEN_NAME
 
@@ -58,7 +60,68 @@ ACTIONS["return"] = _back
 
 @action("logout")
 async def _logout(s, arg: str) -> None:
+    if not getattr(s, "logging_off", False):          # das Menü „logoff“ läuft einmal, auch wenn es selbst `logout` enthält
+        s.logging_off = True
+        await run_flow(s, "logoff")
     raise LogoutRequest()
+
+
+async def run_flow(s, menu_id: str) -> None:
+    """Die Menüs `login` und `logoff` laufen von selbst, wenn es sie gibt: mit Punkten als Menü, sonst nur ihre Befehlskette."""
+    menu = s.theme.menus().get(menu_id)
+    if not menu or not allowed(s, menu):
+        return
+    if menu.get("items"):
+        await run_menu(s, menu_id)
+    elif menu.get("on_enter"):
+        await run_action(s, menu["on_enter"])
+
+
+async def _yes_no(s, text: str, default: bool) -> str:
+    await s.term.send("%s |08(%s) |15" % (s.t(text), "J/n" if default and s.lang == "de" else "j/N" if s.lang == "de"
+                                          else "Y/n" if default else "y/N"), s.ctx())
+    key = await s.term.read_key()
+    yes = True if key in ("y", "Y", "j", "J") else False if key in ("n", "N") else default
+    await s.term.send("|07\n")
+    return "yes" if yes else "no"
+
+
+@action("ask")
+async def _ask(s, arg: str) -> str:
+    """Ja/Nein-Frage, Vorgabe Ja. Folgende Befehle mit `[y]` laufen nur bei Ja."""
+    return await _yes_no(s, arg.strip(), True)
+
+
+@action("askno")
+async def _askno(s, arg: str) -> str:
+    return await _yes_no(s, arg.strip(), False)
+
+
+@action("askpw")
+async def _askpw(s, arg: str) -> str:
+    """`askpw:Geheim,Kennwort: ` – ein richtiges Kennwort zählt wie ein Ja."""
+    secret, _, text = arg.partition(",")
+    await s.term.send((s.t(text.strip()) if text.strip() else "?") + " |15", s.ctx())
+    typed = await s.term.read_line(40, True)
+    await s.term.send("|07\n")
+    ok = bool(secret) and hmac.compare_digest(typed.encode(), secret.encode())
+    return "yes" if ok else "no"
+
+
+@action("break")
+async def _break(s, arg: str) -> str:
+    """Bricht die Befehlskette ab."""
+    return "break"
+
+
+@action("text")
+async def _text(s, arg: str) -> None:
+    await s.term.send(s.t(arg) + "|07\n", s.ctx())
+
+
+@action("pause")
+async def _pause(s, arg: str) -> None:
+    await s.pause()
 
 
 @action("stub")
@@ -82,6 +145,7 @@ async def _show(s, arg: str) -> None:
 # Mystic-Kürzel für Menübefehle, auf die nächstliegende Aktion der BBS abgebildet. So lassen sich Menüs und Wissen aus Mystic
 # übernehmen: `GO:main` statt `goto:main`. Kürzel ohne Gegenstück (Skripte, Semaphore, DOSXTRN …) gibt es hier nicht.
 MYSTIC: Dict[str, str] = {
+    "-Y": "ask", "-N": "askno", "-B": "break", "GT": "text",
     "GO": "goto", "GS": "gosub", "GR": "back", "GH": "logout", "GI": "logout", "GD": "show", "GV": "show",
     "GL": "callers", "GU": "userlist", "GN": "oneliners", "GP": "chat", "G?": "help_manual", "GA": "gallery", "GE": "edit_profile",
     "BL": "bbslist", "BS": "bbslist", "BA": "bbslist", "IT": "telnet",
@@ -101,6 +165,29 @@ def canon(name: str) -> str:
     return name if name in ACTIONS else MYSTIC.get(name.upper(), name)
 
 
+NAV_KEYS = ("UP", "DOWN", "LEFT", "RIGHT", "HOME", "END", "PGUP", "PGDN", "TAB", "ESC")
+
+
+def parse_nav(text: str) -> Dict[str, str]:
+    """`"up=A down=B"` -> {"up": "A", "down": "B"}: welche Taste markiert welchen Punkt. Wirft ValueError."""
+    out: Dict[str, str] = {}
+    for part in str(text or "").replace(",", " ").split():
+        name, eq, target = part.partition("=")
+        if not eq or name.upper() not in NAV_KEYS or len(target) != 1:
+            raise ValueError("„%s“: erwartet wird taste=punkt, Tasten: %s." % (part[:20], ", ".join(k.lower() for k in NAV_KEYS)))
+        out[name.lower()] = target
+    return out
+
+
+def _nav_target(items: List[Dict[str, Any]], sel: int, key: str) -> Optional[int]:
+    """Grid-Menü: der Punkt, zu dem diese Taste vom markierten Punkt führt, sonst None."""
+    if not 0 <= sel < len(items) or key not in NAV_KEYS:
+        return None
+    nav = items[sel].get("nav")
+    want = str(nav.get(key.lower(), "")).upper() if isinstance(nav, dict) else ""
+    return next((n for n, i in enumerate(items) if str(i["key"]).upper() == want), None) if want else None
+
+
 MAX_CHAIN = 10          # Aktionen hintereinander in einem Menüpunkt
 MAX_DEPTH = 16          # geschachtelte Menüs (schützt vor Kreisen in menus.json)
 
@@ -111,18 +198,45 @@ def specs(value: Any) -> List[str]:
     return [p.strip() for p in parts if isinstance(p, str) and p.strip()][:MAX_CHAIN]
 
 
+_COND = re.compile(r"^\[([^\]]*)\]\s*(.*)$", re.S)
+
+
+def split_cond(one: str) -> Tuple[str, str, str]:
+    """`[s20 y]show:x` -> ("s20 y", "show", "x"). Ohne Klammern ist die Bedingung leer."""
+    m = _COND.match(one.strip())
+    cond, rest = (m.group(1).strip(), m.group(2)) if m else ("", one)
+    name, _, arg = rest.partition(":")
+    return cond, name, arg
+
+
+def _met(s, cond: str, yes: bool) -> bool:
+    """Bedingung eines Befehls. Ohne Sysop-Ausnahme: sonst liefe `[y]` beim Sysop auch nach Nein."""
+    ctx = s.server.db.acs_context(s.user["id"]) if s.user else None
+    if ctx is None:
+        return False
+    return acs.matches(cond, replace(ctx, level=s.level, yes=yes, lang=str(s.lang).lower()))
+
+
 async def run_action(s, spec: Any) -> Optional[str]:
     """Führt eine oder mehrere Aktionen nacheinander aus. Liefert eine `back`/`return` weiter und bricht dann ab."""
+    yes = False
     for one in specs(spec):
-        name, _, arg = one.partition(":")
+        cond, name, arg = split_cond(one)
+        if cond and not _met(s, cond, yes):
+            continue
         name = canon(name)
         fn = ACTIONS.get(name)
         if fn is None:
             await s.say("action.unknown", name=name)
             await s.pause()
             return None
-        if await fn(s, arg) == "back":
+        result = await fn(s, arg)
+        if result == "back":
             return "back"
+        if result == "break":
+            return None
+        if result in ("yes", "no"):
+            yes = result == "yes"
     return None
 
 
@@ -170,11 +284,15 @@ def _door_items(s, menu: Dict[str, Any], taken: set) -> List[Dict[str, Any]]:
 
 
 def _visible(s, menu: Dict[str, Any]) -> List[Dict[str, Any]]:
-    """Menüpunkte, die Stufe UND optionalen ACS-Ausdruck (`"acs"` im Menüpunkt) erfüllen; dazu die Spiele, wenn das Menü `doors` hat."""
-    items = [i for i in menu["items"] if s.level >= i.get("level", 0)
-             and (not i.get("acs") or (s.user is not None and s.server.db.acs_ok(i["acs"], s.user["id"], s.level)))]
+    """Menüpunkte, die Stufe UND optionalen ACS-Ausdruck (`"acs"` im Menüpunkt) erfüllen; dazu die Spiele, wenn das Menü `doors` hat,
+    und mit `"global": true` die Punkte des Menüs `global` (eigene Tasten gehen vor)."""
+    items = [i for i in menu["items"] if allowed(s, i)]
     if menu.get("doors"):                              # die Spiele zuerst, die festen Punkte (Zurück …) darunter
         items = _door_items(s, menu, {str(i["key"]).upper() for i in items}) + items
+    shared = s.theme.menus().get("global") if menu.get("global") else None
+    if shared and shared is not menu and allowed(s, shared):
+        taken = {str(i["key"]).upper() for i in items}
+        items = items + [i for i in shared["items"] if allowed(s, i) and str(i["key"]).upper() not in taken]
     return items
 
 
@@ -363,8 +481,26 @@ async def _paint(s, top: int, items, n: int, selected: bool) -> None:
     await s.term.send(text, s.ctx())
 
 
+def allowed(s, menu: Dict[str, Any]) -> bool:
+    """Darf der Anrufer dieses Menü oder diesen Punkt? Stufe (`level`) und Ausdruck (`acs`)."""
+    if s.level < menu.get("level", 0):
+        return False
+    return not menu.get("acs") or (s.user is not None and s.server.db.acs_ok(menu["acs"], s.user["id"], s.level))
+
+
+def _resolve(s, menu_id: str) -> Tuple[str, Optional[Dict[str, Any]]]:
+    """Das Menü, das wirklich geöffnet wird: ohne Zugriff das Ausweichmenü (`fallback`), sonst keines."""
+    menus, seen = s.theme.menus(), set()
+    while menu_id in menus and menu_id not in seen:
+        seen.add(menu_id)
+        if allowed(s, menus[menu_id]):
+            return menu_id, menus[menu_id]
+        menu_id = str(menus[menu_id].get("fallback") or "")
+    return menu_id, None
+
+
 async def run_menu(s, menu_id: str) -> None:
-    menu = s.theme.menus().get(menu_id)
+    menu_id, menu = _resolve(s, menu_id)
     if not menu:
         return
     depth = getattr(s, "menu_depth", 0)
@@ -452,6 +588,19 @@ async def _menu_loop(s, menu_id: str, menu: Dict[str, Any]) -> None:
                 continue
             key = items[hit]["key"]
         fired = False
+        jump = _nav_target(items, sel, key) if _lightbar(s) else None
+        if jump is not None:                          # eigene Verdrahtung des Punktes geht vor der üblichen Nachbarschaft
+            if art_mode:
+                keys = bool(menu.get("art_labels"))
+                await s.term.send(_art_label(s, items[sel], False, keys) + _art_label(s, items[jump], True, keys)
+                                  + s.term.goto(1, menu["prompt_y"] if isinstance(menu.get("prompt_y"), int)
+                                                and menu["prompt_y"] >= 1 else s.term.height), s.ctx())
+            else:
+                await _paint(s, top, items, sel, False)
+                await _paint(s, top, items, jump, True)
+                await s.term.send(s.term.goto(1, top + len(items) + 3))
+            sel = jump
+            continue
         if art_mode and key in ("UP", "DOWN", "LEFT", "RIGHT"):
             if _lightbar(s) and sel >= 0:
                 new = _neighbour(items, sel, key)
@@ -490,6 +639,8 @@ async def _menu_loop(s, menu_id: str, menu: Dict[str, Any]) -> None:
             await s.term.send("\n" if not _lightbar(s) else "|CR")
         if await run_action(s, item.get("actions") or item.get("action")) == "back":
             return
+        if menu.get("after") and await run_action(s, menu["after"]) == "back":      # nach jedem gewählten Punkt
+            return
         redraw = True
 
 
@@ -501,8 +652,10 @@ def check_menus(menus: Dict[str, Any], lang_tables: Dict[str, Dict[str, str]]) -
 
     def known(spec: Any, where: str) -> None:
         for one in specs(spec):
-            name, _, arg = one.partition(":")
+            cond, name, arg = split_cond(one)
             name = canon(name)
+            if cond and acs.validate(cond):
+                problems.append("%s: Bedingung „[%s]“: %s." % (where, cond, acs.validate(cond)))
             if name not in ACTIONS:
                 problems.append("%s: unbekannte Aktion „%s“." % (where, name))
             elif name in ("goto", "gosub") and arg.strip() not in menus:
@@ -517,6 +670,14 @@ def check_menus(menus: Dict[str, Any], lang_tables: Dict[str, Dict[str, str]]) -
                 problems.append("Menü „%s“: Titeltext „%s“ fehlt in %s." % (mid, menu.get("title"), lang))
         if menu.get("on_enter"):
             known(menu["on_enter"], "Menü „%s“ (on_enter)" % mid)
+        if menu.get("after"):
+            known(menu["after"], "Menü „%s“ (after)" % mid)
+        if menu.get("acs") and acs.validate(str(menu["acs"])):
+            problems.append("Menü „%s“: „acs“: %s." % (mid, acs.validate(str(menu["acs"]))))
+        if mid == "main" and (menu.get("acs") or menu.get("level")):
+            problems.append("Menü „main“: Das Hauptmenü darf keinen Zugriffsschutz haben, sonst sperrst du Anrufer aus.")
+        if menu.get("fallback") and menu["fallback"] not in menus:
+            problems.append("Menü „%s“: Ausweichmenü „%s“ gibt es nicht." % (mid, menu["fallback"]))
         if menu.get("timer") is not None:
             if _timer(menu) is None:
                 problems.append("Menü „%s“: „timer“ braucht „seconds“ (%d bis %d) und „action“." % (mid, TIMER_MIN, TIMER_MAX))
@@ -549,6 +710,11 @@ def check_menus(menus: Dict[str, Any], lang_tables: Dict[str, Dict[str, str]]) -
                     problems.append("%s: „%s“ muss eine Zahl von 1 bis 255 sein." % (where, field))
             if (item.get("x") is None) != (item.get("y") is None):
                 problems.append("%s: „x“ und „y“ gehören zusammen." % where)
+            nav = item.get("nav")
+            if nav is not None:
+                have = {str(i.get("key", "")).upper() for i in menu["items"] if isinstance(i, dict)}
+                if not isinstance(nav, dict) or any(k.upper() not in NAV_KEYS or str(v).upper() not in have for k, v in nav.items()):
+                    problems.append("%s: „nav“ ordnet Tasten (up, down …) vorhandenen Punkten dieses Menüs zu." % where)
             for field in ("fg", "hl", "keyfg"):
                 if item.get(field) is not None and not (isinstance(item[field], str) and len(item[field]) <= 20
                                                         and re.fullmatch(r"(\|\d\d)+", item[field])):

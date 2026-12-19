@@ -13,7 +13,7 @@ from typing import Any, Dict, List, Optional
 
 from . import actions, admin, chat, doors, extras, files, ftn, gallery, mailgw, messages, outbound, qwk, verify  # noqa: F401  (registrieren die Menüaktionen)
 from . import access, auth, levels, localtickets, profile
-from .menus import LogoutRequest, run_menu
+from .menus import LogoutRequest, run_menu, run_flow, allowed
 from .telnet import IdleTimeout, TelnetStream
 from .terminal import Terminal, clean_text, esc
 
@@ -193,6 +193,7 @@ class Session:
             await self.show("prelogin")
             if await self._login():
                 await self._after_login()
+                await run_flow(self, "login")
                 await run_menu(self, self._start_menu())
         except LogoutRequest:
             pass
@@ -221,7 +222,7 @@ class Session:
         menus = self.theme.menus()
         by_level = levels.pick(self.server.config, self.level, "start_menu") if self.user else ""
         for name in ((self.user or {}).get("start_menu"), by_level, self.server.config.start_menu, "main"):
-            if name and name in menus:
+            if name and name in menus and allowed(self, menus[name]):
                 return name
         return "main"
 
