@@ -612,6 +612,8 @@ async def _menu_loop(s, menu_id: str, menu: Dict[str, Any]) -> None:
                 await s.term.send(s.term.goto(1, top + len(items) + 3))
             sel = jump
             continue
+        if key == "ESC" and s.menu_depth > 1:        # zurück ins vorherige Menü, auch ohne Punkt „Zurück“
+            return
         if art_mode and key in ("UP", "DOWN", "LEFT", "RIGHT"):
             if _lightbar(s) and sel >= 0:
                 new = _neighbour(items, sel, key)

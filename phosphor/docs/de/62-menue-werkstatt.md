@@ -166,3 +166,6 @@ Lese- und Schreibrechte des Bretts gelten weiterhin.
 | `file_list_get` | Dateiliste zum Herunterladen |
 
 Gezählt wird nur, was diese BBS selbst gespeichert hat; Bretter und Dateien nur, soweit der Anrufer sie sehen darf. Für ein Statistik-Menü legst du ein Menü an (zum Beispiel `stats`), gibst jedem Punkt einen dieser Befehle und verlinkst es mit `goto:stats`. Alte Statistiken aus einem anderen System zeigst du als Anzeigedatei mit `show:name`.
+
+## Zurück aus einem Menü
+**ESC** führt aus jedem Untermenü ins vorherige Menü. Im ersten Menü passiert nichts. Für Anrufer ohne ESC-Gewohnheit lohnt sich trotzdem ein Punkt mit der Aktion `back`, etwa auf der Taste Q. Im Befehlszeilen-Modus (Befehl tippen und Enter) braucht es diesen Punkt.
