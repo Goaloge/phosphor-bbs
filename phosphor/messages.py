@@ -688,6 +688,13 @@ async def _read_mails(s, box: List[Dict[str, Any]], pos: int) -> None:
                 return
 
 
+async def read_new_mail(s) -> None:
+    """Die ungelesene Post der Reihe nach, die älteste zuerst (Frage beim Login)."""
+    box = s.server.db.unread_mail_list(s.user["id"], 200)
+    s.activity = "mail"
+    await _read_mails(s, box, 0)
+
+
 @action("mail")
 async def mail(s, arg: str) -> None:
     db = s.server.db

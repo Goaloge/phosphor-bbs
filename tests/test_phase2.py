@@ -41,6 +41,10 @@ class Phase2Tests(unittest.IsolatedAsyncioTestCase):
         c.send("password1" + ENTER)
         if before:
             await c.expect(before)
+        while "press any key" not in c.buf and "Read your new mail" not in c.buf:     # Frage bei ungelesener Post
+            c.buf += (await asyncio.wait_for(c.r.read(4096), 12)).decode("latin-1") or "press any key"
+        if "Read your new mail" in c.buf:
+            c.send("n")
         await c.expect("press any key")
         return c
 

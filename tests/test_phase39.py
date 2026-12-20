@@ -81,6 +81,11 @@ class TelnetTests(Base):
     async def ansi_login(self, handle):
         c = Client(*await asyncio.open_connection("127.0.0.1", self.server.port))
         for expect, answer in (("Language", "E"), ("Choose", "1"), ("Handle", handle + ENTER), ("Password", "password1" + ENTER), ("press any key", " ")):
+            if expect == "press any key":
+                while expect not in c.buf and "Read your new mail" not in c.buf:     # Frage bei ungelesener Post
+                    c.buf += (await asyncio.wait_for(c.r.read(4096), 12)).decode("latin-1") or expect
+                if "Read your new mail" in c.buf:
+                    c.send("n")
             await c.expect(expect)
             c.send(answer)
         await c.expect("Main Menu")
@@ -130,6 +135,11 @@ class LineEditorStillThere(Base):
     async def test_setting_switches_back(self):
         c = Client(*await asyncio.open_connection("127.0.0.1", self.server.port))
         for expect, answer in (("Language", "E"), ("Choose", "1"), ("Handle", "alice" + ENTER), ("Password", "password1" + ENTER), ("press any key", " ")):
+            if expect == "press any key":
+                while expect not in c.buf and "Read your new mail" not in c.buf:     # Frage bei ungelesener Post
+                    c.buf += (await asyncio.wait_for(c.r.read(4096), 12)).decode("latin-1") or expect
+                if "Read your new mail" in c.buf:
+                    c.send("n")
             await c.expect(expect)
             c.send(answer)
         await c.expect("Main Menu")

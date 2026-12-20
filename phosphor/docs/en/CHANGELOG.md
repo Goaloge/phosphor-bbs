@@ -1,5 +1,9 @@
 # Changes by version
 
+## 0.80.0 (2026-12-20)
+
+- At login the BBS asks whether to read new private mail right away.
+
 ## 0.79.2 (2026-12-20)
 
 - “Import new files” no longer stops at 2000 files and runs in the background.

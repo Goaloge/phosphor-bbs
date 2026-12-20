@@ -703,6 +703,9 @@ class Session:
         if user["level"] >= 200 and db.count_bbs("pending"):
             await self.say("bbs.summary", n=db.count_bbs("pending"))
         await infotexts.show_due(self)
+        if new_mail and db.unread_mail(user["id"]) and await self.confirm("login.mail.ask", True, n=new_mail):
+            from . import messages
+            await messages.read_new_mail(self)
         await self._event_screens(previous)
         await self.show("news")
         await self.pause()

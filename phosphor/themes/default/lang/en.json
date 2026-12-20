@@ -108,6 +108,7 @@
   "msg.scan.done": "|10Scan complete.",
   "msg.scan.none": "|10No new messages.",
   "msg.summary": "|11You have |15{msgs}|11 new message(s) and |15{mail}|11 new mail(s).",
+  "login.mail.ask": "|11Read your new mail (|15{n}|11) now? |08[Y/n] |07",
   "edit.help": "|08Type your text. |15/S|08 save, |15/E|08 keep as draft, |15/A|08 abort, |15/L|08 list, |15/D n|08 delete line (max {n} lines)",
   "edit.empty": "|14Nothing to save.",
   "edit.toolong": "|12The text is too long.",

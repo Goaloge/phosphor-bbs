@@ -37,3 +37,7 @@ Mit `mouse` = an (Standard: aus) lassen sich Menüpunkte anklicken, wenn das Ter
 ## Rechtschreibprüfung
 
 Im Vollbild-Editor `ESC`, dann `P`, oder `Strg-P`: Der Cursor springt zum nächsten unbekannten Wort. Die Wortliste liegt in `config/words.de.txt` bzw. `words.en.txt` (ein Wort je Zeile, UTF-8). Für Englisch wird ersatzweise `/usr/share/dict/words` genommen. Für Deutsch liegt keine Liste bei. Es gibt keine Korrekturvorschläge.
+
+## Neue Post beim Login
+
+Wartet ungelesene private Post, fragt die BBS nach der Zusammenfassung, ob du sie gleich lesen möchtest. Mit Enter oder `J` werden die neuen Nachrichten nacheinander gezeigt, die älteste zuerst; `N` überspringt das, die Post bleibt ungelesen.

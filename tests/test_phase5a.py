@@ -97,6 +97,10 @@ class Base(unittest.IsolatedAsyncioTestCase):
         c.send(handle + ENTER)
         await c.expect("Password")
         c.send("password1" + ENTER)
+        while "press any key" not in c.buf and "Read your new mail" not in c.buf:     # Frage bei ungelesener Post
+            c.buf += (await asyncio.wait_for(c.r.read(4096), 12)).decode("latin-1") or "press any key"
+        if "Read your new mail" in c.buf:
+            c.send("n")
         await c.expect("press any key")
         c.send(" ")
         await c.expect("Main Menu")
@@ -267,6 +271,8 @@ class SshTests(Base):
             await c.expect("(optional): ")
             c.send(ENTER)
         await c.expect("Account created")
+        await c.expect("Read your new mail")           # die Willkommens-Post
+        c.send("n")
         await c.expect("press any key")
         c.send(" ")
         await c.expect("Main Menu")

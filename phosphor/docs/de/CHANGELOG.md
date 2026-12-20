@@ -1,5 +1,9 @@
 # Änderungen nach Version
 
+## 0.80.0 (2026-12-20)
+
+- Beim Login fragt die BBS, ob neue private Post gleich gelesen werden soll.
+
 ## 0.79.2 (2026-12-20)
 
 - „Neue Dateien einlesen“ hört nicht mehr bei 2000 Dateien auf und läuft im Hintergrund.

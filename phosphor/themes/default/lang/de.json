@@ -108,6 +108,7 @@
   "msg.scan.done": "|10Suche beendet.",
   "msg.scan.none": "|10Keine neuen Nachrichten.",
   "msg.summary": "|11Du hast |15{msgs}|11 neue Nachricht(en) und |15{mail}|11 neue Post.",
+  "login.mail.ask": "|11Neue private Post (|15{n}|11) jetzt lesen? |08[J/n] |07",
   "edit.help": "|08Text eingeben. |15/S|08 speichern, |15/E|08 als Entwurf, |15/A|08 abbrechen, |15/L|08 zeigen, |15/D n|08 Zeile löschen (max. {n} Zeilen)",
   "edit.empty": "|14Nichts zu speichern.",
   "edit.toolong": "|12Der Text ist zu lang.",

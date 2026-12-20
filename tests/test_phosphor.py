@@ -109,6 +109,8 @@ class FlowTests(unittest.IsolatedAsyncioTestCase):
             c.send(answer + "\r\n")
         await c.expect("Account created")
         await c.expect("first call")
+        await c.expect("Read your new mail")           # die Willkommens-Post
+        c.send("n")
         await c.expect("press any key")
         c.send(" ")
         await c.expect("Main Menu")
@@ -122,6 +124,8 @@ class FlowTests(unittest.IsolatedAsyncioTestCase):
         await c.expect("Passwort")
         c.send("secret123\r\0")
         await c.expect("Willkommen zur")
+        await c.expect("jetzt lesen?")                 # die Willkommens-Post ist noch ungelesen
+        c.send("n")
         c.send(" ")
         await c.expect("Hauptmen")
         c.send("W")

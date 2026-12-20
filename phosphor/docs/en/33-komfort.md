@@ -31,3 +31,7 @@ With `mouse` on (default: off) menu entries can be clicked if the terminal repor
 ## Spell check
 
 In the full screen editor `ESC` then `P`, or `Ctrl-P`: the cursor jumps to the next unknown word. The word list is `config/words.en.txt` or `words.de.txt` (one word per line, UTF-8). For English `/usr/share/dict/words` is used otherwise. No German list is included. There are no suggestions.
+
+## New mail at login
+
+If unread private mail is waiting, the BBS asks after the summary whether you want to read it right away. Enter or `Y` shows the new mails one after another, oldest first; `N` skips this and the mail stays unread.
