@@ -1,5 +1,9 @@
 # Änderungen nach Version
 
+## 0.78.0 (2026-12-20)
+
+- Steuer-Oberfläche auf Englisch: automatische Sprachwahl, Umschalter, Frage bei der Einrichtung.
+
 ## 0.77.0 (2026-12-20)
 
 - Info-Texte beim Login: Text oder ANSI-Datei, an/aus, Häufigkeit, Mindeststufe, Zeitraum, Menübefehl infotexts.

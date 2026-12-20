@@ -21,3 +21,7 @@ Phosphor BBS ist eine Mailbox im Stil von Mystic BBS. Anrufer verbinden sich mit
 - Ändere nichts am Netzwerkzugang, ohne das Kapitel „Sicherheit und Verschlüsselung“ gelesen zu haben: Telnet überträgt Passwörter im Klartext.
 - Lege fest, wer sich registrieren darf (Kapitel „Benutzer, Rechte und Anmeldung“).
 - Arbeite die Datei `CHECKLISTE.md` im Projektordner mit echten Terminalprogrammen durch.
+
+## Sprache der Oberfläche
+
+Die Steuer-Oberfläche gibt es auf Deutsch und Englisch. Beim ersten Öffnen richtet sie sich nach der Sprache des Browsers. Umschalten kannst du links unten in der Seitenleiste; bei der Einrichtung ist die Sprache das erste Feld. Die Wahl merkt sich der Browser. Sie ändert nur die Oberfläche, nicht die Sprache der BBS für Anrufer.

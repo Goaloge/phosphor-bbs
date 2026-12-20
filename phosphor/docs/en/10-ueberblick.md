@@ -23,3 +23,7 @@ Note that the control panel itself is in German.
 - Do not change network access without reading "Security and encryption": Telnet sends passwords in clear text.
 - Decide who may register (chapter "Users, rights and login").
 - Work through `CHECKLISTE.md` in the project folder with real terminal programs.
+
+## Language of the control panel
+
+The control panel is available in German and English. When first opened it follows the browser language. You can switch at the bottom of the side bar; during setup the language is the first field. The browser remembers the choice. It only changes the control panel, not the BBS language for callers.

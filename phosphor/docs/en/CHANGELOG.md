@@ -1,5 +1,9 @@
 # Changes by version
 
+## 0.78.0 (2026-12-20)
+
+- Control panel in English: automatic language choice, switcher, question during setup.
+
 ## 0.77.0 (2026-12-20)
 
 - Info texts at login: text or ANSI file, on/off, frequency, minimum level, date range, menu command infotexts.

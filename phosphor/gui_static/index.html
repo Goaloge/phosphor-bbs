@@ -221,6 +221,63 @@ button.sw:hover{outline:2px solid var(--acc)}
 <script>
 "use strict";
 const TOKEN = new URLSearchParams(location.search).get("t") || "";
+
+// --- Sprache der Oberfläche ----------------------------------------------------------------------------------
+// Geschrieben ist die Oberfläche deutsch. Für andere Sprachen übersetzt diese Schicht alles, was auf dem Schirm
+// erscheint, anhand von i18n/<sprache>.json (Schlüssel = deutscher Text, {} = eingesetzter Wert).
+const UI_LANGS = [["de","Deutsch"],["en","English"]];
+const UI_LANG = (() => {
+  let v = ""; try { v = localStorage.getItem("phosphor-lang") || ""; } catch (e) {}
+  return UI_LANGS.some(l => l[0] === v) ? v : (/^de/i.test(navigator.language || "de") ? "de" : "en");
+})();
+function setUiLang(v) { try { localStorage.setItem("phosphor-lang", v); } catch (e) {} location.reload(); }
+function langSelect() {
+  const s = el("select", {"aria-label":"Sprache / Language", title:"Sprache / Language", "data-noi18n":"1", onchange: e => setUiLang(e.target.value)},
+    UI_LANGS.map(([v, t]) => el("option", {value:v}, t)));
+  s.value = UI_LANG; return s;
+}
+let I18N = null, I18N_RULES = [];
+function tr(text) {
+  if (!I18N) return text;
+  const m = /^(\s*)([\s\S]*?)(\s*)$/.exec(String(text)), key = m[2].replace(/\s+/g, " ");
+  if (!key) return text;
+  if (Object.prototype.hasOwnProperty.call(I18N, key)) return m[1] + I18N[key] + m[3];
+  for (const [rx, out] of I18N_RULES) {
+    const hit = rx.exec(key);
+    if (hit) { let i = 1; return m[1] + out.replace(/\{\}/g, () => tr(hit[i++] || "")) + m[3]; }
+  }
+  const parts = key.split(/(?<=[.!?…]) (?=[A-ZÄÖÜ„(])/);            // mehrere Sätze: einzeln übersetzen
+  if (parts.length > 1) { const done = parts.map(tr).join(" "); if (done !== key) return m[1] + done + m[3]; }
+  return text;
+}
+const I18N_SKIP = "textarea, pre, code, script, style, .term, [data-noi18n]";
+const I18N_ATTR = ["title", "placeholder", "aria-label"];
+function trNode(node) {
+  if (node.nodeType === 3) {
+    const p = node.parentElement;
+    if (!p || p.closest(I18N_SKIP)) return;
+    if (p.tagName === "OPTION" && !p.hasAttribute("value")) p.setAttribute("value", node.nodeValue);   // der Wert bleibt, nur die Anzeige wechselt
+    const t = tr(node.nodeValue);
+    if (t !== node.nodeValue) node.nodeValue = t;
+    return;
+  }
+  if (node.nodeType !== 1 || node.closest("[data-noi18n], .term")) return;
+  for (const a of I18N_ATTR) if (node.hasAttribute(a)) { const v = node.getAttribute(a), t = tr(v); if (t !== v) node.setAttribute(a, t); }
+  for (const c of node.childNodes) trNode(c);
+}
+async function loadUiLang() {
+  document.documentElement.lang = UI_LANG;
+  if (UI_LANG === "de") return;
+  try { const r = await fetch("/i18n/" + UI_LANG + ".json", {headers: {"X-Token": TOKEN}}); I18N = await r.json(); } catch (e) { return; }
+  const esc = s => s.replace(/[.*+?^$()|[\]\\{}]/g, "\\$&");
+  I18N_RULES = Object.keys(I18N).filter(k => k.includes("{}") && k.replace(/\{\}/g, "").replace(/[^A-Za-zÄÖÜäöüß]/g, "").length >= 2)
+    .sort((a, b) => b.replace(/\{\}/g, "").length - a.replace(/\{\}/g, "").length)
+    .map(k => [new RegExp("^" + k.split("{}").map(esc).join("([\\s\\S]*?)") + "$"), I18N[k]]);
+  new MutationObserver(list => { for (const m of list) {
+    if (m.type === "childList") m.addedNodes.forEach(trNode); else trNode(m.target);
+  } }).observe(document.documentElement, {subtree:true, childList:true, characterData:true, attributes:true, attributeFilter:I18N_ATTR});
+  trNode(document.documentElement);
+}
 let S = null;                 // Zustand vom Server
 let tab = "start";
 let dirty = false;            // ungespeicherte Änderungen in Einstellungen
@@ -364,7 +421,7 @@ function viewSetup() {
     if (pw.value !== pw2.value) return toast("Die Passwörter stimmen nicht überein.", true);
     act(btn, async () => { const r = await api("/api/init", {bbs_name: name.value, sysop_name: sysop.value, password: pw.value}); dirty = false; return r; });
   }}, "Einrichten");
-  return el("div", {class:"card"}, el("h2", {}, "Willkommen – die BBS wird eingerichtet"),
+  return el("div", {class:"card"}, el("h2", {}, "Willkommen – die BBS wird eingerichtet"), field("Sprache / Language", langSelect()),
     el("p", {class:"sub"}, "Es wird der Ordner " + S.dir + " mit Konfiguration, Datenbank und Sysop-Konto angelegt."),
     el("div", {class:"grid"},
       field("Name der BBS", name), field("Name des Sysops", sysop),
@@ -545,7 +602,7 @@ function viewStart() {
   function drawStats(r) {
     const t = r.totals, maxC = Math.max(1, ...r.days.map(d => d.calls)), maxM = Math.max(1, ...r.days.map(d => d.messages)), maxH = Math.max(1, ...r.hours);
     const tile = (n, label) => el("div", {class:"tile"}, el("b", {}, String(n)), el("span", {}, label));
-    const dayName = d => new Date(d + "T12:00:00").toLocaleDateString("de-DE", {weekday:"short", day:"2-digit", month:"2-digit"});
+    const dayName = d => new Date(d + "T12:00:00").toLocaleDateString(UI_LANG, {weekday:"short", day:"2-digit", month:"2-digit"});
     bodies.stats.replaceChildren(
       el("div", {class:"tiles"}, tile(t.users, "Benutzer"), tile(t.calls, "Anrufe gesamt"), tile(t.calls_period, "Anrufe (14 Tage)"), tile(t.messages, "Nachrichten"), tile(t.messages_period, "Nachrichten (14 Tage)"), tile(t.files, "Dateien"), tile(t.areas, "Bereiche")),
       el("div", {class:"card"}, el("h2", {}, "Die letzten 14 Tage"),
@@ -717,7 +774,7 @@ function viewEvents(changed) {                                   // Liste und Fo
     if (!at) return el("span", {class:"h"}, "wird berechnet …");
     const node = el("strong", {});
     clocks.push({at, node});
-    return el("div", {}, node, el("div", {class:"h"}, new Date(at * 1000).toLocaleString("de-DE", {weekday:"short", hour:"2-digit", minute:"2-digit", day:"2-digit", month:"2-digit"})));
+    return el("div", {}, node, el("div", {class:"h"}, new Date(at * 1000).toLocaleString(UI_LANG, {weekday:"short", hour:"2-digit", minute:"2-digit", day:"2-digit", month:"2-digit"})));
   }
   const does = e => e.action
     ? el("div", {}, el("strong", {}, (info.actions[e.action] || e.action) + (e.address ? " " + e.address : "")), el("div", {class:"h", style:"max-width:30em;min-width:16em;white-space:normal"}, (info.help[e.action] || "") + (e.action === "notice" ? " Text: " + e.text : "") + (e.action === "post" ? " " + e.file + " → " + e.area + ": " + e.subject : "") + (e.action === "logoff" ? " Warnzeit: " + (e.warn == null ? 5 : e.warn) + " min." : "") + (e.action === "poll" ? (e.address ? " Nur diese Gegenstelle." : " Alle Gegenstellen.") : "")))
@@ -728,14 +785,14 @@ function viewEvents(changed) {                                   // Liste und Fo
   }
   const when = e => e.semaphore ? "bei Signal " + e.semaphore : e.hourly != null ? "stündlich zur Minute " + e.hourly : e.at ? "täglich " + e.at + (e.days ? " (" + e.days.map(d => ["Mo","Di","Mi","Do","Fr","Sa","So"][d-1]).join(" ") + ")" : "") : "alle " + e.every + " min";
   const last = e => { const s = info.state[e.name]; if (!s) return "noch nicht gelaufen";
-    return new Date(s.time * 1000).toLocaleString("de-DE") + " · " + ({ok:"gelungen", failed:"fehlgeschlagen", running:"läuft"}[s.status] || s.status) + (s.text ? " · " + s.text : ""); };
+    return new Date(s.time * 1000).toLocaleString(UI_LANG) + " · " + ({ok:"gelungen", failed:"fehlgeschlagen", running:"läuft"}[s.status] || s.status) + (s.text ? " · " + s.text : ""); };
   function form() {
     const name = el("input", {type:"text", placeholder:"Name"}), at = el("input", {type:"text", placeholder:"04:15"}), every = el("input", {type:"number", min:1, max:10080, placeholder:"Minuten"}), signal = el("input", {type:"text", placeholder:"z. B. message.new|mail.new", list:"ev-signals"}), address = el("input", {type:"text", placeholder:"leer = alle"}), hourly = el("input", {type:"number", min:0, max:59, placeholder:"Minute"}), text = el("input", {type:"text", placeholder:"Text der Durchsage"}), warn = el("input", {type:"number", min:0, max:60, placeholder:"5"}), catchUp = el("input", {type:"checkbox"}), board = el("input", {type:"text", placeholder:"Brettname oder Echotag"}), file = el("input", {type:"text", placeholder:"regeln.txt"}), subject = el("input", {type:"text", placeholder:"Betreff"});
     const action = el("select", {}, Object.entries(info.actions).map(([k, v]) => el("option", {value:k}, v)), el("option", {value:""}, "Eigenes Programm"));
     const command = el("input", {type:"text", placeholder:'{python} {dir}/a.py | {python} {dir}/b.py'});
     const explain = el("div", {class:"h", style:"margin-top:8px"});
     const say = () => { explain.textContent = info.help[action.value] || "Startet dein eigenes Programm mit den Rechten der BBS (ohne Shell)."; };
-    const signalHelp = el("div", {class:"h", style:"margin-top:6px"}, "Signale der BBS: " + Object.entries(info.signals || {}).map(([k, v]) => k + " = " + v).join(" ") + " Eigene Signale: eine Datei in data/semaphores. Verknüpfen mit | (oder), & (und), ! (nicht).");
+    const signalHelp = el("div", {class:"h", style:"margin-top:6px"}, "Signale der BBS: " + Object.entries(info.signals || {}).map(([k, v]) => k + " = " + tr(v)).join(" ") + " Eigene Signale: eine Datei in data/semaphores. Verknüpfen mit | (oder), & (und), ! (nicht).");
     action.addEventListener("change", say); say();
     const days = ["Mo","Di","Mi","Do","Fr","Sa","So"].map((d, i) => { const c = el("input", {type:"checkbox"}); return {c, el: el("label", {class:"row", style:"gap:4px"}, c, d), n: i + 1}; });
     return el("div", {class:"box", style:"display:block;max-height:none;margin-top:14px;padding:12px"},
@@ -1230,7 +1287,7 @@ function viewTools() {
   out.push(el("div", {class:"card"}, el("h2", {}, "Sicherung"),
     el("p", {class:"sub"}, "Datenbank, Konfiguration, Themes und (je nach Einstellung) Dateien als .tar.gz in data/backups. Die tägliche Sicherung läuft automatisch. Wiederherstellen: python3 -m phosphor restore DATEI (BBS vorher stoppen)."),
     bk, el("table", {style:"margin-top:12px"}, el("tr", {}, el("th", {}, "Datei"), el("th", {}, "Größe"), el("th", {}, "Zeit")),
-      S.backups.map(b => el("tr", {}, el("td", {}, b.name), el("td", {}, b.mb + " MB"), el("td", {}, new Date(b.time * 1000).toLocaleString("de-DE")))))));
+      S.backups.map(b => el("tr", {}, el("td", {}, b.name), el("td", {}, b.mb + " MB"), el("td", {}, new Date(b.time * 1000).toLocaleString(UI_LANG)))))));
   const pg = el("button", {class:"b sec", onclick: async () => { if (await askConfirm("Jetzt bereinigen?\n\nLöscht Nachrichten nach den Aufbewahrungsregeln, entfernt Konten ohne Anruf (nach Einstellung) und stuft abgelaufene Konten herab. Das lässt sich nicht rückgängig machen. Eine Sicherung vorher ist empfehlenswert.", {ok:"Bereinigen"})) act(pg, () => api("/api/purge", {})); }}, "Jetzt bereinigen");
   out.push(el("div", {class:"card"}, el("h2", {}, "Bereinigung"),
     el("p", {class:"sub"}, "Läuft täglich zur eingestellten Uhrzeit (Einstellungen → Sicherung & Wartung). Dort legst du fest, wie viele Nachrichten bleiben, wann inaktive Konten verschwinden und wie lange Probekonten gelten. Hier kannst du sie sofort ausführen."), pg));
@@ -1260,7 +1317,7 @@ function viewTools() {
 
 // --- Hilfen für Dialoge ----------------------------------------------------------------------------------------
 function dateStr(ts) { const d = new Date(ts * 1000), p = n => String(n).padStart(2, "0"); return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()); }
-function fmtTime(ts) { return ts ? new Date(ts * 1000).toLocaleString("de-DE", {dateStyle:"short", timeStyle:"short"}) : "nie"; }
+function fmtTime(ts) { return ts ? new Date(ts * 1000).toLocaleString(UI_LANG, {dateStyle:"short", timeStyle:"short"}) : "nie"; }
 // --- Dialoge, Bestätigung, Suche, Design ----------------------------------------------------------------------
 const modalStack = [];
 function modal(title, body, buttons, onclose, closeLabel) {
@@ -2552,7 +2609,8 @@ document.getElementById("kbtn").addEventListener("click", openPalette);
 document.getElementById("themebtn").addEventListener("click", cycleTheme);
 document.getElementById("kkey").textContent = /Mac|iPhone|iPad/.test(navigator.platform) ? "⌘ K" : "Strg K";
 applyTheme();
-refresh();
+document.getElementById("themebtn").before(langSelect());
+loadUiLang().then(refresh);
 // Zustand alle 5 Sekunden nachführen (Status oben links), die Seite aber nur neu zeichnen, wenn sich der Lauf-Zustand der BBS ändert
 // und nichts angefangen wurde. Die Übersicht holt ihre Zahlen selbst.
 setInterval(async () => {

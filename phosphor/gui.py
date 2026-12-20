@@ -776,6 +776,8 @@ def make_handler(state: GuiState):
             try:
                 if path == "/":
                     self._send(200, (STATIC / "index.html").read_bytes(), "text/html; charset=utf-8")
+                elif path in ("/i18n/en.json",):
+                    self._send(200, (STATIC / "i18n" / "en.json").read_bytes(), "application/json; charset=utf-8")
                 elif path == "/api/state":
                     self._json(self.api_state())
                 elif path == "/api/file":
