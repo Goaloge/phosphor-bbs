@@ -613,7 +613,7 @@ class GuiButtonTests(unittest.TestCase):
         port = Config.load(self.base / "config" / "bbs.json").web_port
         self.assertGreaterEqual(port, 8080)
         self.assertLess(port, 65535)
-        self.assertTrue(data["url"].startswith("http://127.0.0.1:%d/#local=" % port))
+        self.assertTrue(data["url"].startswith("http://127.0.0.1:%d/terminal#local=" % port))
         self.assertEqual(data["user"], "Chef")
         token = data["url"].split("#local=")[1]
         self.assertNotIn(token, json.dumps(self.state.load_config().__dict__))           # nirgends in der Konfiguration

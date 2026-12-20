@@ -6,6 +6,7 @@ Fehler der Eingabe sind `ValueError` mit einem lesbaren deutschen Text.
 """
 from __future__ import annotations
 
+import base64
 import json
 import os
 import re
@@ -16,6 +17,7 @@ from typing import Any, Dict, Iterator, List, Optional
 
 from . import acs, auth, extras, profile
 from .access import MB
+from . import homepage
 from .config import Config
 from .db import Database
 from .storage import Storage
@@ -84,14 +86,15 @@ def _date(v: Any, label: str) -> Optional[int]:
 
 
 class Data:
-    READS = {"users", "user", "groups", "levels", "areas", "polls", "bbslist", "menus", "menu", "screens", "screen_get", "art_load", "texts", "overview", "online", "poll_state", "event_state", "poll_log", "held_state", "stats", "network", "events", "themes", "plugins"}
+    READS = {"users", "user", "groups", "levels", "areas", "polls", "bbslist", "menus", "menu", "screens", "screen_get", "art_load", "texts", "overview", "online", "poll_state", "event_state", "poll_log", "held_state", "stats", "network", "events", "themes", "plugins", "homepage"}
     WRITES = {"user_create", "user_update", "user_password", "user_groups", "user_credits", "user_delete",
               "group_save", "group_delete", "group_members", "levels_save", "mass_upload", "area_save", "area_delete",
               "folder_save", "folder_delete", "reorder", "poll_create", "poll_close", "poll_delete",
               "bbs_save", "bbs_status", "bbs_delete", "menu_save", "menu_delete", "screen_save", "screen_delete", "art_save", "art_export",
               "text_save", "text_reset", "text_preview", "kick", "areafix", "poll_now", "event_run", "door_install", "door_window", "browse", "make_dir", "arrange",
               "theme_create", "theme_delete", "theme_set", "language_create", "language_delete", "language_set",
-              "plugin_enable", "plugin_settings", "plugin_install", "plugin_remove", "allow_root"}
+              "plugin_enable", "plugin_settings", "plugin_install", "plugin_remove", "allow_root",
+              "homepage_save", "homepage_look", "homepage_preview"}
 
     def __init__(self, base: Path):
         self.base = Path(base)
@@ -263,6 +266,85 @@ class Data:
 
     def plugin_remove(self, name: str = "") -> Dict[str, Any]:
         return self._plugins().remove(name)
+
+    # -- Homepage
+    def homepage(self, design: str = "") -> Dict[str, Any]:
+        cfg = self._config()
+        conf = homepage.settings(self.base)
+        design = design if homepage.NAME.match(design or "") else conf["design"]
+        name = design or cfg.theme
+        look = homepage.look(self.base, name)
+        roots = [self.base / "themes", homepage.PKG_THEMES]
+        screens = sorted({p.name for d in homepage.dirs(self.base, name) for p in (d / "screens").glob("*.ans")
+                          if homepage.ART_NAME.match(p.name)})
+        return {"settings": conf, "design": design, "active_theme": cfg.theme,
+                "themes": sorted({p.name for r in roots if r.is_dir() for p in r.iterdir() if p.is_dir() and homepage.NAME.match(p.name)}),
+                "screens": screens, "colors": look["colors"], "css": look["css"], "has_logo": bool(look["logo"]),
+                "web_port": cfg.web_port, "web_host": cfg.web_host, "web_tls": cfg.web_tls}
+
+    def homepage_save(self, settings: Any = None, web_port: Any = None, web_host: Any = None) -> Dict[str, Any]:
+        if not isinstance(settings, dict):
+            raise ValueError("Ungültige Angaben.")
+        cfg = self._config()
+        port = cfg.web_port if web_port in (None, "") else int(web_port)
+        host = cfg.web_host if web_host is None else str(web_host).strip()
+        if not (port == 0 or 1 <= port <= 65535):
+            raise ValueError("Der Port muss zwischen 1 und 65535 liegen (0 = aus).")
+        if not re.match(r"^[0-9A-Za-z.:_-]{1,64}$", host):
+            raise ValueError("Ungültige Adresse für den Webserver.")
+        conf = homepage.clean(settings)
+        path = self.base / "config" / "homepage.json"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(conf, ensure_ascii=False, indent=2), encoding="utf-8")
+        restart = (port, host) != (cfg.web_port, cfg.web_host)
+        if restart:
+            cfg.web_port, cfg.web_host = port, host
+            cfg.save(self.base / "config" / "bbs.json")
+        self._audit("homepage saved (%s)" % ("on" if conf["enabled"] else "off"))
+        return {"ok": True, "message": "Gespeichert." + (" Port und Adresse gelten nach einem Neustart der BBS." if restart else "")}
+
+    def homepage_look(self, design: str = "", colors: Any = None, css: Any = "", logo: str = "", logo_type: str = "",
+                      remove_logo: Any = False) -> Dict[str, Any]:
+        """Aussehen eines Designs in die eigene Instanz schreiben (mitgelieferte Dateien bleiben unberührt)."""
+        name = design or self._config().theme
+        if not homepage.NAME.match(name):
+            raise ValueError("Ungültiger Name.")
+        folder = self.base / "themes" / name / "web"
+        picked = {k: v for k, v in (colors or {}).items() if k in homepage.COLORS and isinstance(v, str) and homepage.HEX.match(v)}
+        css = str(css)
+        if len(css) > homepage.MAX_CSS:
+            raise ValueError("Das CSS ist zu lang.")
+        data = None
+        if logo:
+            kind = homepage.LOGO_TYPES.get(logo_type)
+            try:
+                data = base64.b64decode(logo, validate=True)
+            except ValueError:
+                data = None
+            if not kind or not data or len(data) > homepage.MAX_LOGO or not data.startswith(kind[1]):
+                raise ValueError("Das Logo muss ein PNG, JPG, GIF oder WebP bis 512 KB sein.")
+        folder.mkdir(parents=True, exist_ok=True)
+        given = homepage.look(self.base, name, own=False)       # nur Abweichungen speichern, sonst kämen neue Fassungen nie an
+        picked = {k: v for k, v in picked.items() if v.lower() != given["colors"][k].lower()}
+        for file, content in (("web.json", json.dumps(picked, indent=2) if picked else ""),
+                              ("style.css", "" if css.replace("\r", "") == given["css"] else css)):
+            if content:
+                (folder / file).write_text(content, encoding="utf-8")
+            elif (folder / file).is_file():
+                (folder / file).unlink()
+        if data or remove_logo:
+            for ext in homepage.LOGO_TYPES:
+                if (folder / ("logo." + ext)).is_file():
+                    (folder / ("logo." + ext)).unlink()
+        if data:
+            (folder / ("logo." + logo_type)).write_bytes(data)
+        self._audit("homepage design %s saved" % name)
+        return {"ok": True, "message": "Aussehen gespeichert."}
+
+    def homepage_preview(self, settings: Any = None) -> Dict[str, Any]:
+        conf = homepage.clean(settings) if isinstance(settings, dict) else homepage.settings(self.base)
+        with self._db() as db:
+            return {"ok": True, "html": homepage.render(self.base, self._config(), db, conf, inline=True)}
 
     def read(self, name: str, args: Dict[str, Any]) -> Any:
         if name not in self.READS:

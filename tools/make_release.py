@@ -14,7 +14,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 DIST = ROOT / "dist"
 VERSION = re.search(r'^version = "([^"]+)"', (ROOT / "pyproject.toml").read_text(), re.M).group(1)
-COMMON = ["phosphor", "LICENSE", "README.md", "KONZEPT.md", "pyproject.toml", "docs", "FILE_ID.DIZ"]
+COMMON = ["phosphor", "LICENSE", "README.md", "README.en.md", "KONZEPT.md", "pyproject.toml", "docs", "FILE_ID.DIZ"]
 EXTRA = {
     "windows": ["Phosphor installieren.bat", "Phosphor starten.bat", "Phosphor Pi verbinden.bat", "Entpacker installieren.bat"],
     "macos": ["Phosphor installieren.command", "Phosphor starten.command", "Phosphor Pi verbinden.command", "Zusatzpakete installieren.command", "tools/build_mac_app.sh", "tools/mac_app"],

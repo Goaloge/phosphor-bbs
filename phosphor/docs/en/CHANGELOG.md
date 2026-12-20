@@ -1,5 +1,11 @@
 # Changes by version
 
+## 0.73.1 (2026-12-20)
+- Handbook: putting the homepage on the internet with HTTPS, with and without a NAS.
+
+## 0.73.0 (2026-12-20)
+- New: a **homepage** on the web server with themes, set up under Appearance → Homepage. The browser terminal then lives at `/terminal`.
+
 ## 0.72.1 (2026-12-20)
 - Fixed: screens using the **full width** (80 columns, e.g. frames) had a blank line after every row in some terminals.
 - Fixed: the **ANSI editor** preview showed vertical lines (frames) with gaps.

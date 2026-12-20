@@ -1,8 +1,8 @@
 # Phosphor BBS
 
-Eine **Mailbox (BBS) für Telnet** in reinem Python, inspiriert von Mystic BBS. Mit Nachrichtenbereichen, Dateien, Doors, FidoNet, Steuer-Oberfläche und eingebautem Handbuch, auf Deutsch und Englisch. Läuft ohne Pflicht-Abhängigkeiten ab Python 3.9, auch auf dem Raspberry Pi.
+Eine **Mailbox (BBS) für Telnet, SSH und Browser** in reinem Python, inspiriert von Mystic BBS. Mit Nachrichtenbereichen, Dateien, Doors, FidoNet, Steuer-Oberfläche und eingebautem Handbuch, auf Deutsch und Englisch. Läuft ohne Pflicht-Abhängigkeiten ab Python 3.9, auch auf dem Raspberry Pi.
 
-*English: a classic telnet BBS written in pure Python (3.9+), with a German and English user interface and manual. Download a package from [Releases](../../releases) and run `python3 -m phosphor init`.*
+**[English version](README.en.md)** · Pakete unter [Releases](../../releases)
 
 ![Hauptmenü](docs/screenshots/02-hauptmenue.png)
 
@@ -22,16 +22,27 @@ Eine **Mailbox (BBS) für Telnet** in reinem Python, inspiriert von Mystic BBS. 
 
 | Bereich | Was geht |
 |---|---|
-| Zugang | Telnet, Telnet über TLS, SSH (mit `asyncssh`), Web-Terminal; UTF-8, CP437 oder ASCII |
+| Zugang | Telnet, Telnet über TLS, SSH (mit `asyncssh`), Terminal im Browser; UTF-8, CP437 oder ASCII |
+| Homepage | eigene Startseite im Webserver mit Neuigkeiten, neuen Dateien und Zahlen, Webdesigns je Theme, in der Oberfläche einstellbar; dazu ein Sysop-Dashboard |
 | Anrufer | Lightbar-Menüs und Hotkeys, Registrierung mit eigenen Fragen, Profil, Time Bank, Umfragen, One-Liner, BBS-Liste, Top-Listen |
 | Nachrichten | Bereiche, private Post, Vollbild-Editor mit Zitieren, Entwürfen und Rechtschreibprüfung, Suche, Offline-Mail (QWK/QWKE) |
-| Dateien | Xmodem, Ymodem, Zmodem, Warteschlange, `FILE_ID.DIZ`, Massupload, Archive ansehen und entpacken, ANSI-Galerie |
+| Dateien | Xmodem, Ymodem, Zmodem, Warteschlange, `FILE_ID.DIZ`, Massupload, Archive ansehen und entpacken, ANSI-Galerie, Ordner auf externen Platten |
 | Chat | Räume, privat, Sysop-Ruf, Zusehen und Übernehmen durch den Sysop |
 | Doors | Drop-Files, eigene Programme, DOS-Spiele über DOSBox-X; mitgeliefert: die Mehrspieler-Spiele **Funkstille** und **Spurlos** |
-| Netze | FidoNet (Echomail, Netmail, BinkP, Hub, AreaFix, TIC, Nodelist), QWK-Netz |
-| Dienste | NNTP, POP3, SMTP-Empfang, FTP (auch anonym), ausgehendes Telnet |
-| Verwaltung | Steuer-Oberfläche, Sysop-Menü, Gruppen und Zugriffs-Ausdrücke, Ratios, Sicherung, Protokolle |
-| Gestaltung | Themes, ANSI-Editor, Menü-Werkstatt, Plugins |
+| Netze | FidoNet (Echomail, Netmail, BinkP, Hub, AreaFix, FileFix, TIC, Nodelist), mehrere Netze nebeneinander, QWK-Netz |
+| Dienste | NNTP, POP3, SMTP-Empfang, FTP (auch anonym), ausgehendes Telnet, zeitgesteuerte Ereignisse |
+| Verwaltung | Steuer-Oberfläche im Browser, Sysop-Menü, Gruppen und Zugriffs-Ausdrücke, Ratios, Sicherung, Protokolle |
+| Gestaltung | Theme-Verwaltung, eigene Sprachen, ANSI-Editor mit Lauftexten, Menü-Werkstatt |
+| Erweiterungen | [Plugin-Schnittstelle](PLUGINS.md) mit Einrichtung in der Oberfläche |
+
+## Neu in den letzten Versionen
+
+- **Homepage** mit Themes, dazu eine Anleitung für HTTPS mit und ohne NAS
+- **Lauftexte**, im ANSI-Editor gesetzt oder im Text mit `|TK[Text]`
+- **Plugin-API**: eigene Erweiterungen in Python schreiben, als ZIP installieren
+- **Theme-Verwaltung** und **eigene Sprachen**
+- **ESC** führt aus jedem Untermenü zurück, Plugin-Aktionen im Menü-Editor
+- Externe Festplatten: Ordner direkt im Auswahlfenster freigeben
 
 ## Bilder
 
@@ -115,7 +126,7 @@ Klassisches Telnet ist **unverschlüsselt**, Passwörter laufen im Klartext. Fü
 
 ## Stand und Grenzen
 
-Ein Hobbyprojekt in Entwicklung. Entwickelt und erprobt auf macOS. **Windows, Linux und Raspberry Pi sind noch wenig erprobt**, ebenso das Zusammenspiel mit fremder FidoNet-Software. Fehlermeldungen sind willkommen.
+Ein Hobbyprojekt in Entwicklung. Entwickelt und erprobt vor allem auf macOS und einem Raspberry Pi. **Windows und andere Linux-Systeme sind noch wenig erprobt**, ebenso das Zusammenspiel mit fremder FidoNet-Software. Fehlermeldungen sind willkommen.
 
 ## Dokumentation
 

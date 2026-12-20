@@ -1,5 +1,11 @@
 # Änderungen nach Version
 
+## 0.73.1 (2026-12-20)
+- Handbuch: die Homepage verschlüsselt ins Internet bringen, mit und ohne NAS.
+
+## 0.73.0 (2026-12-20)
+- Neu: **Homepage** im Webserver mit Themes, eingerichtet unter „Aussehen → Homepage“. Das Browser-Terminal liegt dann unter `/terminal`.
+
 ## 0.72.1 (2026-12-20)
 - Behoben: Anzeigen über die **volle Breite** (80 Spalten, etwa Rahmen) hatten in manchen Terminals nach jeder Zeile eine Leerzeile.
 - Behoben: Im **ANSI-Editor** zeigte die Vorschau senkrechte Linien (Rahmen) mit Lücken.

@@ -229,7 +229,7 @@ let logName = "bbs", logTimer = null;
 const NAV = [                         // [Gruppe, [[Reiter-Kennung, Beschriftung], …]]
   [null, [["start","Übersicht"]]],
   ["Benutzer & Bereiche", [["users","Benutzer"],["groups","Gruppen"],["levels","Stufen"],["areas","Bereiche"],["polls","Umfragen"],["bbs","BBS-Liste"]]],
-  ["Aussehen", [["menus","Menüs"],["ansi","ANSI-Editor"],["texts","Texte"],["themes","Themes und Sprachen"]]],
+  ["Aussehen", [["menus","Menüs"],["ansi","ANSI-Editor"],["texts","Texte"],["themes","Themes und Sprachen"],["homepage","Homepage"]]],
   ["Erweiterungen", [["plugins","Plugins"]]],
   ["Netzwerk", [["ftnserver","Netze und Uplinks"],["echomail","Bretter (Echomail)"],["ftnfiles","Dateien (TIC, FREQ)"]]],
   ["System", [["config","Einstellungen"],["doors","Doors"],["log","Protokoll"],["tools","Werkzeuge"]]],
@@ -308,7 +308,7 @@ function render() {
   document.title = "Phosphor BBS – " + (!S.initialised ? "Einrichtung" : (cur ? cur[1] : "Steuerung"));
   const m = document.getElementById("main");
   if (!S.initialised) return m.replaceChildren(viewSetup());
-  const v = {start: viewStart, users: viewUsers, groups: viewGroups, levels: viewLevels, areas: viewAreas, menus: viewMenus, ansi: viewAnsi, texts: viewTexts, themes: viewThemes, plugins: viewPlugins, polls: viewPolls, bbs: viewBbs, config: viewConfig, ftnserver: () => viewFtn("server"), echomail: () => viewFtn("echo"), ftnfiles: () => viewFtn("files"), ftn: () => viewFile("ftn", "FidoNet (ftn.json)", "Verbindungen, Echos, Hub, TIC, FREQ und Nodelist. Beispiele und alle Felder stehen im README, Abschnitt FidoNet."),
+  const v = {start: viewStart, users: viewUsers, groups: viewGroups, levels: viewLevels, areas: viewAreas, menus: viewMenus, ansi: viewAnsi, texts: viewTexts, themes: viewThemes, homepage: viewHomepage, plugins: viewPlugins, polls: viewPolls, bbs: viewBbs, config: viewConfig, ftnserver: () => viewFtn("server"), echomail: () => viewFtn("echo"), ftnfiles: () => viewFtn("files"), ftn: () => viewFile("ftn", "FidoNet (ftn.json)", "Verbindungen, Echos, Hub, TIC, FREQ und Nodelist. Beispiele und alle Felder stehen im README, Abschnitt FidoNet."),
              doors: viewDoors, doorsraw: () => viewFile("doors", "Doors (doors.json)", "Nur zum Reparieren einer unlesbaren Datei."),
              log: viewLog, tools: viewTools, manual: viewManual}[tab];
   m.replaceChildren(...[].concat(v()).filter(x => x != null && x !== false));      // null würde als Text „null“ erscheinen
@@ -2176,6 +2176,66 @@ function themeNote() {
   api("/api/q/themes").then(d => { const t = d.themes.find(x => x.editing); box.textContent = "Du bearbeitest das Theme „" + t.name + "“" + (t.active ? " (aktiv)." : " (nicht aktiv; umschalten unter Themes und Sprachen)."); }).catch(() => {});
   return box;
 }
+function viewHomepage() {
+  const card = el("div", {class:"card"}, el("h2", {}, "Homepage"), el("div", {class:"h"}, "Lädt …"));
+  async function load(design) {
+    let d; try { d = await api("/api/q/homepage" + (design === undefined ? "" : "?design=" + encodeURIComponent(design))); } catch (e) { return toast(e.message, true); }
+    const c = d.settings;
+    const text = (key, max, ph) => el("input", {type:"text", maxlength:max, value:c[key], placeholder:ph || ""});
+    const area = (value, rows) => { const t = el("textarea", {rows, style:"width:100%"}); t.value = value; return t; };
+    const box = key => el("input", {type:"checkbox", checked: !!c[key]});
+    const pick = (value, list) => { const s = el("select", {style:"width:auto"}, list.map(([v, l]) => el("option", {value:v}, l))); s.value = value; return s; };
+    const flags = {enabled:box("enabled"), show_terminal:box("show_terminal"), show_address:box("show_address"), show_stats:box("show_stats"), show_files:box("show_files"), show_oneliners:box("show_oneliners")};
+    const title = text("title", 80, S.bbs_name || "Name der BBS"), tagline = text("tagline", 160), address = text("address", 120, "bbs.example.org"),
+          intro = area(c.intro, 4), news = area(c.news, 6);
+    const lang = pick(c.lang, [["", "wie die BBS"], ["de", "Deutsch"], ["en", "Englisch"]]);
+    const theme = pick(c.design ? d.design : "", [["", "aktives Theme (" + d.active_theme + ")"], ...d.themes.map(n => [n, n])]);
+    theme.value = d.design; theme.addEventListener("change", () => load(theme.value));
+    const art = pick("", [["", "(kein Bild)"], ...d.screens.map(n => [n, n])]); art.value = d.screens.includes(c.art) ? c.art : "";
+    const port = el("input", {type:"number", min:0, max:65535, value:d.web_port || 8080, style:"width:100px"});
+    const host = pick(d.web_host, [["127.0.0.1", "nur dieser Rechner"], ["0.0.0.0", "im Netzwerk erreichbar"], ...(["127.0.0.1", "0.0.0.0"].includes(d.web_host) ? [] : [[d.web_host, d.web_host]])]);
+    const colorNames = {bg:"Hintergrund", panel:"Kästen", text:"Schrift", accent:"Hervorhebung", link:"Verweise"};
+    const colors = Object.fromEntries(Object.entries(colorNames).map(([k]) => [k, el("input", {type:"color", value:d.colors[k]})]));
+    const css = area(d.css, 5);
+    let logo = "", logoType = "";
+    const file = el("input", {type:"file", accept:"image/png,image/jpeg,image/gif,image/webp", onchange: e => {
+      const f = e.target.files[0]; if (!f) return;
+      if (f.size > 512 * 1024) { e.target.value = ""; return toast("Das Logo darf höchstens 512 KB groß sein.", true); }
+      const r = new FileReader(); r.onload = () => { logo = r.result.split(",")[1]; logoType = ({"image/png":"png","image/jpeg":"jpg","image/gif":"gif","image/webp":"webp"})[f.type] || ""; }; r.readAsDataURL(f);
+    }});
+    const noLogo = el("input", {type:"checkbox"});
+    const values = () => Object.assign(Object.fromEntries(Object.entries(flags).map(([k, i]) => [k, i.checked])),
+      {design: theme.value, title: title.value, tagline: tagline.value, address: address.value, intro: intro.value, news: news.value, art: art.value, lang: lang.value});
+    const frame = el("iframe", {title:"Vorschau", sandbox:"", style:"width:100%;height:520px;border:1px solid var(--line);border-radius:7px;display:none;background:#000"});
+    async function saveAll() {
+      try {
+        const look = await op("homepage_look", {design: theme.value, colors: Object.fromEntries(Object.entries(colors).map(([k, i]) => [k, i.value])), css: css.value, logo, logo_type: logoType, remove_logo: noLogo.checked});
+        const r = await op("homepage_save", {settings: values(), web_port: port.value, web_host: host.value});
+        toast(r.message || look.message); load(theme.value);
+      } catch (e) { toast(e.message, true); }
+    }
+    async function preview() {
+      try { const r = await op("homepage_preview", {settings: values()}); frame.srcdoc = r.html; frame.style.display = "block"; frame.scrollIntoView({block:"nearest"}); }
+      catch (e) { toast(e.message, true); }
+    }
+    const row = (...kids) => el("div", {class:"row", style:"gap:16px;flex-wrap:wrap;align-items:flex-end"}, ...kids);
+    card.replaceChildren(el("h2", {}, "Homepage"),
+      el("p", {class:"h"}, "Die Startseite des Webservers. Das Terminal im Browser liegt dann unter /terminal. Gezeigt wird nur, was auch ein Gast sehen darf."),
+      field("Homepage einschalten", flags.enabled), row(field("Webport", port, "0 = Webserver aus"), field("Erreichbar", host)),
+      el("h3", {}, "Inhalt"), field("Überschrift", title), field("Unterzeile", tagline), field("Begrüßung", intro, "Leerzeile = neuer Absatz"),
+      field("Neuigkeiten", news, "Leerzeile = neuer Absatz"), field("Adresse zum Anwählen", address, "Name oder IP, wie Anrufer die BBS erreichen"),
+      row(field("Knopf zum Browser-Terminal", flags.show_terminal), field("Telnet/SSH-Adresse", flags.show_address), field("Neue Dateien", flags.show_files), field("Zahlen", flags.show_stats), field("Oneliner (mit Namen)", flags.show_oneliners)),
+      field("Sprache", lang),
+      el("h3", {}, "Aussehen"), field("Design (Theme)", theme, "Farben, Logo und CSS gelten je Theme und liegen in themes/<Name>/web/."), field("Kopfbild", art, "Eine Anzeigedatei des Themes, als Grafik auf der Seite."),
+      row(...Object.entries(colorNames).map(([k, label]) => field(label, colors[k]))),
+      field("Logo (PNG, JPG, GIF, WebP)", file, d.has_logo ? "Ein Logo ist gesetzt." : "Noch kein Logo."), d.has_logo ? field("Logo entfernen", noLogo) : "", field("Zusätzliches CSS", css),
+      row(el("button", {type:"button", class:"b", onclick: saveAll}, "Speichern"), el("button", {type:"button", class:"b sec", onclick: preview}, "Vorschau")),
+      el("div", {class:"h"}, "Die Vorschau zeigt Farben, Logo und CSS so, wie sie gespeichert sind."), frame);
+  }
+  load();
+  return card;
+}
+
 function viewThemes() {
   const tb = el("tbody"), lb = el("tbody");
   let data = null;

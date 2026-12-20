@@ -930,7 +930,7 @@ def make_handler(state: GuiState):
             finally:
                 db.close()
             scheme = "https" if cfg.web_tls else "http"
-            return {"ok": True, "user": account["handle"], "url": "%s://127.0.0.1:%d/#local=%s" % (scheme, cfg.web_port, token),
+            return {"ok": True, "user": account["handle"], "url": "%s://127.0.0.1:%d/terminal#local=%s" % (scheme, cfg.web_port, token),
                     "message": "Anruf als %s geöffnet." % account["handle"]}
 
         def api_stop(self, _d: Dict[str, Any]) -> Dict[str, Any]:

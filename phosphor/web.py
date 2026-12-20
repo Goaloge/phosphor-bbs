@@ -1,6 +1,7 @@
 """Web-Zugang ohne Zusatzpakete: Terminal im Browser (WebSocket) und Sysop-Dashboard.
 
-- `/`        Terminal im Browser (eigener, kleiner ANSI-Emulator in phosphor/web/term.js)
+- `/`        Homepage (siehe homepage.py), wenn eingeschaltet, sonst das Terminal
+- `/terminal` Terminal im Browser (eigener, kleiner ANSI-Emulator in phosphor/web/term.js)
 - `/admin`   Dashboard für Sysops (HTTP Basic mit BBS-Konto, Stufe 200+): Nodes, Benutzer, Durchsage
 - `/ws`      WebSocket zum BBS (nur gleicher Ursprung)
 
@@ -22,7 +23,7 @@ import urllib.parse
 from pathlib import Path
 from typing import Any, Dict, Optional, Tuple
 
-from . import auth, localtickets
+from . import auth, homepage, localtickets
 
 log = logging.getLogger("phosphor.web")
 WEB_DIR = Path(__file__).parent / "web"
@@ -250,7 +251,11 @@ class WebServer:
         html = "text/html; charset=utf-8"
         if method not in ("GET", "POST"):
             raise HTTPError(405)
-        if method == "GET" and path == "/" and cfg.web_terminal:
+        if method == "GET" and path in ("/", "/home.css", "/logo"):
+            found = self._home(path)
+            if found:
+                return 200, found[0], found[1], {}
+        if method == "GET" and path in ("/", "/terminal") and cfg.web_terminal:
             return 200, html, self._page("terminal.html"), {}
         if method == "GET" and path.startswith("/static/"):
             name = path[8:]
@@ -263,6 +268,19 @@ class WebServer:
                 return 200, html, self._page("admin.html"), {}
             return await self._api(method, path, headers, body, user)
         raise HTTPError(404)
+
+    def _home(self, path: str) -> Optional[Tuple[str, bytes]]:
+        base = self.bbs.base_dir
+        conf = homepage.settings(base)
+        if not conf["enabled"]:
+            return None
+        design = conf["design"] or self.cfg.theme
+        if path == "/":
+            return "text/html; charset=utf-8", homepage.render(base, self.cfg, self.bbs.db, conf).encode("utf-8")
+        if path == "/home.css":
+            return "text/css; charset=utf-8", homepage.stylesheet(base, design).encode("utf-8")
+        logo = homepage.look(base, design)["logo"]
+        return (homepage.LOGO_TYPES[logo.suffix[1:]][0], logo.read_bytes()) if logo else None
 
     def _page(self, name: str) -> bytes:
         data = (WEB_DIR / name).read_bytes()
