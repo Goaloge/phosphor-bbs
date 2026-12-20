@@ -169,3 +169,11 @@ Gezählt wird nur, was diese BBS selbst gespeichert hat; Bretter und Dateien nur
 
 ## Zurück aus einem Menü
 **ESC** führt aus jedem Untermenü ins vorherige Menü. Im ersten Menü passiert nichts. Für Anrufer ohne ESC-Gewohnheit lohnt sich trotzdem ein Punkt mit der Aktion `back`, etwa auf der Taste Q. Im Befehlszeilen-Modus (Befehl tippen und Enter) braucht es diesen Punkt.
+
+## Farbe der Taste
+
+Malt die BBS die Texte selbst, legt **Tastenfarbe** die Farbe von `[K]` fest (zum Beispiel `|12` für Hellrot), **Farbe** die des Textes. Ohne Angabe ist die Taste gelb. Neue Punkte übernehmen die Farben der vorhandenen.
+
+## Klammern und Farben der Taste
+
+Im Menü-Editor bestimmt **Aussehen der Taste**, wie die Taste vor dem Text steht. `%K` ist die Taste: `[%K]`, `(%K)`, `<%K>`, `%K)` oder mit Farben `|08[|12%K|08]`. Die Vorlage gilt für das ganze Menü, mit und ohne ANSI-Bild.

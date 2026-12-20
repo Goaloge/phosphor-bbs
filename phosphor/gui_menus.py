@@ -215,6 +215,7 @@ class MenuStore:
                 "level": menu.get("level", 0), "acs": menu.get("acs", ""), "fallback": menu.get("fallback", ""),
                 "global": bool(menu.get("global")),
                 "screen": menu.get("screen") or "", "prompt_y": menu.get("prompt_y"), "art_labels": bool(menu.get("art_labels")),
+                "key_look": str(menu.get("key_look") or ""),
                 "bar": menu.get("bar") or "", "doors": _doors_view(menu),
                 "source": ("changed" if id in self._own_menus() else "builtin") if id in built.menus() else "custom"}
 
@@ -222,7 +223,8 @@ class MenuStore:
     def menu_save(self, id: str, title: Dict[str, str], items: List[Dict[str, Any]], title_key: str = "", on_enter: str = "",
                   screen: str = "", prompt_y: Any = None, is_new: bool = False,
                   art_labels: Any = None, bar: Any = None, doors: Any = None, after: Any = None,
-                  level: Any = None, acs: Any = None, fallback: Any = None, use_global: Any = None) -> Dict[str, Any]:
+                  level: Any = None, acs: Any = None, fallback: Any = None, use_global: Any = None,
+                  key_look: Any = None) -> Dict[str, Any]:
         from .acs import validate as acs_validate
         from .menus import specs
         if not isinstance(id, str) or not MENU_ID.match(id):
@@ -321,6 +323,14 @@ class MenuStore:
             art_labels = bool((theme.menus().get(id) or {}).get("art_labels"))
         if art_labels is True or (isinstance(art_labels, str) and art_labels.lower() in ("1", "true")):
             menu["art_labels"] = True
+        if key_look is None:                                       # alte Aufrufe ohne das Feld: bisherigen Wert behalten
+            key_look = (theme.menus().get(id) or {}).get("key_look", "")
+        key_look = str(key_look or "").strip()
+        if key_look:
+            if "%K" not in key_look or len(key_look) > 40 or any(ord(c) < 32 for c in key_look):
+                raise ValueError("Aussehen der Taste: höchstens 40 Zeichen mit %K für die Taste, zum Beispiel [%K] oder |08(|12%K|08).")
+            if key_look != "[%K]":
+                menu["key_look"] = key_look
         if bar is None:                                            # alte Aufrufe ohne das Feld: bisherigen Wert behalten
             bar = (theme.menus().get(id) or {}).get("bar", "")
         bar = str(bar or "").strip()

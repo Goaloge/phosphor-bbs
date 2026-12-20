@@ -1,5 +1,13 @@
 # Änderungen nach Version
 
+## 0.73.2 (2026-12-20)
+
+- Menübilder, die höher sind als das Terminal (25 Zeilen bei 24 sichtbaren), rollen oben nicht mehr weg.
+- ANSI-Editor: Die Hilfslinie steht jetzt nach Zeile 24, und der Rahmen um die Zeichenfläche endet genau am Bildrand.
+- Menü-Editor: Feld „Tastenfarbe“; neue Punkte übernehmen die Farben der vorhandenen.
+- Menü-Editor: „Aussehen der Taste“ legt Klammern und Farben je Menü fest.
+- Anmeldung neuer Benutzer: Der Name wird in einer eigenen Zeile eingegeben; lange eigene Fragen brechen vor der Eingabe um.
+
 ## 0.73.1 (2026-12-20)
 - Handbuch: die Homepage verschlüsselt ins Internet bringen, mit und ohne NAS.
 

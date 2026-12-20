@@ -5,6 +5,7 @@ import unittest
 from pathlib import Path
 
 from phosphor import ansiart, ticker
+from phosphor.menus import _key_mark, fit_art
 from phosphor.config import Config
 from phosphor.gui_admin import Data
 from phosphor.terminal import Terminal, esc
@@ -87,6 +88,21 @@ class TickerTests(unittest.TestCase):
             self.assertEqual(stream.out.count("\n"), 1)
             self.assertEqual(stream.out.count(" \r"), 2)
         asyncio.run(run())
+
+    def test_tall_menu_picture_fits_the_screen(self):
+        rows = ["|04+" + "-" * 78 + "+"] + ["|||"[0:1] + " " * 78 + "|" for _ in range(23)] + ["+" + "-" * 78 + "+|16|07"]
+        art = "\n".join(rows) + "\n"
+        fitted = fit_art(art, 24, keep=5)
+        lines = fitted.split("\n")
+        self.assertEqual(len(lines), 24)
+        self.assertIn("+---", lines[0])
+        self.assertIn("+---", lines[-1])
+        self.assertTrue(lines[-1].startswith("\x1b[?7l"))
+        self.assertEqual(fit_art(art, 40), art)
+
+    def test_key_look(self):
+        self.assertEqual(_key_mark({"key": "N"}), ("[N]", "[N]"))
+        self.assertEqual(_key_mark({"key": "N", "look": "|08(|12%K|08)"}), ("|08(|12N|08)", "(N)"))
 
     def test_window_wraps(self):
         self.assertEqual(ticker.window("abc", 8, 2), "c   abc ")

@@ -1961,6 +1961,7 @@ async function openMenu(id, done, copyOf) {
         lvlIn = numInput(m0.level || null, 0, 255, "alle"), macsIn = el("input", {type:"text", value:m0.acs || "", placeholder:"z. B. g:vips"}),
         fbIn = el("input", {type:"text", value:m0.fallback || "", maxlength:24, placeholder:"leer = im alten Menü bleiben"}),
         glIn = el("input", {type:"checkbox", checked: !!m0.global});
+  const lookIn = el("input", {type:"text", value: m0.key_look || "", maxlength:40, placeholder:"[%K]", list:"looklist"});
   const barIn = el("input", {type:"text", value: m0.bar || "", maxlength:10, placeholder:"leer = wie überall", list:"barlist"});
   const list = el("div"), acts = el("datalist", {id:"actlist"}, info.actions.concat(info.catalog.flatMap(e => e.mystic)).map(a => el("option", {value:a})));
   const items = m0.items.map(i => ({...i, text: {...i.text}}));
@@ -1977,13 +1978,14 @@ async function openMenu(id, done, copyOf) {
         el("div", {class:"row", style:"gap:8px;flex-wrap:wrap;margin-top:6px"},
           el("span", {class:"h"}, "Stufe"), f("level", "0", 56), el("span", {class:"h"}, "Ausdruck"), f("acs", "z. B. g:vips", 130),
           el("span", {class:"h"}, "x"), f("x", "", 50), el("span", {class:"h"}, "y"), f("y", "", 50), el("span", {class:"h"}, "Breite"), f("width", "", 56),
-          el("span", {class:"h"}, "Farbe"), f("fg", "|07", 70), el("span", {class:"h"}, "Balken"), f("hl", "|17|15", 80), el("span", {class:"h"}, "Pfeiltasten"), f("nav", "up=A down=B", 150),
+          el("span", {class:"h"}, "Farbe"), f("fg", "|07", 70), el("span", {class:"h"}, "Tastenfarbe"), f("keyfg", "|14", 70), el("span", {class:"h"}, "Balken"), f("hl", "|17|15", 80), el("span", {class:"h"}, "Pfeiltasten"), f("nav", "up=A down=B", 150),
           el("button", {class:"b sec", onclick: mv(-1)}, "▲"), el("button", {class:"b sec", onclick: mv(1)}, "▼"),
           el("button", {class:"b danger", onclick: () => { items.splice(n, 1); draw(); }}, "✕")));
     }));
     if (!items.length) list.append(el("div", {class:"h"}, "Noch kein Punkt."));
   }
   draw();
+  const looks = () => { const like = items.find(i => i.keyfg || i.fg) || {}; return {fg: like.fg || "", keyfg: like.keyfg || ""}; };   // neue Punkte sehen aus wie die vorhandenen
   const place = el("button", {class:"b sec", type:"button", onclick: () => placeOnArt(screenIn.value, items, langs, keysIn.checked, draw, dOn.checked ? doorLayout() : null)}, "Auf dem Bild anordnen …");
   const games = el("button", {class:"b sec", type:"button", title:"Jedes Spiel aus der Door-Verwaltung wird ein eigener Menüpunkt, den du umbenennen, anders belegen und auf dem Bild verschieben kannst.", onclick: () => {
     const have = new Set(items.map(i => String(i.key).toUpperCase())), lay = doorLayout(), xs = String(lay.x).split(",").map(Number).filter(Boolean);
@@ -1995,15 +1997,16 @@ async function openMenu(id, done, copyOf) {
       if (have.has(g.key)) continue;
       const at = free.shift();
       items.splice(items.findIndex(i => !String(i.actions).startsWith("door:")) < 0 ? items.length : items.findIndex(i => !String(i.actions).startsWith("door:")), 0,
-        {key:g.key, text: Object.fromEntries(langs.map(l => [l, g.name])), text_key:"", actions:"door:" + g.key, level:g.level, acs:g.acs, x: at ? at[0] : null, y: at ? at[1] : null, width: at ? w : null, fg:"", hl:""});
+        {key:g.key, text: Object.fromEntries(langs.map(l => [l, g.name])), text_key:"", actions:"door:" + g.key, level:g.level, acs:g.acs, x: at ? at[0] : null, y: at ? at[1] : null, width: at ? w : null, hl:"", ...looks()});
       added++;
     }
     dOn.checked = false;
     draw(); toast(added ? added + " Spiele als Menüpunkte eingefügt. Neue Doors musst du hier selbst ergänzen." : "Alle Spiele sind schon Menüpunkte.");
   }}, "Alle Spiele als Punkte einfügen");
-  const add = el("button", {class:"b sec", onclick: () => { items.push({key:"", text: Object.fromEntries(langs.map(l => [l, ""])), text_key:"", actions:"", level:0, acs:"", x:null, y:null, width:null, fg:"", hl:""}); draw(); }}, "+ Punkt");
+  const add = el("button", {class:"b sec", onclick: () => { items.push({key:"", text: Object.fromEntries(langs.map(l => [l, ""])), text_key:"", actions:"", level:0, acs:"", x:null, y:null, width:null, fg:"", hl:"", ...looks()}); draw(); }}, "+ Punkt");
   const barNames = el("datalist", {id:"barlist"}, ["blue","cyan","green","red","magenta","brown","gray","black"].map(a => el("option", {value:a})));
-  const body = el("div", {style:"max-height:68vh;overflow:auto;padding-right:6px"}, acts, barNames,
+  const lookNames = el("datalist", {id:"looklist"}, ["[%K]","(%K)","<%K>","{%K}","%K)","|08[|12%K|08]","|08(|14%K|08)","|04<|15%K|04>"].map(a => el("option", {value:a})));
+  const body = el("div", {style:"max-height:68vh;overflow:auto;padding-right:6px"}, acts, barNames, lookNames,
     el("div", {class:"grid"}, [field("Kennung", idIn, isNew ? "a–z, 0–9, _; später nicht änderbar. Mit goto:<Kennung> öffnest du das Menü aus einem anderen. „login“ läuft von selbst nach der Anmeldung, „logoff“ vor dem Abmelden; beide brauchen keine Punkte." : "nicht änderbar")].concat(langs.map(l => field("Titel (" + l + ")", titles[l]))).concat([
       field("ANSI-Datei (ganzer Bildschirm)", screenIn, "Name ohne .ans aus „ANSI-Dateien“. Punkte mit x und y werden darin per Pfeiltasten markiert, dann nimmt die BBS nur diese Datei und keine Liste."),
       field("Beim Betreten ausführen", enterIn, "Aktionen mit ; getrennt. Mit „;back“ am Ende verlässt das Menü sofort wieder. Bedingung davor in [ ]: [y] nach ask, [s20], [g:vips]."), field("Eingabezeile (y)", pyIn, "Wo der Cursor steht (nur mit ANSI-Datei)"),
@@ -2012,6 +2015,7 @@ async function openMenu(id, done, copyOf) {
       field("Ausweichmenü", fbIn, "Kennung des Menüs, das ohne Zugriff stattdessen erscheint."),
       field("Globale Punkte anzeigen", glIn, "Hängt die Punkte des Menüs „global“ an; eigene Tasten gehen vor."),
       field("Farbe des Auswahlbalkens", barIn, "Nur für dieses Menü: Name (blue, cyan, green, red, magenta, brown, gray, black) oder Code wie |17|15. Die eigene Wahl des Anrufers im Profil geht vor; ein Punkt kann mit „Balken“ unten eine eigene Farbe haben."),
+      field("Aussehen der Taste", lookIn, "So steht die Taste vor dem Text; %K ist die Taste. Beispiele: [%K], (%K), <%K> oder mit Farben |08[|12%K|08]. Farben hier gehen vor „Tastenfarbe“; ohne Farben gilt diese. Leer = [%K]."),
       field("Spiele des Anrufers einfügen", dOn, "Die Doors, die der Anrufer sehen darf (Stufe, Gruppen, nicht ausgeblendet), erscheinen als Menüpunkte mit ihrer Taste. So wird aus dem Menü die Spieleliste."),
       field("Spiele: Spalten (x)", dX, "Linke Spalte jeder Reihe, mit Komma, zum Beispiel 4,42"), field("Spiele: erste Zeile (y)", dY), field("Spiele: Zeilen je Spalte", dRows),
       field("Spiele: Breite", dW, "Zeichen je Eintrag mit „[Taste] Name“"),
@@ -2020,7 +2024,7 @@ async function openMenu(id, done, copyOf) {
     list, add, " ", games, " ", place);
   const save = el("button", {class:"b", onclick: async () => {
     const payload = {id: isNew ? idIn.value : id, is_new: isNew, title_key: m0.title_key, title: Object.fromEntries(langs.map(l => [l, titles[l].value])),
-      on_enter: enterIn.value, screen: screenIn.value, prompt_y: pyIn.value === "" ? null : pyIn.value, art_labels: keysIn.checked, bar: barIn.value, doors: doorLayout(),
+      on_enter: enterIn.value, screen: screenIn.value, prompt_y: pyIn.value === "" ? null : pyIn.value, art_labels: keysIn.checked, bar: barIn.value, key_look: lookIn.value, doors: doorLayout(),
       after: afterIn.value, level: lvlIn.value === "" ? 0 : lvlIn.value, acs: macsIn.value, fallback: fbIn.value, use_global: glIn.checked,
       items: items.map(i => ({key: i.key, text_key: i.text_key || "", text: i.text, actions: i.actions, level: i.level || 0, acs: i.acs || "",
         x: i.x === "" ? null : i.x, y: i.y === "" ? null : i.y, width: i.width === "" ? null : i.width, fg: i.fg || "", hl: i.hl || "", keyfg: i.keyfg || "", nav: i.nav || ""}))};
@@ -2550,7 +2554,7 @@ function drawCell(g, x, y, c) {
 function viewAnsi() {
   const st = artState || (artState = {name:"", width:80, clear:false, grid: artGrid({width:80, rows:[]}, 25), tool:"pen", ch:"█", fg:7, bg:0, undo:[], redo:[], sel:null, clip:null, cursor:[0,0], menu:null, item:0, set:"Blöcke", tickers:[], ticker:0});
   const canvas = el("canvas", {tabindex:"0", "aria-label":"Zeichenfläche", style:"display:block;cursor:crosshair;image-rendering:pixelated"});
-  const wrap = el("div", {style:"overflow:auto;max-height:70vh;background:#000;border:1px solid var(--line);border-radius:7px;padding:4px"}, canvas);
+  const wrap = el("div", {style:"overflow:auto;width:fit-content;max-width:100%;max-height:70vh;background:#000;border:2px solid #885"}, canvas);
   const status = el("div", {class:"h", style:"margin-top:6px"}), title = el("h2", {}, "");
   let drag = null, hover = null;
   const W = () => st.width, H = () => st.grid.length;
@@ -2584,13 +2588,13 @@ function viewAnsi() {
     const box = (a, color) => { g.strokeStyle = color; g.setLineDash([4, 3]); g.strokeRect(a[0] * CW + .5, a[1] * CH + .5, (a[2] - a[0] + 1) * CW - 1, (a[3] - a[1] + 1) * CH - 1); g.setLineDash([]); };
     if (st.sel) box(st.sel, "#ffffff");
     if (st.tool === "text") box([st.cursor[0], st.cursor[1], st.cursor[0], st.cursor[1]], "#ffff55");
-    g.strokeStyle = "#333"; if (25 < H()) { g.beginPath(); g.moveTo(0, 25 * CH + .5); g.lineTo(W() * CW, 25 * CH + .5); g.stroke(); }
-    status.textContent = (hover ? "Spalte " + (hover[0] + 1) + ", Zeile " + (hover[1] + 1) + " · " : "") + W() + " × " + H() + (H() > 25 ? " (die Linie markiert Zeile 25)" : "");
+    g.strokeStyle = "#885"; if (24 < H()) { g.setLineDash([2, 4]); g.beginPath(); g.moveTo(0, 24 * CH + .5); g.lineTo(W() * CW, 24 * CH + .5); g.stroke(); g.setLineDash([]); }
+    status.textContent = (hover ? "Spalte " + (hover[0] + 1) + ", Zeile " + (hover[1] + 1) + " · " : "") + W() + " × " + H() + (H() > 24 ? " (unter der Linie: viele Terminals zeigen nur 24 Zeilen)" : "");
     title.textContent = st.name ? st.name + (dirty ? " •" : "") : "Neues Bild";
   }
 
   function itemLabel(it) {
-    const lang = st.menu.languages[0], text = it.text[lang] || "", full = st.menu.art_labels ? "[" + it.key + "] " + text : text;
+    const lang = st.menu.languages[0], text = it.text[lang] || "", full = st.menu.art_labels ? (st.menu.key_look || "[%K]").replace("%K", it.key).replace(/\|\d\d/g, "") + " " + text : text;
     const w = Number(it.width) || Array.from(full).length;
     return Array.from(full).slice(0, w).join("").padEnd(w, " ");
   }

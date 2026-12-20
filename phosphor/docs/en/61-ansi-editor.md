@@ -14,3 +14,7 @@ A ticker moves while the BBS waits for the caller in a menu or at “press a key
 **In text (text files and texts):** `|TK[Your text]` places the ticker where the command stands. With width and speed: `|TK[30,8:Your text]`. It uses the last colour code before it. Square brackets are not possible inside. Placeholders such as `|UN` are replaced.
 
 Without ANSI, in command-line mode and on screens without a key press the start of the text is shown standing still. The ticker stops when the screen scrolls away. The command has no effect in callers’ messages.
+
+## Height: 24 or 25 lines
+
+Many terminal programs use one of the 25 lines for their status bar. The border around the drawing area ends exactly at the picture edge (column 80 and the last line). The dashed line in the editor marks the end of line 24. If a menu picture is taller than the caller's terminal, the BBS leaves out lines that look like the line above (empty frame sides, for example), below the last menu item, so nothing scrolls away at the top. Without such lines the bottom is cut off. A menu picture of at most 24 lines is safest.

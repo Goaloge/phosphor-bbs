@@ -169,3 +169,11 @@ Only what this board has stored is counted; boards and files only as far as the 
 
 ## Leaving a menu
 **ESC** returns from any submenu to the previous one. It does nothing in the first menu. An item with the action `back` (for example on Q) is still worthwhile, and is required in command-line mode (type a command and press Enter).
+
+## Hotkey colour
+
+When the BBS draws the labels, **Tastenfarbe** (key colour) sets the colour of `[K]` (for example `|12` for bright red) and **Farbe** that of the text. Without it the key is yellow. New entries take over the colours of the existing ones.
+
+## Brackets and colours of the hotkey
+
+In the menu editor, **Aussehen der Taste** (look of the key) sets how the key appears before the text. `%K` is the key: `[%K]`, `(%K)`, `<%K>`, `%K)` or with colours `|08[|12%K|08]`. The template applies to the whole menu, with or without an ANSI picture.

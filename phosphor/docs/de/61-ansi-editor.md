@@ -16,3 +16,7 @@ Ein Lauftext läuft, während die BBS in einem Menü oder bei „Taste drücken�
 **Im Text (Textdateien und Texte):** `|TK[Dein Text]` setzt den Lauftext an die Stelle, an der der Befehl steht. Mit Breite und Tempo: `|TK[30,8:Dein Text]`. Die Farbe ist die des letzten Farbcodes davor. Im Text sind keine eckigen Klammern möglich. Platzhalter wie `|UN` werden ersetzt.
 
 Ohne ANSI, im Befehlszeilen-Modus und bei Anzeigen ohne Tastendruck steht der Anfang des Textes still da. Scrollt der Bildschirm weg, hört der Lauftext auf. In Nachrichten von Anrufern wirkt der Befehl nicht.
+
+## Höhe: 24 oder 25 Zeilen
+
+Viele Terminalprogramme belegen eine der 25 Zeilen mit ihrer Statusleiste. Der Rahmen um die Zeichenfläche endet genau am Bildrand (Spalte 80 und letzte Zeile). Die gestrichelte Linie im Editor markiert das Ende von Zeile 24. Ist ein Menübild höher als das Terminal des Anrufers, lässt die BBS Zeilen weg, die der Zeile darüber gleichen (zum Beispiel leere Rahmenseiten), und zwar unterhalb des letzten Menüpunkts, damit oben nichts wegrollt. Gibt es keine solchen Zeilen, fehlt unten das Ende. Am sichersten ist ein Menübild mit höchstens 24 Zeilen.

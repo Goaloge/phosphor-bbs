@@ -6,7 +6,7 @@ import re
 from dataclasses import replace
 from typing import Any, Awaitable, Callable, Dict, List, Optional, Tuple
 
-from . import acs, barcolor
+from . import ticker, acs, barcolor
 from .terminal import render
 from .theme import SCREEN_NAME
 
@@ -304,7 +304,15 @@ def _visible(s, menu: Dict[str, Any]) -> List[Dict[str, Any]]:
     if shared and shared is not menu and allowed(s, shared):
         taken = {str(i["key"]).upper() for i in items}
         items = items + [i for i in shared["items"] if allowed(s, i) and str(i["key"]).upper() not in taken]
-    return items
+    look = menu.get("key_look")                        # eigene Klammern und Farben der Taste, je Menü
+    return [{**i, "look": look} for i in items] if look else items
+
+
+def _key_mark(item: Dict[str, Any]) -> Tuple[str, str]:
+    """Die Taste, wie sie vor dem Text steht: nach der Vorlage `key_look` des Menüs (`%K` ist die Taste, Pipe-Farben sind erlaubt),
+    sonst `[K]`. Liefert (mit Farbcodes, nur sichtbare Zeichen)."""
+    mark = str(item.get("look") or "[%K]").replace("%K", str(item["key"]))
+    return mark, re.sub(r"\|\d\d", "", mark)
 
 
 def _lightbar(s) -> bool:
@@ -314,12 +322,14 @@ def _lightbar(s) -> bool:
 
 def _line(s, item: Dict[str, Any], selected: bool) -> str:
     label = s.t(item["text"])
-    plain = "  [%s] %s" % (item["key"], label)
+    mark, shown = _key_mark(item)
+    plain = "  %s %s" % (shown, label)
     pad = " " * max(0, _ITEM_WIDTH - len(plain))
     if selected and _lightbar(s):
         return "%s%s%s|16|07" % (item.get("hl") or barcolor.bar(s), plain, pad)
     # Mit Leerzeichen auffüllen: überschreibt den Rest des Balkens, wenn die Zeile eben noch markiert war
-    return "  |14[%s]|07 %s%s" % (item["key"], label, pad if s.term.ansi else "")
+    colored = mark if "|" in mark else "|14" + mark
+    return "  %s|07 %s%s" % (colored, label, pad if s.term.ansi else "")
 
 
 async def _mouse(s, on: bool) -> None:
@@ -335,7 +345,7 @@ def _clicked(s, items, x: int, y: int, art: bool, top: int, keys: bool) -> Optio
                 continue
             left, row = _pos(item)
             label = s.t(item["text"])
-            width = item.get("width") or len(label) + (4 if keys else 0)
+            width = item.get("width") or len(label) + (len(_key_mark(item)[1]) + 1 if keys else 0)
         else:
             left, row, width = 1, top + n, _ITEM_WIDTH
         if y == row and left <= x < left + width:
@@ -368,16 +378,17 @@ def _art_label(s, item: Dict[str, Any], selected: bool, keys: bool = False) -> s
     Mit `keys` (`"art_labels": true` im Menü) schreibt die BBS die Texte aller Punkte selbst, mit der Taste als `[K]` davor (sie zählt
     zur Breite). Das Bild bleibt an diesen Stellen leer; ein ausgeblendeter Punkt (Stufe, Ausdruck) hinterlässt nichts im Bild."""
     label = s.t(item["text"])
+    mark, shown = _key_mark(item)
     if keys:
-        label = "[%s] %s" % (item["key"], label)
+        label = "%s %s" % (shown, label)
     width = item.get("width") if isinstance(item.get("width"), int) and item.get("width") > 0 else len(label)
     text = (label[:width]).ljust(width)
     x, y = _pos(item) or (1, 1)
     if selected and _lightbar(s):
         return s.term.goto(x, y) + str(item.get("hl") or barcolor.bar(s)) + text + "|16|07"
-    if keys and text.startswith("[" + str(item["key"]) + "]"):         # Taste farbig, Rest in der Textfarbe
-        k = len(str(item["key"])) + 2
-        return (s.term.goto(x, y) + str(item.get("keyfg") or "|14") + text[:k] + str(item.get("fg") or "|07") + text[k:] + "|07")
+    if keys and text.startswith(shown):                      # Taste farbig, Rest in der Textfarbe
+        colored = mark if "|" in mark else str(item.get("keyfg") or "|14") + mark    # Farben der Vorlage gehen vor
+        return s.term.goto(x, y) + colored + str(item.get("fg") or "|07") + text[len(shown):] + "|07"
     return s.term.goto(x, y) + str(item.get("fg") or "|07") + text + "|07"
 
 
@@ -404,7 +415,41 @@ def _neighbour(items, sel: int, key: str) -> int:
     return min(behind)[2] if behind else sel
 
 
+_CODES = re.compile(r"\|(?:\d\d|CL|RS|PI)|\x1b\[[0-9;?]*[A-Za-z]")
+
+
+def fit_art(art: str, height: int, keep: int = 0) -> str:
+    """Ein Menübild, das höher als das Terminal ist, würde oben wegrollen. Es fallen zuerst Zeilen weg, die der Zeile darüber
+    gleichen (Rahmenseiten), unterhalb von `keep` (letzte Zeile mit einem Menüpunkt), sonst das Ende. In der untersten
+    Bildschirmzeile bleibt der automatische Umbruch aus, damit das Zeichen in der Ecke nichts verschiebt."""
+    if re.search(r"\x1b\[[0-9;]*[Hf]", art):                  # Bild mit eigener Positionierung: nicht anfassen
+        return art
+    found = "".join(m.group(0) for m in ticker.TOKEN.finditer(art))
+    lines = ticker.TOKEN.sub("", art).replace("|CR", "\n").replace("\r", "").split("\n")
+    seen = lambda line: _CODES.sub("", line).rstrip()
+    while lines and not seen(lines[-1]):
+        lines.pop()
+    if len(lines) < height:
+        return art
+
+    def drop(i: int) -> None:
+        codes = "".join(_CODES.findall(lines.pop(i)))           # Farbwechsel der Zeile gelten weiter
+        if i < len(lines):
+            lines[i] = codes + lines[i]
+
+    i = len(lines) - 2
+    while len(lines) > height and i > max(keep, 0):
+        if seen(lines[i]) == seen(lines[i - 1]):
+            drop(i)
+        i -= 1
+    del lines[height:]
+    if len(lines) < height:
+        return "\n".join(lines) + found
+    return "\n".join(lines[:-1]) + "\n\x1b[?7l" + lines[-1] + "\x1b[?7h" + found
+
+
 async def _draw_art(s, menu: Dict[str, Any], art: str, items, sel: int) -> None:
+    art = fit_art(art, s.term.height, max([_pos(i)[1] for i in items if _pos(i)] + [0]))
     out = ["|CL", art]
     if menu.get("art_labels"):                        # Texte kommen von der BBS: alle sichtbaren Punkte mit Lage zeichnen
         for n, item in enumerate(items):
@@ -711,6 +756,8 @@ def check_menus(menus: Dict[str, Any], lang_tables: Dict[str, Dict[str, str]], e
                 known(menu["timer"]["action"], "Menü „%s“ (timer)" % mid)
         if menu.get("screen") is not None and not (isinstance(menu["screen"], str) and SCREEN_NAME.match(menu["screen"])):
             problems.append("Menü „%s“: „screen“ ist kein gültiger Dateiname (Buchstaben, Ziffern, _ und -)." % mid)
+        if menu.get("key_look") is not None and "%K" not in str(menu["key_look"]):
+            problems.append("Menü „%s“: „key_look“ braucht %%K für die Taste, zum Beispiel [%%K]." % mid)
         if menu.get("art_labels") is not None and not isinstance(menu["art_labels"], bool):
             problems.append("Menü „%s“: „art_labels“ ist wahr oder falsch (true/false)." % mid)
         if menu.get("doors") is not None and not (menu["doors"] is True or isinstance(menu["doors"], dict)):

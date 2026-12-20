@@ -1,5 +1,13 @@
 # Changes by version
 
+## 0.73.2 (2026-12-20)
+
+- Menu pictures taller than the terminal (25 lines with 24 visible) no longer scroll away at the top.
+- ANSI editor: the guide line now sits after line 24, and the border of the drawing area ends exactly at the picture edge.
+- Menu editor: new field for the hotkey colour; new entries take over the colours of the existing ones.
+- Menu editor: a template sets the brackets and colours of the hotkey per menu.
+- New user registration: the handle is typed on its own line; long custom questions wrap before the input.
+
 ## 0.73.1 (2026-12-20)
 - Handbook: putting the homepage on the internet with HTTPS, with and without a NAS.
 

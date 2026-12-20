@@ -151,8 +151,16 @@ class Session:
         await self.term.send(text + "|07", self.ctx())
         return True
 
-    async def prompt(self, key: str, maxlen: int = 40, mask: bool = False, **kw: Any) -> str:
+    def _fits(self, text: str, room: int) -> bool:
+        """Passt hinter die letzte Zeile der Frage noch eine Eingabe von `room` Zeichen?"""
+        last = re.sub(r"\|\d\d|\x1b\[[0-9;]*m", "", text).split("\n")[-1]
+        return len(last) + room < self.term.columns
+
+    async def prompt(self, key: str, maxlen: int = 40, mask: bool = False, below: bool = False, **kw: Any) -> str:
+        """Fragen und eine Zeile lesen. Mit `below` steht die Eingabe in einer eigenen Zeile unter der Frage."""
         await self.say(key, nl=False, **kw)
+        if below:
+            await self.term.send("\n|07> ")
         await self.term.send("|15")
         value = await self.term.read_line(maxlen, mask)
         await self.term.send("|07")
@@ -423,6 +431,8 @@ class Session:
     async def _ask_question(self, question: str, required: bool) -> Optional[str]:
         for _ in range(3):
             await self.say("reg.question", nl=False, question=esc(question))
+            if not self._fits(self.t("reg.question", question=esc(question)), 60):
+                await self.term.send("\n|07> ")
             await self.term.send("|15")
             value = clean_text(await self.term.read_line(60))
             await self.term.send("|07")
@@ -444,7 +454,7 @@ class Session:
                 await self.say("reg.newpw.bad")
                 return False
         await self.say("reg.title")
-        handle = clean_text(await self.prompt("reg.handle", 20))
+        handle = clean_text(await self.prompt("reg.handle", 20, below=True))
         if not handle:
             await self.say("reg.cancel")
             return False
