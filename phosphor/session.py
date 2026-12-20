@@ -218,8 +218,9 @@ class Session:
             pass
 
     def apply_prefs(self) -> None:
-        """Persönliche Einstellungen des Benutzers (Bildschirmgröße, Theme) anwenden."""
+        """Persönliche Einstellungen des Benutzers (Bildschirmgröße, Theme, Datum) anwenden."""
         u = self.user or {}
+        profile.DATE_FORMAT.set(u.get("date_format", "") or "")
         if u.get("theme") in self.server.theme_names():
             self.theme_name = u["theme"]
         if u.get("no_idle"):
@@ -411,6 +412,8 @@ class Session:
 
     async def _ask_field(self, field: str, required: bool) -> Optional[str]:
         """Eine Registrierungsfrage stellen. Liefert den Wert (auch leer) oder None, wenn ein Pflichtfeld fehlt."""
+        if field == "real_name":
+            return await self._ask_name(required)
         prompt_key, _label, width = profile.FIELDS[field]
         if required and self.theme.t(self.lang, prompt_key + ".req") != prompt_key + ".req":
             prompt_key += ".req"                                  # „(Pflicht)“ statt „(optional)“
@@ -427,6 +430,61 @@ class Session:
                 continue
             return value
         return None if required else ""
+
+    async def _ask_name(self, required: bool) -> Optional[str]:
+        """Vor- und Nachname (für Netze mit Echtnamenpflicht). Wie `_ask_field`: "" wenn freiwillig und leer, None ohne Pflichtangabe."""
+        suffix = ".req" if required else ""
+        for _ in range(3):
+            first = clean_text(await self.prompt("reg.firstname" + suffix, 25)).strip()
+            if not first:
+                if not required:
+                    return ""
+                await self.say("reg.required")
+                continue
+            if len(first.split()) > 1:                           # beides schon in einer Zeile
+                return profile.full_name(first, "")[:40]
+            last = clean_text(await self.prompt("reg.lastname", 30)).strip()
+            if last:
+                return profile.full_name(first, last)[:40]
+            await self.say("reg.name.both")
+        return None if required else ""
+
+    async def ask_pref(self, name: str) -> Dict[str, Any]:
+        """Eine persönliche Einstellung erfragen; liefert die zu speichernden Spalten (leer = unverändert)."""
+        if name == "editor":
+            return {"editor_mode": "" if await self.confirm("pref.editor", True) else "line"}
+        if name == "msg_index":
+            return {"msg_index": "" if await self.confirm("pref.msgindex", True) else "off"}
+        if name == "hotkeys":
+            return {"menu_mode": "" if await self.confirm("pref.lightbar", True) else "hotkeys"}
+        if name == "date_format":
+            pick = (await self.prompt("pref.date", 1)).strip()
+            return {"date_format": {"1": "", "2": "dmy", "3": "mdy"}[pick]} if pick in ("1", "2", "3") else {}
+        if name == "protocol":
+            pick = (await self.prompt("pref.protocol", 1)).strip().upper()
+            return {"protocol": pick} if pick in profile.PROTOCOLS and pick else {}
+        if name == "tagline":
+            from .messages import load_taglines
+            if not load_taglines(self.server.base_dir):
+                return {}
+            return {"tagline": int(await self.confirm("pref.tagline", False))}
+        if name == "screen":
+            sizes = []
+            for key in ("w", "h"):
+                raw = (await self.prompt("prefs.screen.ask." + key, 4, cur=0)).strip()
+                sizes.append(int(raw) if raw.isdigit() else 0)
+            if not profile.valid_size(*sizes):
+                await self.say("prefs.screen.bad")
+                return {}
+            return {"screen_width": sizes[0], "screen_height": sizes[1]}
+        if name == "theme":
+            names = self.server.theme_names()
+            if len(names) < 2:
+                return {}
+            listing = "  ".join("%d) %s" % (n, t.capitalize()) for n, t in enumerate(names, 1))
+            pick = (await self.prompt("pref.theme", 2, below=True, names=listing)).strip()
+            return {"theme": names[int(pick) - 1]} if pick.isdigit() and 1 <= int(pick) <= len(names) else {}
+        return {}
 
     async def _ask_question(self, question: str, required: bool) -> Optional[str]:
         for _ in range(3):
@@ -484,6 +542,9 @@ class Session:
                 await self.say("reg.cancel")
                 return False
             values[field] = value
+        prefs: Dict[str, Any] = {}
+        for name in profile.active_prefs(cfg):
+            prefs.update(await self.ask_pref(name))
         if cfg.min_age > 0 and profile.age_years(values["birthdate"]) < cfg.min_age:
             await self.say("reg.age.young", n=cfg.min_age)
             log.warning("node %d: Registrierung von %s abgelehnt (zu jung)", self.node, self.ip)
@@ -507,7 +568,10 @@ class Session:
                              pw_changed=int(time.time()), **values, **probation)
         if answers:
             db.update_user(uid, answers="\n".join(answers))
+        if prefs:
+            db.update_user(uid, **prefs)
         self.user = db.get_user(uid)
+        self.apply_prefs()
         log.info("node %d: neuer Benutzer %s", self.node, handle)
         self._registration_mails(self.user)
         await self.server.plugins.emit("user_registered", session=self, user=self.user)
@@ -613,7 +677,7 @@ class Session:
         log.info("node %d: %s angemeldet von %s", self.node, user["handle"], self.ip)
         await self.server.plugins.emit("login", session=self)
         if previous:
-            when = time.strftime("%Y-%m-%d %H:%M", time.localtime(previous))
+            when = profile.format_time(previous)
             await self.say("login.welcome", last=when)
         else:
             await self.say("login.first")

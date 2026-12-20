@@ -20,7 +20,7 @@ TAB = 4
 
 
 def usable(s) -> bool:
-    return bool(s.server.config.fse_enabled and s.term.ansi and s.term.width >= MIN_WIDTH and s.term.height >= MIN_HEIGHT)
+    return bool(s.server.config.fse_enabled and (s.user or {}).get("editor_mode", "") != "line" and s.term.ansi and s.term.width >= MIN_WIDTH and s.term.height >= MIN_HEIGHT)
 
 
 def quote_lines(body: str, width: int) -> List[str]:

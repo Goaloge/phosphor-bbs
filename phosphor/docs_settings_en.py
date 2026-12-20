@@ -35,7 +35,7 @@ reg_question2|Own registration question 2|Empty = off. A leading * makes an answ
 reg_question3|Own registration question 3|Empty = off. A leading * makes an answer required. Answers are stored with the user and sent to the sysop.
 newuser_password|New-user password|Required for registration only. Empty = none. Stored in plain text in bbs.json.
 matrix_login|Menu before login|Log in, new user or quit instead of asking for the name right away.
-reg_fields|Registration questions|From: real_name, email, location, address, phone, birthdate, gender, comma separated. Also used when editing the profile.
+reg_fields|Registration questions|Details (real_name, email, location, address, zipcode, phone, mobile, birthdate, gender, user_note) and settings (theme, screen, protocol, hotkeys, editor, msg_index, date_format, tagline). The control panel shows them as a table of check boxes.
 reg_required|Required questions|Same names. Required fields must be answered during registration.
 mouse|Mouse in menus|Menu entries can be clicked if the terminal reports the mouse. Hold Shift to select text.
 dnsbl|DNS blocklists|Zones separated by commas. Listed IPv4 addresses are rejected for Telnet, TLS and SSH. Empty = off.

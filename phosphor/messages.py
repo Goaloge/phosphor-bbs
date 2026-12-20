@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from .db import real_name_of
+from .profile import format_time
 from . import choice
 
 import asyncio
@@ -23,7 +24,7 @@ LINE_LEN = 76
 
 
 def _ts(t: int) -> str:
-    return time.strftime("%Y-%m-%d %H:%M", time.localtime(t))
+    return format_time(t)
 
 
 def _col(text: Any, width: int) -> str:
@@ -287,7 +288,7 @@ async def read_area(s, area: Dict[str, Any], scan: bool = False) -> None:
     last = db.lastread(uid, area["id"])
     pos = next((i for i, mid in enumerate(ids) if mid > last), max(0, len(ids) - 1))
     s.activity = "messages"
-    listing = not scan and listview.enabled(s)         # Lightbar: erst die Liste der Betreffzeilen, dann die gewählte Nachricht
+    listing = not scan and listview.enabled(s) and (s.user or {}).get("msg_index", "") != "off"         # Lightbar: erst die Liste der Betreffzeilen, dann die gewählte Nachricht
     while True:
         if listing and ids:
             last = db.lastread(uid, area["id"])

@@ -1,5 +1,10 @@
 # Änderungen nach Version
 
+## 0.74.0 (2026-12-20)
+
+- Registrierung: Vor- und Nachname getrennt; Fragen und Pflichtfelder als Tabelle zum Anhaken.
+- Neue Angaben (Postleitzahl, Mobiltelefon, Über dich) und Einstellungen (Datumsformat, Editor, Betreffliste).
+
 ## 0.73.2 (2026-12-20)
 
 - Menübilder, die höher sind als das Terminal (25 Zeilen bei 24 sichtbaren), rollen oben nicht mehr weg.

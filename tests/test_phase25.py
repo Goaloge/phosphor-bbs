@@ -268,7 +268,7 @@ class FlowTests(test_phase2.Phase2Tests):
         c.send(pw + ENTER)
         await c.expect("Repeat password")
         c.send(pw + ENTER)
-        await c.expect("Real name")
+        await c.expect("First name")
         c.send(ENTER)
         await c.expect("E-mail (required)")                                   # Pflichtfeld, nicht „optional“
         c.send(email + ENTER)
@@ -391,7 +391,7 @@ class FlowTests(test_phase2.Phase2Tests):
         c.send("P")
         await c.expect("My Profile")
         c.send("E")
-        await c.expect("Real name")
+        await c.expect("First name")
         c.send(ENTER)
         await c.expect("E-mail")
         c.send("neu@example.org" + ENTER)
@@ -410,7 +410,7 @@ class FlowTests(test_phase2.Phase2Tests):
         c.send("P")
         await c.expect("My Profile")
         c.send("E")
-        await c.expect("Real name")
+        await c.expect("First name")
         c.send(ENTER)
         await c.expect("E-mail")
         c.send("ALT@example.org" + ENTER)                                    # nur andere Schreibweise
@@ -452,7 +452,7 @@ class FlowTests(test_phase2.Phase2Tests):
         c.send("Secret1!x" + ENTER)
         await c.expect("Repeat password")
         c.send("Secret1!x" + ENTER)
-        await c.expect("Real name (optional)")                                 # ohne Bestätigung bleibt die Adresse freiwillig
+        await c.expect("First name (optional)")                                 # ohne Bestätigung bleibt die Adresse freiwillig
         c.send(ENTER)
         await c.expect("E-mail (optional)")
         c.send(ENTER)
@@ -485,7 +485,7 @@ class FlowTests(test_phase2.Phase2Tests):
         c.send("Secret1!x" + ENTER)
         await c.expect("Repeat password")
         c.send("Secret1!x" + ENTER)
-        await c.expect("Real name")
+        await c.expect("First name")
         c.send(ENTER)
         for _ in range(3):
             await c.expect("E-mail (required)")

@@ -600,12 +600,36 @@ function viewStart() {
 }
 
 // --- Einstellungen --------------------------------------------------------------------------------------------
+const REG_ROWS = [["real_name","Vor- und Nachname",1],["email","E-Mail",1],["address","Straße",1],["zipcode","Postleitzahl",1],["location","Ort",1],
+  ["phone","Telefon",1],["mobile","Mobiltelefon",1],["birthdate","Geburtsdatum",1],["gender","Geschlecht",1],["user_note","Über sich (Notiz)",1],
+  ["theme","Aussehen (Theme)",0],["screen","Bildschirmgröße",0],["protocol","Übertragungsprotokoll",0],["hotkeys","Menüs mit Balken oder nur Tasten",0],
+  ["editor","Vollbild- oder Zeileneditor",0],["msg_index","Betreffliste vor dem Lesen",0],["date_format","Datumsformat",0],["tagline","Taglines",0]];
+function regTable(fields, inputs, errBox) {
+  const ask = new Set(S.values.reg_fields), must = new Set(S.values.reg_required), boxes = [];
+  const box = (set, key, label) => { const c = el("input", {type:"checkbox", "aria-label":label}); c.checked = set.has(key); c.onchange = () => { dirty = true; }; return c; };
+  const rows = REG_ROWS.map(([key, label, data]) => {
+    const a = box(ask, key, label + ": abfragen"), m = data ? box(must, key, label + ": Pflicht") : null;
+    if (m) { m.onchange = () => { dirty = true; if (m.checked) a.checked = true; }; a.onchange = () => { dirty = true; if (!a.checked) m.checked = false; }; }
+    boxes.push([key, a, m]);
+    return el("tr", {}, el("td", {}, label), el("td", {}, a), el("td", {}, m || el("span", {class:"h"}, "–")));
+  });
+  const list = i => boxes.filter(b => b[i] && b[i].checked).map(b => b[0]).join(",");
+  const err = el("div", {class:"e"});
+  for (const f of fields) if (f.key === "reg_fields" || f.key === "reg_required") { errBox[f.key] = err; inputs[f.key] = [f, {get value() { return list(f.key === "reg_fields" ? 1 : 2); }}]; }
+  return el("div", {class:"f", "data-key":"reg_fields", style:"grid-column:1/-1"}, el("label", {}, "Fragen bei der Registrierung"),
+    el("table", {style:"max-width:560px"}, el("thead", {}, el("tr", {}, ["Angabe","Abfragen","Pflicht"].map(h => el("th", {}, h)))),
+      el("tbody", {}, el("tr", {}, el("td", {}, "Handle und Passwort"), el("td", {}, "immer"), el("td", {}, "immer")), ...rows)),
+    el("div", {class:"h"}, "Die Angaben gelten auch beim Bearbeiten des Profils. Eigene Fragen stehen in den Feldern „Eigene Frage 1–3“."), err);
+}
+
 function viewConfig() {
   const inputs = {}, errBox = {}, out = [];
   out.push(el("div", {class:"note hide", id:"cfgnote"}));
   for (const g of S.groups) {
     const grid = el("div", {class:"grid"});
     for (const f of g.fields) {
+      if (f.key === "reg_required") continue;                    // steht in der Tabelle der Registrierungsfragen
+      if (f.key === "reg_fields") { grid.append(regTable(g.fields, inputs, errBox)); continue; }
       const v = S.values[f.key]; let inp, wrap;
       const mark = () => { dirty = true; };
       if (f.kind === "bool") {
@@ -1443,7 +1467,12 @@ async function openUser(id, done) {
         gender = el("input", {type:"text", value:u.gender, placeholder:"m, f oder x"}), note = el("input", {type:"text", value:u.note}), startMenu = el("input", {type:"text", value:u.start_menu, placeholder:"Standard"}), invis = el("input", {type:"checkbox"}), verified = el("input", {type:"checkbox"}),
         sw = numInput(u.screen_width || null, 40, 200, "automatisch"), sh = numInput(u.screen_height || null, 10, 100, "automatisch"),
         proto = el("select", {}, [["", "jedes Mal fragen"], ["Z", "Zmodem"], ["Y", "Ymodem-Batch"], ["1", "Xmodem-1K"], ["X", "Xmodem-CRC"]].map(([v, l]) => el("option", {value:v}, l))),
-        mmode = el("select", {}, [["", "Lightbar + Hotkeys"], ["hotkeys", "nur Hotkeys (ohne Balken)"], ["line", "Taste + Enter"]].map(([v, l]) => el("option", {value:v}, l)));
+        mmode = el("select", {}, [["", "Lightbar + Hotkeys"], ["hotkeys", "nur Hotkeys (ohne Balken)"], ["line", "Taste + Enter"]].map(([v, l]) => el("option", {value:v}, l))),
+        zip = el("input", {type:"text", value:u.zipcode, maxlength:10}), mobile = el("input", {type:"text", value:u.mobile}), about = el("input", {type:"text", value:u.user_note, maxlength:60}),
+        datef = el("select", {}, [["", "2026-12-31"], ["dmy", "31.12.2026"], ["mdy", "12/31/2026"]].map(([v, l]) => el("option", {value:v}, l))),
+        emode = el("select", {}, [["", "Vollbild"], ["line", "zeilenweise"]].map(([v, l]) => el("option", {value:v}, l))),
+        midx = el("select", {}, [["", "zuerst die Betreffliste"], ["off", "gleich die Nachricht"]].map(([v, l]) => el("option", {value:v}, l)));
+  datef.value = u.date_format; emode.value = u.editor_mode; midx.value = u.msg_index;
   proto.value = u.protocol; mmode.value = u.menu_mode; verified.checked = u.email_verified;
   invis.checked = u.invisible;
   lang.value = u.lang; locked.checked = u.locked; rfree.checked = u.ratio_free;
@@ -1451,14 +1480,15 @@ async function openUser(id, done) {
     el("div", {class:"row", style:"gap:18px;color:var(--dim);font-size:13px;margin-bottom:12px"},
       el("span", {}, "angelegt " + fmtTime(u.created)), el("span", {}, "letzter Anruf " + fmtTime(u.last_login)), el("span", {}, u.call_count + " Anrufe"),
       el("span", {}, "Up " + u.up_mb + " MB (" + u.up_files + ")"), el("span", {}, "Down " + u.dl_mb + " MB (" + u.dl_files + ")"), el("span", {}, "Guthaben " + u.balance_mb + " MB")),
-    el("h3", {}, "Konto"), el("div", {class:"grid"}, field("Stufe", lvl, "0–255, Sysop ab 200"), field("Sprache", lang), field("Echter Name", rn), field("E-Mail", em), field("Ort", loc),
+    el("h3", {}, "Konto"), el("div", {class:"grid"}, field("Stufe", lvl, "0–255, Sysop ab 200"), field("Sprache", lang), field("Vor- und Nachname", rn), field("E-Mail", em), field("Postleitzahl", zip), field("Ort", loc),
       checkRow(locked, "Gesperrt", "Kann sich nicht mehr anmelden."),
-      field("Adresse", addr), field("Telefon", phone), field("Geburtsdatum", bday, "JJJJ-MM-TT"), field("Geschlecht", gender, "m, f oder x"),
+      field("Straße", addr), field("Telefon", phone), field("Mobiltelefon", mobile), field("Über sich", about), field("Geburtsdatum", bday, "JJJJ-MM-TT"), field("Geschlecht", gender, "m, f oder x"),
       field("Notiz (nur für Sysops)", note), field("Start-Menü", startMenu, "Menü nach der Anmeldung, leer = Standard"), checkRow(invis, "Unsichtbar", "In der Online-Liste für normale Benutzer nicht sichtbar."),
       checkRow(verified, "E-Mail bestätigt", "Setzt die Bestätigung von Hand. Die Stufe ändert sich dadurch nicht."),
       field("Konto läuft ab am", exp, "Leer = nie. Am Tag des Ablaufs sinkt die Stufe."), field("Stufe nach Ablauf", expTo, "0–199")),
     el("h3", {}, "Persönliche Einstellungen"), el("div", {class:"grid"}, field("Menü-Bedienung", mmode, "Der Benutzer kann das auch selbst im Profil ändern (M)."),
-      field("Standard-Protokoll", proto, "Ohne Zmodem-Programm auf dem Server fragt die BBS trotzdem."), field("Bildschirmbreite", sw, "40–200, leer = automatisch"), field("Bildschirmhöhe", sh, "10–100, leer = automatisch")),
+      field("Standard-Protokoll", proto, "Ohne Zmodem-Programm auf dem Server fragt die BBS trotzdem."), field("Bildschirmbreite", sw, "40–200, leer = automatisch"), field("Bildschirmhöhe", sh, "10–100, leer = automatisch"),
+      field("Datumsformat", datef), field("Editor", emode), field("Nachrichten lesen", midx)),
     el("h3", {}, "Limits (leer = Standard)"), el("div", {class:"grid"}, field("Minuten pro Tag", tl, "0 = unbegrenzt"), field("Download-MB pro Tag", dl, "0 = unbegrenzt"),
       field("Ratio-Faktor", rf, "Überschreibt Gruppen und Standard"), checkRow(rfree, "Von Ratios befreit"),
       field("Time-Bank-Guthaben (Minuten)", bank, "Höchstens so viel wie in den Einstellungen erlaubt")),
@@ -1472,7 +1502,7 @@ async function openUser(id, done) {
       await op("user_update", {id, level: lvl.value, lang: lang.value, real_name: rn.value, email: em.value, location: loc.value, locked: locked.checked,
         time_limit: numOrNull(tl), dl_limit_mb: numOrNull(dl), ratio_factor: numOrNull(rf), ratio_free: rfree.checked, expires: exp.value || null, expire_to: expTo.value, bank_minutes: bank.value,
         address: addr.value, phone: phone.value, birthdate: bday.value, gender: gender.value, note: note.value, start_menu: startMenu.value, invisible: invis.checked,
-        screen_width: sw.value, screen_height: sh.value, protocol: proto.value, menu_mode: mmode.value, email_verified: verified.checked});
+        screen_width: sw.value, screen_height: sh.value, protocol: proto.value, menu_mode: mmode.value, email_verified: verified.checked, zipcode: zip.value, mobile: mobile.value, user_note: about.value, date_format: datef.value, editor_mode: emode.value, msg_index: midx.value});
       if (gs.groups.length) await op("user_groups", {id, group_ids: grp.values()});
       return {message: "Gespeichert."};
     });

@@ -28,7 +28,7 @@ class SignupTests(unittest.IsolatedAsyncioTestCase):
                                   ("Choose a password", "secret123\r"), ("Repeat password", "secret123\r")):
                     await c.expect(wait)
                     c.send(key)
-                for answer in ("x", "x@example.org", "x"):
+                for answer in ("x y", "x@example.org", "x"):
                     await c.expect("(optional): ")
                     c.send(answer + "\r")
                 await c.expect("Woher kennst du uns?: ")

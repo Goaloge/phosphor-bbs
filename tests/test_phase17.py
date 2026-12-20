@@ -290,7 +290,7 @@ class LoginFlowTests(test_phase2.Phase2Tests):
         await c.expect("This name is not allowed")
         self.assertIsNone(self.db.get_user_by_handle("SuperAdmin1"))
         await self.start_registration(c, "anna2")
-        await c.expect("Real name")
+        await c.expect("First name")
         c.send(ENTER)
         await c.expect("E-mail")
         c.send("wegwerf@mailinator.com" + ENTER)
@@ -312,7 +312,7 @@ class LoginFlowTests(test_phase2.Phase2Tests):
             await c.expect(text)
             self.assertIsNone(self.db.get_user_by_handle("poltest"))
         await self.start_registration(c, "poltest", pw="Abcdef1!")
-        await c.expect("Real name")
+        await c.expect("First name")
         self.assertIsNone(self.db.get_user_by_handle("poltest"))
         c.send(ENTER)
         await c.expect("E-mail")
@@ -388,7 +388,7 @@ class LoginFlowTests(test_phase2.Phase2Tests):
         cfg.reg_required = ["email", "birthdate"]
         c = await self.connect()
         await self.start_registration(c, "fragen")
-        await c.expect("Real name")
+        await c.expect("First name")
         c.send("Frieda Fragen" + ENTER)
         await c.expect("E-mail")
         c.send(ENTER)
@@ -432,14 +432,14 @@ class LoginFlowTests(test_phase2.Phase2Tests):
         old = time.strftime("%Y-%m-%d", time.localtime(time.time() - 40 * 365 * DAY))
         c = await self.connect()
         await self.start_registration(c, "jung")
-        await c.expect("Real name")
+        await c.expect("First name")
         c.send(ENTER)
         await c.expect("Birth date")
         c.send(young + ENTER)
         await c.expect("at least 18")
         self.assertIsNone(self.db.get_user_by_handle("jung"))
         await self.start_registration(c, "alt")
-        await c.expect("Real name")
+        await c.expect("First name")
         c.send(ENTER)
         await c.expect("Birth date")
         c.send(old + ENTER)
@@ -454,7 +454,7 @@ class LoginFlowTests(test_phase2.Phase2Tests):
         c.send("P")
         await c.expect("My Profile")
         c.send("E")
-        await c.expect("Real name")
+        await c.expect("First name")
         c.send("Alice A" + ENTER)
         await c.expect("E-mail")
         c.send("kaputt" + ENTER)
@@ -467,9 +467,9 @@ class LoginFlowTests(test_phase2.Phase2Tests):
 
     # --- Mitteilungen ----------------------------------------------------------------------
     async def finish_registration(self, c):
-        for label in ("Real name", "E-mail", "Location"):
+        for label in ("First name", "E-mail", "Location"):
             await c.expect(label)
-            c.send(("n@example.org" if label == "E-mail" else "x") + ENTER)
+            c.send({"First name": "Max Muster", "E-mail": "n@example.org"}.get(label, "x") + ENTER)
         await c.expect("Account created")
 
     async def test_sysop_notification_and_welcome_mail(self):

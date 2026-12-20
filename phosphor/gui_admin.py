@@ -539,7 +539,9 @@ class Data:
                     "ratio_factor": u["ratio_factor"], "ratio_free": bool(u["ratio_free"]),
                     "expires": u["expires"], "expire_to": u["expire_to"], "bank_minutes": u["bank_minutes"],
                     "address": u["address"], "phone": u["phone"], "birthdate": u["birthdate"], "gender": u["gender"],
-                    "note": u["note"], "invisible": bool(u["invisible"]), "email_verified": bool(u["email_verified"]), "start_menu": u["start_menu"], "failed_logins": u["failed_logins"],
+                    "note": u["note"], "invisible": bool(u["invisible"]),
+                    "zipcode": u["zipcode"], "mobile": u["mobile"], "user_note": u["user_note"], "date_format": u["date_format"],
+                    "editor_mode": u["editor_mode"], "msg_index": u["msg_index"], "email_verified": bool(u["email_verified"]), "start_menu": u["start_menu"], "failed_logins": u["failed_logins"],
                     "screen_width": u["screen_width"], "screen_height": u["screen_height"], "protocol": u["protocol"], "menu_mode": u["menu_mode"],
                     "balance_mb": round((cfg.ratio_start_mb * MB + u["credits"]) / MB, 1),
                     "up_mb": round(u["up_bytes"] / MB, 1), "dl_mb": round(u["dl_total"] / MB, 1),
@@ -566,7 +568,8 @@ class Data:
     def user_update(self, id: int, **f: Any) -> Dict[str, Any]:
         known = {"level", "locked", "real_name", "email", "location", "lang", "time_limit", "dl_limit_mb",
                  "ratio_factor", "ratio_free", "expires", "expire_to", "bank_minutes", "address", "phone", "birthdate", "gender", "note",
-                 "invisible", "start_menu", "screen_width", "screen_height", "protocol", "menu_mode", "email_verified"}
+                 "invisible", "start_menu", "screen_width", "screen_height", "protocol", "menu_mode", "email_verified",
+                 "zipcode", "mobile", "user_note", "date_format", "editor_mode", "msg_index"}
         if set(f) - known:
             raise ValueError("Unbekannte Felder: %s" % ", ".join(sorted(set(f) - known)))
         cfg = self._config()
@@ -580,7 +583,8 @@ class Data:
             for k in ("real_name", "email", "location"):
                 if k in f:
                     new[k] = _text(f[k], k, TEXT_MAX[k])
-            for k, label in (("address", "Adresse"), ("phone", "Telefon"), ("birthdate", "Geburtsdatum"), ("gender", "Geschlecht")):
+            for k, label in (("address", "Adresse"), ("phone", "Telefon"), ("birthdate", "Geburtsdatum"), ("gender", "Geschlecht"),
+                             ("zipcode", "Postleitzahl"), ("mobile", "Mobiltelefon"), ("user_note", "Über sich")):
                 if k in f:
                     raw = _text(f[k], label, 60)
                     value, err = profile.normalize(k, raw)
@@ -606,6 +610,12 @@ class Data:
                 if f["menu_mode"] not in profile.MENU_MODES:
                     raise ValueError("Menü-Bedienung: unbekannter Wert")
                 new["menu_mode"] = f["menu_mode"]
+            for k, allowed_values in (("date_format", profile.DATE_FORMATS), ("editor_mode", profile.EDITOR_MODES),
+                                      ("msg_index", profile.INDEX_MODES)):
+                if k in f:
+                    if f[k] not in allowed_values:
+                        raise ValueError("%s: unbekannter Wert" % k)
+                    new[k] = f[k]
             if "note" in f:
                 new["note"] = _text(f["note"], "Notiz", 200)
             if "invisible" in f:

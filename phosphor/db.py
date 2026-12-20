@@ -383,6 +383,15 @@ MIGRATIONS = [
     ALTER TABLE msg_areas ADD COLUMN heading TEXT NOT NULL DEFAULT '';
     ALTER TABLE file_areas ADD COLUMN heading TEXT NOT NULL DEFAULT '';
     """,
+    # 31: weitere Angaben und Einstellungen der Benutzer
+    """
+    ALTER TABLE users ADD COLUMN zipcode TEXT NOT NULL DEFAULT '';
+    ALTER TABLE users ADD COLUMN mobile TEXT NOT NULL DEFAULT '';
+    ALTER TABLE users ADD COLUMN user_note TEXT NOT NULL DEFAULT '';
+    ALTER TABLE users ADD COLUMN date_format TEXT NOT NULL DEFAULT '';
+    ALTER TABLE users ADD COLUMN editor_mode TEXT NOT NULL DEFAULT '';
+    ALTER TABLE users ADD COLUMN msg_index TEXT NOT NULL DEFAULT '';
+    """,
 ]
 
 def _statements(script: str):
@@ -416,7 +425,8 @@ _UPDATABLE = {"real_name", "email", "location", "level", "lang", "locked",
               "pw_hash", "last_login", "call_count", "time_limit", "dl_limit_mb", "ratio_factor",
               "ratio_free", "expires", "expire_to", "signature", "bank_minutes", "address", "phone", "birthdate",
               "gender", "note", "pw_changed", "invisible", "failed_logins", "start_menu", "screen_width", "screen_height",
-              "protocol", "menu_mode", "bar_color", "email_verified", "theme", "tagline", "answers", "no_idle"}
+              "protocol", "menu_mode", "bar_color", "email_verified", "theme", "tagline", "answers", "no_idle",
+              "zipcode", "mobile", "user_note", "date_format", "editor_mode", "msg_index"}
 
 
 # Bereichs-Zugriff über Gruppen: Hat ein Bereich Gruppen, müssen Benutzer Mitglied einer davon sein (Stufe 200+ immer).
@@ -471,7 +481,7 @@ class Database:
     # --- Benutzer -------------------------------------------------------
     def create_user(self, handle: str, pw_hash: str, **fields: Any) -> int:
         cols = {"real_name", "email", "location", "level", "lang", "expires", "expire_to", "address", "phone", "birthdate",
-                "gender", "pw_changed"}
+                "gender", "pw_changed", "zipcode", "mobile", "user_note"}
         extra = {k: v for k, v in fields.items() if k in cols}
         names = ["handle", "pw_hash", "created"] + list(extra)
         values = [handle, pw_hash, int(time.time())] + list(extra.values())
@@ -1211,6 +1221,7 @@ class Database:
         self.conn.execute(
             "UPDATE users SET handle='deleted_'||id, pw_hash='!', real_name='', email='', "
             "location='', address='', phone='', answers='', birthdate='', gender='', note='', signature='', invisible=0, "
+            "zipcode='', mobile='', user_note='', "
             "email_verified=0, verify_hash='', verify_expires=0, verify_tries=0, locked=1, level=0 WHERE id=?", (user_id,))
         self.conn.execute("DELETE FROM user_groups WHERE user_id=?", (user_id,))
         self.conn.execute("DELETE FROM drafts WHERE user_id=?", (user_id,))

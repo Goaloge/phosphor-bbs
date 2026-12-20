@@ -104,7 +104,7 @@ class FlowTests(unittest.IsolatedAsyncioTestCase):
         c.send("secret123\r\0")
         await c.expect("Repeat password")
         c.send("secret123\r\0")
-        for answer in ("x", "x@example.org", "x"):    # Name, E-Mail (wird jetzt geprüft), Ort
+        for answer in ("x y", "x@example.org", "x"):    # Name, E-Mail (wird jetzt geprüft), Ort
             await c.expect("(optional): ")
             c.send(answer + "\r\n")
         await c.expect("Account created")

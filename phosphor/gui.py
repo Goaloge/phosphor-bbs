@@ -76,7 +76,7 @@ GROUPS: List[Tuple[str, List[Tuple[str, str, str, str, int, int]]]] = [
         ("reg_question3", "str", "Eigene Frage 3 bei der Registrierung", "Leer = aus. Mit * davor ist eine Antwort Pflicht. Antworten stehen beim Benutzer und in der Meldung an den Sysop.", 0, 70),
         ("newuser_password", "secret", "Passwort für neue Benutzer", "Wird nur für die Registrierung verlangt. Leer = keins. Steht im Klartext in bbs.json.", 0, 64),
         ("matrix_login", "bool", "Menü vor der Anmeldung", "Anmelden, Neuer Benutzer oder Ende statt direkter Namenseingabe.", 0, 0),
-        ("reg_fields", "list", "Fragen bei der Registrierung", "Aus: real_name, email, location, address, phone, birthdate, gender, durch Komma getrennt. Gelten auch beim Bearbeiten des Profils.", 0, 0),
+        ("reg_fields", "list", "Fragen bei der Registrierung", "Angaben (real_name, email, location, address, zipcode, phone, mobile, birthdate, gender, user_note) und Einstellungen (theme, screen, protocol, hotkeys, editor, msg_index, date_format, tagline). Die Oberfläche zeigt sie als Tabelle zum Anhaken.", 0, 0),
         ("reg_required", "list", "Davon Pflichtfelder", "Dieselben Namen. Pflichtfelder müssen bei der Registrierung beantwortet werden.", 0, 0),
         ("mouse", "bool", "Maus in Menüs", "Menüpunkte sind anklickbar, wenn das Terminal die Maus meldet. Beim Markieren von Text dann die Umschalttaste halten.", 0, 0),
         ("dnsbl", "str", "DNS-Sperrlisten", "Zonen, durch Komma getrennt. Gelistete IPv4-Adressen werden bei Telnet, TLS und SSH abgewiesen. Leer = aus.", 0, 0),
@@ -317,6 +317,9 @@ def validate_config(values: Dict[str, Any], base: Config, instance: Optional[Pat
                         raise ValueError("Unbekannt: %s. Erlaubt: %s" % (", ".join(bad), ", ".join(SOURCES)))
                 if key in ("reg_fields", "reg_required"):
                     from .profile import FIELDS as _FIELDS
+                    from .profile import PREFS as _PREFS
+                    if key == "reg_fields":
+                        _FIELDS = dict(_FIELDS, **{p: None for p in _PREFS})
                     bad = [x for x in v if x not in _FIELDS]
                     if bad:
                         raise ValueError("Unbekannt: %s. Erlaubt: %s" % (", ".join(bad), ", ".join(_FIELDS)))

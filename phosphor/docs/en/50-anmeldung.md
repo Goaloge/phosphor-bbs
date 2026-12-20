@@ -38,3 +38,7 @@ With `password_reset` on (plus `email_verify`, `relay_host`, `relay_from`) the c
 - The waiting time, daily limit and expiry of e-mail verification apply.
 - Accounts from before verification existed count as confirmed although their address was never checked.
 - Whoever can read a user's mailbox can take over the BBS account this way.
+
+## Registration questions
+
+In the control panel under **Einstellungen → Benutzer & Anmeldung** you tick **ask** and **required** per item. Handle and password are always asked. The name is asked as first and last name, which networks with real-name rules need. Personal settings can be asked too: theme, screen size, transfer protocol, menu bar, full-screen or line editor, subject list, date format and taglines. Callers change editor, subject list and date format under "edit profile" if they are asked; the sysop at any time on the user.

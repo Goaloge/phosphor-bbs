@@ -31,3 +31,7 @@ Mit `password_reset` = an (dazu `email_verify`, `relay_host`, `relay_from`) gibt
 - Es gelten Wartezeit, Tageslimit und Ablaufzeit der E-Mail-Bestätigung.
 - Konten aus der Zeit vor der Bestätigungsfunktion gelten als bestätigt, ihre Adresse wurde nie geprüft.
 - Wer das Postfach eines Benutzers lesen kann, kann damit auch sein BBS-Konto übernehmen.
+
+## Fragen bei der Registrierung
+
+In der Steuer-Oberfläche unter **Einstellungen → Benutzer & Anmeldung** hakst du je Angabe **Abfragen** und **Pflicht** an. Handle und Passwort werden immer gefragt. „Vor- und Nachname“ fragt beides einzeln; Netze mit Echtnamenpflicht brauchen das. Zusätzlich lassen sich persönliche Einstellungen mitfragen: Theme, Bildschirmgröße, Übertragungsprotokoll, Menübalken, Vollbild- oder Zeileneditor, Betreffliste, Datumsformat und Taglines. Editor, Betreffliste und Datumsformat ändert der Anrufer später unter „Profil bearbeiten“, wenn sie abgefragt werden; der Sysop jederzeit beim Benutzer.

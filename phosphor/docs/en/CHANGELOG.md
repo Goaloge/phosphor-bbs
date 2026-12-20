@@ -1,5 +1,10 @@
 # Changes by version
 
+## 0.74.0 (2026-12-20)
+
+- Registration: first and last name separately; questions and required fields as a table of check boxes.
+- New details (ZIP code, mobile phone, about you) and settings (date format, editor, subject list).
+
 ## 0.73.2 (2026-12-20)
 
 - Menu pictures taller than the terminal (25 lines with 24 visible) no longer scroll away at the top.

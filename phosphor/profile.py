@@ -1,6 +1,7 @@
 """Profilfelder: welche Fragen bei der Registrierung und im Profil gestellt werden und wie Eingaben geprüft werden."""
 from __future__ import annotations
 
+import contextvars
 import re
 import time
 from typing import Dict, List, Optional, Set, Tuple
@@ -17,7 +18,31 @@ FIELDS: Dict[str, Tuple[str, str, int]] = {
     "phone": ("reg.phone", "profile.phone", 20),
     "birthdate": ("reg.birthdate", "profile.birthdate", 10),
     "gender": ("reg.gender", "profile.gender", 10),
+    "zipcode": ("reg.zipcode", "profile.zipcode", 10),
+    "mobile": ("reg.mobile", "profile.mobile", 20),
+    "user_note": ("reg.usernote", "profile.usernote", 60),
 }
+# Einstellungen, die bei der Registrierung mitgefragt werden können (stehen mit in `reg_fields`, nie Pflicht)
+PREFS = ("theme", "screen", "protocol", "hotkeys", "editor", "msg_index", "date_format", "tagline")
+PROFILE_PREFS = ("editor", "msg_index", "date_format")      # ohne eigenen Menüpunkt: auch beim Bearbeiten des Profils
+DATE_FORMATS = {"": "%Y-%m-%d", "dmy": "%d.%m.%Y", "mdy": "%m/%d/%Y"}
+EDITOR_MODES = ("", "line")
+INDEX_MODES = ("", "off")
+DATE_FORMAT: "contextvars.ContextVar[str]" = contextvars.ContextVar("date_format", default="")   # je Anruf
+
+
+def format_time(ts, clock: bool = True) -> str:
+    """Zeitpunkt in der Schreibweise, die der Anrufer gewählt hat."""
+    fmt = DATE_FORMATS.get(DATE_FORMAT.get(), DATE_FORMATS[""])
+    return time.strftime(fmt + (" %H:%M" if clock else ""), time.localtime(ts))
+
+
+def active_prefs(cfg) -> List[str]:
+    return [p for p in dict.fromkeys(cfg.reg_fields) if p in PREFS]
+
+
+def full_name(first: str, last: str) -> str:
+    return " ".join((first + " " + last).split())
 
 _PHONE = re.compile(r"^[0-9+()\-./ ]{3,20}$")
 _GENDER = {"m": "m", "male": "m", "mann": "m", "männlich": "m", "f": "f", "w": "f", "female": "f", "weiblich": "f",
@@ -81,7 +106,7 @@ def normalize(field: str, raw: str) -> Tuple[str, Optional[str]]:
         return "", None
     if field == "email":
         return (value, None) if valid_email(value) else ("", "reg.email.bad")
-    if field == "phone":
+    if field in ("phone", "mobile"):
         return (value, None) if _PHONE.match(value) else ("", "reg.phone.bad")
     if field == "birthdate":
         iso = parse_birthdate(value)

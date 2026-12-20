@@ -12,7 +12,7 @@ from .terminal import clean_text, esc
 
 
 def _fmt(ts) -> str:
-    return time.strftime("%Y-%m-%d %H:%M", time.localtime(ts)) if ts else "-"
+    return profile.format_time(ts) if ts else "-"
 
 
 NODEMSG_PAUSE = 10          # Sekunden zwischen zwei Node-Nachrichten
@@ -231,6 +231,12 @@ async def edit_profile(s, arg: str) -> None:
     cfg = s.server.config
     for field in profile.active_fields(cfg):
         prompt_key, _label, width = profile.FIELDS[field]
+        if field == "real_name":                              # leer = unverändert
+            name = await s._ask_name(False)
+            if name:
+                s.server.db.update_user(s.user["id"], real_name=name)
+                s.user["real_name"] = name
+            continue
         value, err = profile.normalize(field, await s.prompt(prompt_key, max(width, 20)))
         if not err and field == "email" and value and s.server.banlists.email_banned(value):
             err = "reg.email.banned"
@@ -247,6 +253,13 @@ async def edit_profile(s, arg: str) -> None:
                 s.server.db.update_user(s.user["id"], email_verified=0)
                 s.server.db.clear_verify_code(s.user["id"])
                 await s.say("verify.changed")
+    for name in profile.active_prefs(cfg):
+        if name in profile.PROFILE_PREFS:
+            change = await s.ask_pref(name)
+            if change:
+                s.server.db.update_user(s.user["id"], **change)
+                s.user.update(change)
+                s.apply_prefs()
     await s.say("profile.saved")
     await s.pause()
 
