@@ -1,5 +1,9 @@
 # Änderungen nach Version
 
+## 0.79.1 (2026-12-20)
+
+- „Neue Dateien einlesen“: Die Dateiliste ist eingeklappt und wird erst auf Wunsch angezeigt.
+
 ## 0.79.0 (2026-12-20)
 
 - Dateibeschreibungen aus Audio-Metadaten (MP3, WAV, FLAC, OGG, M4A, Tracker-Module), bei ZIP als Titelliste.

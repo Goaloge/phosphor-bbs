@@ -1817,10 +1817,18 @@ async function openMassUpload(done) {
   const m = modal("Neue Dateien einlesen", body, [{node: go}]);
   let r; try { r = await first.run(op("mass_upload", {dry_run: true})); } catch (e) { m.close(); return toast(e.message, true); }
   if (!r.report.length) { m.close(); return toast("In den Bereichsordnern liegt nichts Neues."); }
-  const rows = r.report.map(x => el("tr", {}, el("td", {}, x.file), el("td", {}, x.area), el("td", {}, x.status === "ok" ? "neu" : MASS_WHY[x.status] || x.status),
-    el("td", {style:"color:var(--dim)"}, (x.description || "").split("\n")[0])));
+  const skipped = {};
+  for (const x of r.report) if (x.status !== "ok" && x.status !== "update") skipped[x.status] = (skipped[x.status] || 0) + 1;
+  // Die Liste kann Tausende Zeilen haben: sie entsteht erst, wenn jemand sie aufklappt
+  const list = el("div", {}), details = el("details", {style:"margin-top:10px"}, el("summary", {style:"cursor:pointer"}, "Liste anzeigen (" + r.report.length + " Einträge)"), list);
+  details.addEventListener("toggle", () => {
+    if (!details.open || list.firstChild) return;
+    const rows = r.report.map(x => el("tr", {}, el("td", {}, x.file), el("td", {}, x.area), el("td", {}, x.status === "ok" ? "neu" : MASS_WHY[x.status] || x.status),
+      el("td", {style:"color:var(--dim)"}, (x.description || "").split("\n")[0])));
+    list.append(el("table", {}, el("thead", {}, el("tr", {}, ["Datei","Bereich","Ergebnis","Beschreibung"].map(h => el("th", {}, h)))), el("tbody", {}, rows)));
+  });
   body.replaceChildren(el("p", {class:"h"}, r.ok + " Datei(en) würden eingetragen, " + r.updated + " Beschreibung(en) geändert. Die Dateien bleiben in ihrem Ordner."),
-    el("table", {}, el("thead", {}, el("tr", {}, ["Datei","Bereich","Ergebnis","Beschreibung"].map(h => el("th", {}, h)))), el("tbody", {}, rows)));
+    ...Object.entries(skipped).map(([why, n]) => el("div", {class:"h"}, el("span", {}, "Übersprungen"), ": " + n + " · ", el("span", {}, MASS_WHY[why] || why))), details);
   go.addEventListener("click", async () => {
     const second = progressBar(); body.prepend(second.box); second.box.scrollIntoView({block:"nearest"});
     const x = await guard(m, go, () => second.run(op("mass_upload", {dry_run: false})));

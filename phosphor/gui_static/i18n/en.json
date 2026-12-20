@@ -1955,5 +1955,7 @@
 "MP3, WAV, FLAC, OGG, M4A und Tracker-Module, auch in ZIP. Greift, wenn keine andere Quelle etwas liefert.": "MP3, WAV, FLAC, OGG, M4A and tracker modules, also inside ZIP. Used when no other source provides anything.",
 "Ordner werden durchsucht …": "Searching folders …",
 "Datei {} von {}": "File {} of {}",
-"Kürzel: 2 bis 40 Zeichen aus a-z, 0-9 und _": "Tag: 2 to 40 characters of a-z, 0-9 and _"
+"Kürzel: 2 bis 40 Zeichen aus a-z, 0-9 und _": "Tag: 2 to 40 characters of a-z, 0-9 and _",
+"Liste anzeigen ({} Einträge)": "Show list ({} entries)",
+"Übersprungen": "Skipped"
 }

@@ -1,5 +1,9 @@
 # Changes by version
 
+## 0.79.1 (2026-12-20)
+
+- “Import new files”: the file list is collapsed and only shown on demand.
+
 ## 0.79.0 (2026-12-20)
 
 - File descriptions from audio metadata (MP3, WAV, FLAC, OGG, M4A, tracker modules), as a track list for ZIP.
