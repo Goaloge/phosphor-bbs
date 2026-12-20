@@ -1,5 +1,11 @@
 # Änderungen nach Version
 
+## 0.75.0 (2026-12-20)
+
+- Neue Benutzer kommen wahlweise in feste Gruppen.
+- Aufstieg durch Nutzung mit einstellbarer Obergrenze, Nachricht an den Benutzer und Rangtabelle (Menübefehl ranks).
+- Punktesystem: einstellbare Punkte für Aktionen, Tagesgrenze, Aufstieg ab Punkten.
+
 ## 0.74.0 (2026-12-20)
 
 - Registrierung: Vor- und Nachname getrennt; Fragen und Pflichtfelder als Tabelle zum Anhaken.

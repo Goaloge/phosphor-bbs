@@ -35,3 +35,19 @@ Mit `password_reset` = an (dazu `email_verify`, `relay_host`, `relay_from`) gibt
 ## Fragen bei der Registrierung
 
 In der Steuer-Oberfläche unter **Einstellungen → Benutzer & Anmeldung** hakst du je Angabe **Abfragen** und **Pflicht** an. Handle und Passwort werden immer gefragt. „Vor- und Nachname“ fragt beides einzeln; Netze mit Echtnamenpflicht brauchen das. Zusätzlich lassen sich persönliche Einstellungen mitfragen: Theme, Bildschirmgröße, Übertragungsprotokoll, Menübalken, Vollbild- oder Zeileneditor, Betreffliste, Datumsformat und Taglines. Editor, Betreffliste und Datumsformat ändert der Anrufer später unter „Profil bearbeiten“, wenn sie abgefragt werden; der Sysop jederzeit beim Benutzer.
+
+## Gruppen für neue Benutzer
+
+**Einstellungen → Benutzer & Anmeldung → Gruppen neuer Benutzer:** Namen aus dem Reiter „Gruppen“, durch Komma getrennt. Sie gelten bei der Registrierung und beim Anlegen in der Oberfläche.
+
+## Aufstieg durch Nutzung
+
+1. Im Reiter **Stufen** je Stufe Bedingungen eintragen: ab Anrufen, Nachrichten, Uploads, Tagen. Alle angegebenen müssen erfüllt sein. Stufen ohne Bedingung werden nie von selbst vergeben. Wahlweise eine Gruppe, die dazukommt, und ein Hinweistext.
+2. Unter **Einstellungen → Benutzer & Anmeldung** „Aufstieg durch Nutzung“ einschalten und die **höchste erreichbare Stufe** wählen (Standard 50). Sysop-Stufen ab 200 sind nie erreichbar.
+3. Befördert wird bei der Anmeldung. Der Anrufer sieht seine neuen Vorteile und bekommt sie als private Nachricht. Es wird nie herabgestuft. Gesperrte, befristete und noch nicht bestätigte Konten steigen nicht auf.
+
+Die Rangtabelle für Anrufer ist der Menübefehl **ranks**. Du legst ihn im Menü-Editor auf jeden gewünschten Punkt.
+
+## Punkte
+
+Unter **Einstellungen → Benutzer & Anmeldung** „Punkte vergeben“ einschalten. Punkte gibt es für einen Anruftag, je 10 Minuten online, neu gelesene und geschriebene Nachrichten, Uploads, Downloads, One-Liner, Umfragen und das erste Spiel des Tages; die Werte sind einstellbar, 0 schaltet eine Aktion ab. „Höchstens Punkte am Tag“ verhindert das Sammeln durch Massenbeiträge. Im Reiter **Stufen** kann „ab Punkten“ eine Bedingung für den Aufstieg sein. Anrufer sehen ihren Stand im Profil und in der Rangtabelle (**ranks**). Der Sysop kann Punkte beim Benutzer ändern.

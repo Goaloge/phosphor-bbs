@@ -12,7 +12,7 @@ import re
 import time
 from typing import Any, Dict, List, Optional
 
-from . import fsedit, listview, tree
+from . import fsedit, listview, points, tree
 from .menus import action
 from .telnet import Disconnected
 from .terminal import clean_text, esc
@@ -313,6 +313,8 @@ async def read_area(s, area: Dict[str, Any], scan: bool = False) -> None:
             ids.pop(pos)
             continue
         await _show_message(s, "", area["name"], msg, pos + 1, len(ids))
+        if msg["id"] > db.lastread(uid, area["id"]):           # nur Neues gibt Punkte, nicht das Wiederlesen
+            points.award(s.server, uid, "read")
         db.set_lastread(uid, area["id"], msg["id"])
         while True:
             key = await choice.prompt(s, "msg.cmds")

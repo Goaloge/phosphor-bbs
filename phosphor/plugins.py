@@ -39,6 +39,7 @@ import types
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
+from . import points
 from . import pluginpkg
 from .menus import ACTIONS, LogoutRequest
 from .pluginapi import Bbs, Call, public_user
@@ -283,6 +284,7 @@ class PluginManager:
         """Ruft alle Hooks eines Ereignisses auf. Fehler einzelner Plugins werden nur protokolliert."""
         if getattr(self, "on_emit", None):
             self.on_emit(event)
+        points.on_event(kw.get("session"), event, kw)
         for plugin, fn in list(self.hooks.get(event, [])):
             try:
                 result = fn(**self._arguments(plugin, kw))

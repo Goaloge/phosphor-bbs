@@ -1,5 +1,11 @@
 # Changes by version
 
+## 0.75.0 (2026-12-20)
+
+- New users can be put into groups automatically.
+- Promotion through use with a configurable limit, a message to the user and a rank table (menu command ranks).
+- Points system: configurable points for actions, daily maximum, promotion by points.
+
 ## 0.74.0 (2026-12-20)
 
 - Registration: first and last name separately; questions and required fields as a table of check boxes.

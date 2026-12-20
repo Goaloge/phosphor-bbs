@@ -42,3 +42,19 @@ With `password_reset` on (plus `email_verify`, `relay_host`, `relay_from`) the c
 ## Registration questions
 
 In the control panel under **Einstellungen → Benutzer & Anmeldung** you tick **ask** and **required** per item. Handle and password are always asked. The name is asked as first and last name, which networks with real-name rules need. Personal settings can be asked too: theme, screen size, transfer protocol, menu bar, full-screen or line editor, subject list, date format and taglines. Callers change editor, subject list and date format under "edit profile" if they are asked; the sysop at any time on the user.
+
+## Groups for new users
+
+**Einstellungen → Benutzer & Anmeldung → groups of new users:** names from the "Gruppen" tab, comma separated. They apply at registration and when creating users in the control panel.
+
+## Promotion through use
+
+1. In the **Stufen** (levels) tab enter requirements per level: calls, messages, uploads, days. All given ones must be met. Levels without a requirement are never granted automatically. Optionally a group to add and a note.
+2. Under **Einstellungen → Benutzer & Anmeldung** switch promotion on and choose the **highest reachable level** (default 50). Sysop levels from 200 are never reachable.
+3. Promotion happens at login. The caller sees the new benefits and gets them as a private message. Nobody is demoted. Locked, expiring and unverified accounts do not rise.
+
+Callers see the rank table with the menu command **ranks**, which you can place on any menu item.
+
+## Points
+
+Switch "award points" on under **Einstellungen → Benutzer & Anmeldung**. Points are given for a day with a call, every 10 minutes online, new messages read and written, uploads, downloads, oneliners, poll votes and the first game of the day; values are configurable, 0 disables an action. A daily maximum prevents farming. In the **Stufen** tab a number of points can be a promotion requirement. Callers see their score in the profile and in the rank table (**ranks**). The sysop can change points on the user.

@@ -71,6 +71,7 @@ CATALOG: Dict[str, tuple] = {
     "levels": (G_PLAY, "Übersicht der Stufen und ihrer Grenzen.", "", ""),
     "lastuploads": (G_FILES, "Die zuletzt hochgeladenen Dateien.", "Anzahl", "text"),
     "profile_info": (G_ME, "Die eigenen Daten anzeigen.", "", ""),
+    "ranks": (G_ME, "Rangtabelle: Aufstieg, Bedingungen und Vorteile.", "", ""),
     "edit_profile": (G_ME, "Name, E-Mail und Wohnort ändern.", "", ""),
     "change_password": (G_ME, "Das Passwort ändern.", "", ""),
     "edit_signature": (G_ME, "Die Signatur ändern.", "", ""),

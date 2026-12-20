@@ -392,6 +392,13 @@ MIGRATIONS = [
     ALTER TABLE users ADD COLUMN editor_mode TEXT NOT NULL DEFAULT '';
     ALTER TABLE users ADD COLUMN msg_index TEXT NOT NULL DEFAULT '';
     """,
+    # 32: Punkte für Aktionen
+    """
+    ALTER TABLE users ADD COLUMN points INTEGER NOT NULL DEFAULT 0;
+    ALTER TABLE users ADD COLUMN points_day TEXT NOT NULL DEFAULT '';
+    ALTER TABLE users ADD COLUMN points_today INTEGER NOT NULL DEFAULT 0;
+    ALTER TABLE users ADD COLUMN points_marks TEXT NOT NULL DEFAULT '';
+    """,
 ]
 
 def _statements(script: str):
@@ -426,7 +433,7 @@ _UPDATABLE = {"real_name", "email", "location", "level", "lang", "locked",
               "ratio_free", "expires", "expire_to", "signature", "bank_minutes", "address", "phone", "birthdate",
               "gender", "note", "pw_changed", "invisible", "failed_logins", "start_menu", "screen_width", "screen_height",
               "protocol", "menu_mode", "bar_color", "email_verified", "theme", "tagline", "answers", "no_idle",
-              "zipcode", "mobile", "user_note", "date_format", "editor_mode", "msg_index"}
+              "zipcode", "mobile", "user_note", "date_format", "editor_mode", "msg_index", "points"}
 
 
 # Bereichs-Zugriff über Gruppen: Hat ein Bereich Gruppen, müssen Benutzer Mitglied einer davon sein (Stufe 200+ immer).
@@ -1121,6 +1128,30 @@ class Database:
         row = self.conn.execute("SELECT * FROM bbs_groups WHERE name=?", (name,)).fetchone()
         return dict(row) if row else None
 
+    def join_groups(self, user_id: int, names) -> None:
+        """Den Benutzer in die genannten Gruppen aufnehmen; unbekannte Namen werden übergangen."""
+        wanted = {str(n).lower() for n in names}
+        for group in self.list_groups():
+            if group["name"].lower() in wanted:
+                self.add_to_group(user_id, group["id"])
+
+    def add_points(self, user_id: int, amount: int, day: str, daily_max: int = 0, once: str = "") -> int:
+        """Punkte gutschreiben, begrenzt durch `daily_max` (0 = unbegrenzt); `once` zählt nur einmal am Tag."""
+        u = self.get_user(user_id)
+        if not u:
+            return 0
+        today = u["points_today"] if u["points_day"] == day else 0
+        marks = u["points_marks"].split(",") if u["points_day"] == day and u["points_marks"] else []
+        if once and once in marks:
+            return 0
+        if daily_max:
+            amount = max(0, min(amount, daily_max - today))
+        if once:
+            marks.append(once)
+        self.conn.execute("UPDATE users SET points=points+?, points_day=?, points_today=?, points_marks=? WHERE id=?",
+                          (amount, day, today + amount, ",".join(marks), user_id))
+        return amount
+
     def list_groups(self) -> List[Dict[str, Any]]:
         rows = self.conn.execute(
             "SELECT g.*, (SELECT COUNT(*) FROM user_groups ug WHERE ug.group_id=g.id) AS members "
@@ -1221,7 +1252,7 @@ class Database:
         self.conn.execute(
             "UPDATE users SET handle='deleted_'||id, pw_hash='!', real_name='', email='', "
             "location='', address='', phone='', answers='', birthdate='', gender='', note='', signature='', invisible=0, "
-            "zipcode='', mobile='', user_note='', "
+            "zipcode='', mobile='', user_note='', points=0, points_today=0, points_marks='', "
             "email_verified=0, verify_hash='', verify_expires=0, verify_tries=0, locked=1, level=0 WHERE id=?", (user_id,))
         self.conn.execute("DELETE FROM user_groups WHERE user_id=?", (user_id,))
         self.conn.execute("DELETE FROM drafts WHERE user_id=?", (user_id,))

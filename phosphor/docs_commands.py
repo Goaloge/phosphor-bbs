@@ -115,6 +115,7 @@ GROUPS = [
                         "This manual inside the BBS, in the caller's language. Callers see the caller chapters, sysops see everything."),
     }),
     ("Profil", "Profile", {
+        "ranks": ("", "Zeigt die Rangtabelle mit Bedingungen, Vorteilen und dem eigenen Stand (Aufstieg durch Nutzung).", "Shows the rank table with requirements, benefits and your own progress (promotion through use)."),
         "profile_info": ("", "Zeigt die eigenen Daten, Zähler, Gruppen und gegebenenfalls das Ratio-Guthaben.", "Shows your data, counters, groups and, if enabled, ratio credit."),
         "edit_profile": ("", "Ändert die Angaben, die bei der Registrierung gefragt werden (`reg_fields`).", "Edits the registration details (`reg_fields`)."),
         "toggle_lang": ("", "Wechselt zur nächsten angebotenen Sprache und speichert sie im Konto.", "Switches to the next offered language and saves it to the account."),

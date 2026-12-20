@@ -14,6 +14,7 @@ import ipaddress
 import re
 from typing import Any, Dict, List, Optional, Tuple
 
+from . import points
 from .menus import action
 from .terminal import clean_text, esc
 
@@ -90,6 +91,7 @@ async def _vote(s, poll: Dict[str, Any]) -> bool:
     if result != "ok":
         await s.say("poll.err." + result)
         return True
+    points.award(s.server, s.user["id"], "vote")
     await s.say("poll.thanks")
     await _show_results(s, db.get_poll(poll["id"]))
     return True

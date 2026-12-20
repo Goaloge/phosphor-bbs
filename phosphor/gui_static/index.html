@@ -1472,6 +1472,7 @@ async function openUser(id, done) {
         datef = el("select", {}, [["", "2026-12-31"], ["dmy", "31.12.2026"], ["mdy", "12/31/2026"]].map(([v, l]) => el("option", {value:v}, l))),
         emode = el("select", {}, [["", "Vollbild"], ["line", "zeilenweise"]].map(([v, l]) => el("option", {value:v}, l))),
         midx = el("select", {}, [["", "zuerst die Betreffliste"], ["off", "gleich die Nachricht"]].map(([v, l]) => el("option", {value:v}, l)));
+  const pts = numInput(u.points, 0, 100000000);
   datef.value = u.date_format; emode.value = u.editor_mode; midx.value = u.msg_index;
   proto.value = u.protocol; mmode.value = u.menu_mode; verified.checked = u.email_verified;
   invis.checked = u.invisible;
@@ -1483,7 +1484,7 @@ async function openUser(id, done) {
     el("h3", {}, "Konto"), el("div", {class:"grid"}, field("Stufe", lvl, "0–255, Sysop ab 200"), field("Sprache", lang), field("Vor- und Nachname", rn), field("E-Mail", em), field("Postleitzahl", zip), field("Ort", loc),
       checkRow(locked, "Gesperrt", "Kann sich nicht mehr anmelden."),
       field("Straße", addr), field("Telefon", phone), field("Mobiltelefon", mobile), field("Über sich", about), field("Geburtsdatum", bday, "JJJJ-MM-TT"), field("Geschlecht", gender, "m, f oder x"),
-      field("Notiz (nur für Sysops)", note), field("Start-Menü", startMenu, "Menü nach der Anmeldung, leer = Standard"), checkRow(invis, "Unsichtbar", "In der Online-Liste für normale Benutzer nicht sichtbar."),
+      field("Notiz (nur für Sysops)", note), field("Punkte", pts), field("Start-Menü", startMenu, "Menü nach der Anmeldung, leer = Standard"), checkRow(invis, "Unsichtbar", "In der Online-Liste für normale Benutzer nicht sichtbar."),
       checkRow(verified, "E-Mail bestätigt", "Setzt die Bestätigung von Hand. Die Stufe ändert sich dadurch nicht."),
       field("Konto läuft ab am", exp, "Leer = nie. Am Tag des Ablaufs sinkt die Stufe."), field("Stufe nach Ablauf", expTo, "0–199")),
     el("h3", {}, "Persönliche Einstellungen"), el("div", {class:"grid"}, field("Menü-Bedienung", mmode, "Der Benutzer kann das auch selbst im Profil ändern (M)."),
@@ -1502,7 +1503,7 @@ async function openUser(id, done) {
       await op("user_update", {id, level: lvl.value, lang: lang.value, real_name: rn.value, email: em.value, location: loc.value, locked: locked.checked,
         time_limit: numOrNull(tl), dl_limit_mb: numOrNull(dl), ratio_factor: numOrNull(rf), ratio_free: rfree.checked, expires: exp.value || null, expire_to: expTo.value, bank_minutes: bank.value,
         address: addr.value, phone: phone.value, birthdate: bday.value, gender: gender.value, note: note.value, start_menu: startMenu.value, invisible: invis.checked,
-        screen_width: sw.value, screen_height: sh.value, protocol: proto.value, menu_mode: mmode.value, email_verified: verified.checked, zipcode: zip.value, mobile: mobile.value, user_note: about.value, date_format: datef.value, editor_mode: emode.value, msg_index: midx.value});
+        screen_width: sw.value, screen_height: sh.value, protocol: proto.value, menu_mode: mmode.value, email_verified: verified.checked, zipcode: zip.value, mobile: mobile.value, user_note: about.value, date_format: datef.value, editor_mode: emode.value, msg_index: midx.value, points: pts.value});
       if (gs.groups.length) await op("user_groups", {id, group_ids: grp.values()});
       return {message: "Gespeichert."};
     });
@@ -1537,24 +1538,27 @@ function viewGroups() {
 }
 const LV_COLS = [["daily_minutes","Minuten pro Tag"],["daily_download_mb","Download-MB pro Tag"],["daily_messages","Nachrichten pro Tag"],["calls_per_day","Anrufe pro Tag"],
                  ["ratio_factor","Ratio-Faktor"],["ratio_start_mb","Start-Guthaben (MB)"],["timebank_max_minutes","Time Bank (max. Min.)"]];
-const LV_EXAMPLE = [{level:10, name:"Neu", daily_minutes:30, daily_download_mb:20}, {level:20, name:"Mitglied", daily_minutes:120, daily_download_mb:100},
-                    {level:50, name:"Stammgast", daily_minutes:240, daily_download_mb:500}];
+const LV_NEEDS = [["need_calls","ab Anrufen"],["need_posts","ab Nachrichten"],["need_uploads","ab Uploads"],["need_points","ab Punkten"],["need_days","ab Tagen"]];
+const LV_EXAMPLE = [{level:10, name:"Neu", daily_minutes:30, daily_download_mb:20}, {level:20, name:"Mitglied", need_calls:10, need_posts:3, daily_minutes:120, daily_download_mb:100},
+                    {level:50, name:"Stammgast", need_calls:50, need_posts:25, need_days:60, daily_minutes:240, daily_download_mb:500}];
 function viewLevels() {
   const box = el("div"), err = el("div", {class:"note hide"});
   let rows = [], defaults = {};
+  const txt = (r, set, k, max, ph, w) => { const n = el("input", {type:"text", value:r[k] || "", maxlength:max, placeholder:ph, style:"min-width:" + w + "px"}); n.oninput = () => set(k, n.value); return el("td", {}, n); };
   function rowNode(r, i) {
     const inp = {};
     const set = (k, v) => { if (v === "" || v == null) delete r[k]; else r[k] = v; };
     const lvl = numInput(r.level, 0, 255), _w = (n) => { n.style.minWidth = "70px"; return n; }, nm = el("input", {type:"text", value:r.name || "", maxlength:40, placeholder:"Name", style:"min-width:130px"}), sm = el("input", {type:"text", value:r.start_menu || "", maxlength:30, placeholder:"Standard", style:"min-width:110px"});
     lvl.oninput = () => { r.level = lvl.value === "" ? null : Number(lvl.value); }; nm.oninput = () => set("name", nm.value); sm.oninput = () => set("start_menu", sm.value);
     const cells = LV_COLS.map(([k]) => { const n = numInput(r[k], 0, 10000000, String(defaults[k] == null ? "" : defaults[k])); n.oninput = () => set(k, n.value === "" ? "" : Number(n.value)); return el("td", {}, _w(n)); });
-    return el("tr", {}, el("td", {}, _w(lvl)), el("td", {}, nm), ...cells, el("td", {}, sm),
+    const need = LV_NEEDS.map(([k]) => { const n = numInput(r[k], 0, 1000000, "–"); n.oninput = () => set(k, n.value === "" ? "" : Number(n.value)); return el("td", {}, _w(n)); });
+    return el("tr", {}, el("td", {}, _w(lvl)), el("td", {}, nm), ...need, txt(r, set, "group", 24, "–", 90), txt(r, set, "info", 60, "Vorteil in Worten", 160), ...cells, el("td", {}, sm),
       el("td", {}, el("button", {class:"b danger sm", type:"button", title:"Diese Stufe entfernen", onclick: () => { rows.splice(i, 1); draw(); }}, "✕")));
   }
   function draw() {
     rows.sort((a, b) => (a.level == null ? 999 : a.level) - (b.level == null ? 999 : b.level));
     box.replaceChildren(el("div", {style:"overflow-x:auto"}, el("table", {style:"white-space:nowrap"},
-      el("thead", {}, el("tr", {}, el("th", {}, "Ab Stufe"), el("th", {}, "Name"), ...LV_COLS.map(c => el("th", {}, c[1])), el("th", {}, "Start-Menü"), el("th", {}, ""))),
+      el("thead", {}, el("tr", {}, el("th", {}, "Ab Stufe"), el("th", {}, "Name"), ...LV_NEEDS.map(c => el("th", {}, c[1])), el("th", {}, "Gruppe dazu"), el("th", {}, "Hinweis"), ...LV_COLS.map(c => el("th", {}, c[1])), el("th", {}, "Start-Menü"), el("th", {}, ""))),
       el("tbody", {}, rows.map(rowNode)))), ...(rows.length ? [] : [el("p", {class:"sub"}, "Noch keine Stufen: Es gelten überall die allgemeinen Einstellungen.")]));
   }
   async function load() {
@@ -1568,6 +1572,7 @@ function viewLevels() {
   load();
   return el("div", {class:"card"}, el("h2", {}, "Stufen"),
     el("p", {class:"sub"}, "Hier legst du fest, was eine Stufe darf. Für einen Benutzer gilt die Zeile mit der höchsten Stufe, die höchstens so hoch ist wie seine eigene. Ein leeres Feld heißt: Es gilt die allgemeine Einstellung (grau angezeigt). Pro Benutzer eingetragene Werte und Gruppen-Zuschläge haben weiter Vorrang bzw. kommen dazu. Sysops (200+) sind ausgenommen. Änderungen gelten sofort."),
+    el("p", {class:"sub"}, "Aufstieg durch Nutzung: Trage bei einer Stufe Bedingungen ein (alle müssen erfüllt sein). Einschalten und die höchste erreichbare Stufe wählen: Einstellungen → Benutzer & Anmeldung. Die Rangtabelle für Anrufer ist der Menübefehl „ranks“."),
     err, box,
     el("div", {class:"tools"}, el("button", {class:"b sec", type:"button", onclick: () => { rows.push({level: null}); draw(); }}, "+ Stufe"),
       el("button", {class:"b sec", type:"button", onclick: () => { rows = JSON.parse(JSON.stringify(LV_EXAMPLE)); draw(); }}, "Beispielstufen einsetzen"), save));

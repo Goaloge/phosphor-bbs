@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from typing import Any, Dict, List
 
+from . import points
 from . import levels
 
 MB = 1048576
@@ -61,3 +62,4 @@ def download_cost(cfg, db, user: Dict[str, Any], files: List[Dict[str, Any]]) ->
 
 def charge_download(cfg, db, user: Dict[str, Any], files: List[Dict[str, Any]]) -> None:
     db.record_download(user["id"], sum(f["size"] for f in files), len(files), download_cost(cfg, db, user, files))
+    points.give(cfg, db, user["id"], "download", len(files))

@@ -35,6 +35,20 @@ reg_question2|Own registration question 2|Empty = off. A leading * makes an answ
 reg_question3|Own registration question 3|Empty = off. A leading * makes an answer required. Answers are stored with the user and sent to the sysop.
 newuser_password|New-user password|Required for registration only. Empty = none. Stored in plain text in bbs.json.
 matrix_login|Menu before login|Log in, new user or quit instead of asking for the name right away.
+new_user_groups|Groups of new users|Group names, comma separated. Empty = none. A group can grant access to protected areas.
+promote_enabled|Promotion through use|Callers who meet the requirements of a higher level (tab "Stufen") get it at their next call, with a message.
+promote_max|Highest reachable level|Nobody rises above this by themselves. Sysop levels (200 and up) are never reachable.
+points_enabled|Award points|Callers collect points; a level can require a number of points.
+points_call|Points per day with a call|Once a day. 0 = none.
+points_time|Points per 10 minutes online|Credited at logoff.
+points_read|Points per message read|Only new messages in the areas.
+points_download|Points per download|Per file.
+points_post|Points per message|
+points_upload|Points per upload|Uploads waiting for approval do not count.
+points_oneliner|Points per oneliner|
+points_vote|Points per poll vote|
+points_door|Points for the first game of the day|
+points_daily_max|Most points per day|Protects against farming. 0 = no limit.
 reg_fields|Registration questions|Details (real_name, email, location, address, zipcode, phone, mobile, birthdate, gender, user_note) and settings (theme, screen, protocol, hotkeys, editor, msg_index, date_format, tagline). The control panel shows them as a table of check boxes.
 reg_required|Required questions|Same names. Required fields must be answered during registration.
 mouse|Mouse in menus|Menu entries can be clicked if the terminal reports the mouse. Hold Shift to select text.

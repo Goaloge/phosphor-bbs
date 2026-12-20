@@ -22,8 +22,13 @@ NUMBERS = {
     "ratio_factor": (0, 100),              # Upload-Faktor
     "ratio_start_mb": (0, 100_000),        # Start-Guthaben
     "timebank_max_minutes": (0, 100_000),  # größtes Time-Bank-Guthaben
+    "need_calls": (0, 1_000_000),          # Aufstieg: so viele Anrufe
+    "need_posts": (0, 1_000_000),          # ... Nachrichten
+    "need_uploads": (0, 1_000_000),        # ... Uploads
+    "need_points": (0, 100_000_000),       # ... Punkte
+    "need_days": (0, 36_500),              # ... Tage seit der Anmeldung
 }
-TEXTS = {"name": 40, "start_menu": 30}
+TEXTS = {"name": 40, "start_menu": 30, "group": 24, "info": 60}
 MAX_LEVELS = 100
 CHECK_EVERY = 3.0
 

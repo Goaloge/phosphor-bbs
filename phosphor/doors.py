@@ -37,6 +37,7 @@ import time
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
+from . import points
 from . import barcolor, choice
 from .menus import LogoutRequest, action, run_menu
 from .telnet import Disconnected, IdleTimeout
@@ -227,7 +228,9 @@ class _Transcoder:
 
 async def run_door(s, door: Dict[str, Any]) -> int:
     if not door.get("single"):
-        return await _run_door(s, door)
+        code = await _run_door(s, door)
+        points.award(s.server, s.user["id"], "door")
+        return code
     busy = s.server.__dict__.setdefault("busy_doors", set())
     key = str(door["key"]).upper()
     if key in busy:
@@ -235,7 +238,9 @@ async def run_door(s, door: Dict[str, Any]) -> int:
         return -1
     busy.add(key)
     try:
-        return await _run_door(s, door)
+        code = await _run_door(s, door)
+        points.award(s.server, s.user["id"], "door")
+        return code
     finally:
         busy.discard(key)
 

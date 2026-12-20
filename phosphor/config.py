@@ -55,6 +55,20 @@ class Config:
     matrix_login: bool = False       # Menü vor der Anmeldung (Anmelden, Neuer Benutzer, Ende)
     reg_fields: List[str] = field(default_factory=lambda: ["real_name", "email", "location"])   # Fragen bei der Registrierung und im Profil
     reg_required: List[str] = field(default_factory=list)    # davon Pflichtfelder
+    new_user_groups: List[str] = field(default_factory=list)  # Gruppen, in die neue Benutzer kommen
+    promote_enabled: bool = False    # Aufstieg durch Nutzung (Bedingungen stehen bei den Stufen)
+    promote_max: int = 50            # höchste Stufe, die man sich erarbeiten kann (nie über 199)
+    points_enabled: bool = False     # Punkte für Aktionen vergeben
+    points_call: int = 5             # ... je Anruftag
+    points_time: int = 1             # ... je zehn Minuten online
+    points_read: int = 1             # ... je neu gelesener Nachricht
+    points_download: int = 2         # ... je heruntergeladener Datei
+    points_post: int = 10            # ... je Nachricht
+    points_upload: int = 20          # ... je Upload
+    points_oneliner: int = 2         # ... je One-Liner
+    points_vote: int = 3             # ... je Stimme bei einer Umfrage
+    points_door: int = 3             # ... für das erste Spiel des Tages
+    points_daily_max: int = 100      # höchstens so viele am Tag (0 = unbegrenzt)
     min_age: int = 0                 # Mindestalter, braucht das Feld birthdate in reg_fields (0 = aus)
     notify_sysop_new_user: bool = True   # Sysops bekommen bei jeder Registrierung eine Post
     welcome_mail: bool = True        # neue Benutzer bekommen eine Willkommens-Post

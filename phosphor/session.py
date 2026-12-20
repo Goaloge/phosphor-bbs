@@ -11,8 +11,8 @@ import re
 import time
 from typing import Any, Dict, List, Optional
 
-from . import actions, admin, chat, doors, extras, files, ftn, gallery, mailgw, messages, outbound, qwk, userstats, verify  # noqa: F401  (registrieren die Menüaktionen)
-from . import access, auth, levels, localtickets, profile
+from . import actions, admin, chat, doors, extras, files, ftn, gallery, mailgw, messages, outbound, promote, qwk, userstats, verify  # noqa: F401  (registrieren die Menüaktionen)
+from . import access, auth, levels, localtickets, points, profile
 from .menus import LogoutRequest, run_menu, run_flow, allowed
 from .telnet import IdleTimeout, TelnetStream
 from .terminal import Terminal, clean_text, esc
@@ -122,6 +122,7 @@ class Session:
             self.login_ts = None
             if elapsed > 0:
                 self.server.db.add_usage(self.user["id"], self.day, seconds=elapsed)
+                points.award(self.server, self.user["id"], "time", elapsed // points.TIME_STEP)
 
     async def enforce_limits(self) -> None:
         """Zeigt Durchsagen und beendet den Anruf, wenn das Tageslimit erreicht ist."""
@@ -570,6 +571,7 @@ class Session:
             db.update_user(uid, answers="\n".join(answers))
         if prefs:
             db.update_user(uid, **prefs)
+        db.join_groups(uid, cfg.new_user_groups)
         self.user = db.get_user(uid)
         self.apply_prefs()
         log.info("node %d: neuer Benutzer %s", self.node, handle)
@@ -668,6 +670,7 @@ class Session:
         db.log_call(user["id"], self.ip)
         self.user = db.get_user(user["id"])
         self.apply_prefs()
+        await promote.check(self)
         self.day = time.strftime("%Y-%m-%d")
         self._base = db.usage(user["id"], self.day)["seconds"]
         self.login_ts = time.time()

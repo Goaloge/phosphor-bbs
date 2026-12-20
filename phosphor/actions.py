@@ -87,6 +87,7 @@ async def profile_info(s, arg: str) -> None:
     for key, value in (("profile.handle", u["handle"]), ("profile.realname", u["real_name"] or "-"),
                        ("profile.email", u["email"] or "-"), ("profile.location", u["location"] or "-"),
                        ("profile.level", u["level"]), ("profile.calls", u["call_count"]),
+                       *([("profile.points", u["points"])] if s.server.config.points_enabled else []),
                        ("profile.since", _fmt(u["created"])), ("profile.lang", s.lang)):
         await s.term.send("|11%-16s|15%s|07\n" % (s.t(key), value))
     for field in profile.active_fields(s.server.config):

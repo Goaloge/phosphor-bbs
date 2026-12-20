@@ -541,7 +541,7 @@ class Data:
                     "address": u["address"], "phone": u["phone"], "birthdate": u["birthdate"], "gender": u["gender"],
                     "note": u["note"], "invisible": bool(u["invisible"]),
                     "zipcode": u["zipcode"], "mobile": u["mobile"], "user_note": u["user_note"], "date_format": u["date_format"],
-                    "editor_mode": u["editor_mode"], "msg_index": u["msg_index"], "email_verified": bool(u["email_verified"]), "start_menu": u["start_menu"], "failed_logins": u["failed_logins"],
+                    "editor_mode": u["editor_mode"], "msg_index": u["msg_index"], "points": u["points"], "email_verified": bool(u["email_verified"]), "start_menu": u["start_menu"], "failed_logins": u["failed_logins"],
                     "screen_width": u["screen_width"], "screen_height": u["screen_height"], "protocol": u["protocol"], "menu_mode": u["menu_mode"],
                     "balance_mb": round((cfg.ratio_start_mb * MB + u["credits"]) / MB, 1),
                     "up_mb": round(u["up_bytes"] / MB, 1), "dl_mb": round(u["dl_total"] / MB, 1),
@@ -562,6 +562,7 @@ class Data:
                 raise ValueError("Diesen Namen gibt es schon.")
             uid = db.create_user(handle, auth.hash_password(password), real_name=real_name, email=email,
                                  level=lvl, lang=cfg.default_lang)
+            db.join_groups(uid, cfg.new_user_groups)
         self._audit("created user %s (level %d)" % (handle, lvl))
         return {"id": uid, "message": "Benutzer %s angelegt." % handle}
 
@@ -569,7 +570,7 @@ class Data:
         known = {"level", "locked", "real_name", "email", "location", "lang", "time_limit", "dl_limit_mb",
                  "ratio_factor", "ratio_free", "expires", "expire_to", "bank_minutes", "address", "phone", "birthdate", "gender", "note",
                  "invisible", "start_menu", "screen_width", "screen_height", "protocol", "menu_mode", "email_verified",
-                 "zipcode", "mobile", "user_note", "date_format", "editor_mode", "msg_index"}
+                 "zipcode", "mobile", "user_note", "date_format", "editor_mode", "msg_index", "points"}
         if set(f) - known:
             raise ValueError("Unbekannte Felder: %s" % ", ".join(sorted(set(f) - known)))
         cfg = self._config()
@@ -616,6 +617,8 @@ class Data:
                     if f[k] not in allowed_values:
                         raise ValueError("%s: unbekannter Wert" % k)
                     new[k] = f[k]
+            if "points" in f:
+                new["points"] = _int(f["points"], "Punkte", 0, 100_000_000)
             if "note" in f:
                 new["note"] = _text(f["note"], "Notiz", 200)
             if "invisible" in f:
