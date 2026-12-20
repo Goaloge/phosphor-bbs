@@ -94,6 +94,7 @@ files_dir|Central file folder|One subfolder per file area. Empty = data/files/ar
 file_roots|Additional allowed folders|Comma separated. File areas must lie below data/files or one of these.
 desc_sources|Sources for file descriptions|Order, first match wins: desc, file_id, desc_sdi, descript_ion, index, comment.
 desc_audio|Description from audio metadata|MP3, WAV, FLAC, OGG, M4A and tracker modules, also inside ZIP. Used when no other source provides anything.
+echo_subscribed|Network boards subscribed from the start|Off: new network boards and new users start without subscribed network boards; everyone picks in the board list (key S). Existing users keep their choice.
 index_files|Index files per folder|Comma separated, e.g. files.bbs, 00index.txt.
 index_format|Index file format|auto, inline, pcboard, gtpower or custom.
 index_desc_first|custom: description column|-1 = none on the first line, 0 = right after the name.

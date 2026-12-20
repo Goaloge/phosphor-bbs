@@ -477,7 +477,7 @@ class LoginFlowTests(test_phase2.Phase2Tests):
         c = await self.connect()
         await self.start_registration(c, "frisch")
         await self.finish_registration(c)
-        await c.expect("1 new mail(s)")
+        await c.expect("Private mail: 1 new")
         new = self.db.get_user_by_handle("frisch")
         mails = self.db.inbox(chef)
         self.assertEqual([m["subject"] for m in mails], ["New user: frisch"])

@@ -134,6 +134,7 @@ GROUPS: List[Tuple[str, List[Tuple[str, str, str, str, int, int]]]] = [
         ("file_roots", "paths", "Weitere erlaubte Ordner", "Durch Komma getrennt. Dateibereiche dürfen nur unterhalb von data/files oder eines dieser Ordner liegen, z. B. /Volumes/BBS-Platte.", 0, 0),
         ("desc_sources", "list", "Quellen für Dateibeschreibungen", "Reihenfolge, der erste Treffer gewinnt: desc, file_id, desc_sdi, descript_ion, index, comment.", 0, 0),
         ("desc_audio", "bool", "Beschreibung aus Audio-Metadaten", "MP3, WAV, FLAC, OGG, M4A und Tracker-Module, auch in ZIP. Greift, wenn keine andere Quelle etwas liefert.", 0, 0),
+        ("echo_subscribed", "bool", "Netzbretter von Anfang an abonniert", "Aus: Neue Netzbretter und neue Benutzer starten ohne abonnierte Netzbretter, jeder wählt in der Brettliste selbst (Taste S). Bestehende Benutzer behalten ihre Auswahl.", 0, 0),
         ("index_files", "globs", "Indexdateien je Ordner", "Dateinamen, durch Komma getrennt, z. B. files.bbs, 00index.txt.", 0, 0),
         ("index_format", "str", "Format der Indexdatei", "auto, inline, pcboard, gtpower oder custom.", 0, 10),
         ("index_desc_first", "int", "custom: Spalte der Beschreibung", "-1 = keine in der ersten Zeile, 0 = direkt nach dem Namen.", -1, 200),

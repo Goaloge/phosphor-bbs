@@ -66,17 +66,6 @@ class ScanTests(unittest.IsolatedAsyncioTestCase):
         self.db.set_newscan(self.alice, self.one, True)
         self.assertEqual(self.db.unread_total(self.alice, 10), 3)
 
-    async def test_choose_areas(self):
-        c = await self.to_messages()
-        c.send("B")
-        await c.expect("Areas to scan")
-        number = [a["id"] for a in self.db.areas(10, self.alice)].index(self.two) + 1
-        c.send(str(number) + ENTER)
-        await c.expect("[ ]")
-        c.send(ENTER)
-        await asyncio.sleep(0.3)
-        self.assertIn(self.two, self.db.newscan_off(self.alice))
-
     async def test_quick_scan_reads_in_order_only(self):
         c = await self.to_messages()
         c.send("K")

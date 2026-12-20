@@ -84,7 +84,7 @@ class Phase2Tests(unittest.IsolatedAsyncioTestCase):
 
     async def test_unread_summary_and_newscan(self):
         mid = self.db.post_message(1, self.alice, "News", "Body text", None)
-        c = await self.login("bob", "You have 1 new message(s) and 0 new mail(s)")
+        c = await self.login("bob", "Subscribed boards: 1 new messages in 1 board(s)")
         await self.to_main(c)
         c.send("M")
         await c.expect("Messages")
@@ -123,7 +123,7 @@ class Phase2Tests(unittest.IsolatedAsyncioTestCase):
         await c.expect("Main Menu")
         c.send("Q")
 
-        c = await self.login("bob", "0 new message(s) and 1 new mail(s)")
+        c = await self.login("bob", "Private mail: 1 new")
         await self.to_main(c)
         c.send("E")
         await c.expect("Hallo")

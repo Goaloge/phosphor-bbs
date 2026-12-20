@@ -6,7 +6,7 @@ import hmac
 import sqlite3
 import time
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Tuple, Iterable
 
 from . import acs
 
@@ -519,7 +519,10 @@ class Database:
         values = [handle, pw_hash, int(time.time())] + list(extra.values())
         sql = "INSERT INTO users (%s) VALUES (%s)" % (
             ",".join(names), ",".join("?" * len(names)))
-        return self.conn.execute(sql, values).lastrowid
+        uid = self.conn.execute(sql, values).lastrowid
+        if not self.echo_subscribed:                         # Netzbretter nicht abonniert: nur eigene Bretter zählen
+            self.conn.execute("INSERT OR IGNORE INTO newscan_off (user_id,area_id) SELECT ?, id FROM msg_areas WHERE echotag!=''", (uid,))
+        return uid
 
     def get_user_by_handle(self, handle: str) -> Optional[Dict[str, Any]]:
         row = self.conn.execute("SELECT * FROM users WHERE handle=?", (handle,)).fetchone()
@@ -668,6 +671,7 @@ class Database:
             "JOIN users u ON u.id=m.from_id WHERE m.id=? AND m.deleted=0", (message_id,)).fetchone()
         return dict(row) if row else None
 
+    echo_subscribed = True          # von der BBS gesetzt: neue Netzbretter und neue Benutzer sind abonniert
     real_name_check = None          # von der BBS gesetzt: echotag -> braucht den echten Namen?
 
     def needs_real_name(self, area_id: int) -> bool:
@@ -732,6 +736,16 @@ class Database:
     def unread_total(self, user_id: int, level: int) -> int:
         off = self.newscan_off(user_id)
         return sum(a["unread"] for a in self.areas(level, user_id) if a["id"] not in off)
+
+    def unread_summary(self, user_id: int, level: int) -> Tuple[int, int]:
+        """(neue Beiträge, Zahl der Bretter damit) in den abonnierten Brettern."""
+        off = self.newscan_off(user_id)
+        mine = [a["unread"] for a in self.areas(level, user_id) if a["id"] not in off and a["unread"]]
+        return sum(mine), len(mine)
+
+    def set_newscan_many(self, user_id: int, area_ids: Iterable[int], on: bool) -> None:
+        for aid in area_ids:
+            self.set_newscan(user_id, aid, on)
 
     def newscan_off(self, user_id: int) -> set:
         """Bereiche, die der Benutzer von der Suche nach Neuem ausgenommen hat (neue Bereiche sind also dabei)."""
@@ -1649,6 +1663,9 @@ class Database:
         return dict(row) if row else None
 
     def set_echotag(self, area_id: int, echotag: str) -> None:
+        new_echo = bool(echotag) and not (self.conn.execute("SELECT echotag FROM msg_areas WHERE id=?", (area_id,)).fetchone() or [""])[0]
+        if new_echo and not self.echo_subscribed:            # neues Netzbrett: für niemanden abonniert
+            self.conn.execute("INSERT OR IGNORE INTO newscan_off (user_id,area_id) SELECT id, ? FROM users", (area_id,))
         self.conn.execute("UPDATE msg_areas SET echotag=? WHERE id=?", (echotag, area_id))
 
     def echo_areas(self) -> List[Dict[str, Any]]:

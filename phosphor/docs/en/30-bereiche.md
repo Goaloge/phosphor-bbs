@@ -23,6 +23,7 @@ Pointers follow the order of messages on the board, so older messages that arriv
 Both bases are trees: **folders** contain subfolders (any depth) and areas.
 
 - **Callers** see a numbered list: folders first (`[+] Name` with totals and new entries), then areas. A number opens a folder or reads an area, the path is shown above, **Enter** goes up one level.
+- **In the control panel:** folders can be collapsed and expanded with the arrow before the name (also “Collapse all / Expand all”); the state is remembered. The search box finds areas by name, tag and description and shows only hits with their folders. A **right click** on an area opens a menu (edit, copy, delete), on a folder (edit, new area inside, collapse/expand). **Copy** (also the ⧉ button) opens the dialog for a new area with all settings of the original; only the tag (and for file areas the disk folder) are empty.
 - **Order:** subfolders first, then areas, in the configured order. New entries go to the end.
 - **Folder rights:** level, groups and access expression apply to **everything below**. An area is visible only if it and all folders above it allow it, including search, newscan, QWK and NNTP. Sysops see everything.
 - Normal users only see folders that contain something visible to them.
@@ -64,3 +65,16 @@ Under **Texte** (texts, per theme and language) you can adapt the list. Colour c
 | `msg.areas.header`, `files.areas.header` | column header | |
 
 Placeholders have fixed widths so the columns line up. If you change their order, adapt the column header. The selection bar keeps its own colour (`bar.color` or the caller's choice).
+
+## Subscribing to boards
+
+In the board list (message menu → `A`) a `*` precedes every board you have subscribed to. Only subscribed boards count for the message at login, the search for new messages and the quick scan. The message names the new posts in subscribed boards (with the number of boards) and the new private mail separately.
+
+| Key | Effect |
+|---|---|
+| `S` | subscribe to / unsubscribe from the board under the bar; on a folder all boards in it |
+| `F` | show only subscribed boards, again: all |
+| `/` | search a word in name, tag and description (empty = off) |
+| `A` / `N` | subscribe to / unsubscribe from all visible boards (with a question) |
+
+Without the light bar: `s3` toggles board 3, `f`, `a`, `n` and `/word` act like the keys. Which network boards new users and newly created network boards get is set by “Network boards subscribed from the start” (`echo_subscribed`, default: off). Existing users keep their choice. Local boards without a network are always subscribed until someone unsubscribes. The former selection under key `B` of the message menu is gone; custom menus with the action `msg_scan_areas` keep working.

@@ -318,11 +318,6 @@
         "action": "msg_quickscan"
       },
       {
-        "key": "B",
-        "text": "menu.messages.scanareas",
-        "action": "msg_scan_areas"
-      },
-      {
         "key": "Z",
         "text": "menu.messages.pointers",
         "action": "msg_pointers"

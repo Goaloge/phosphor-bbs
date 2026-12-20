@@ -23,6 +23,7 @@ Gesetzt wird nach der Reihenfolge der Nachrichten im Brett. Aus Netzen nachgelie
 Beide Basen sind als Baum aufgebaut: **Ordner** enthalten Unterordner (beliebig tief) und Bereiche. Verwaltet wird das im Reiter „Bereiche“ der Steuer-Oberfläche.
 
 - **Anrufer** sehen im Menü eine nummerierte Liste: erst die Ordner (`[+] Name`, mit der Summe aus Beiträgen bzw. Dateien und neuen Einträgen darunter), dann die Bereiche. Eine Zahl öffnet den Ordner oder liest den Bereich, der Pfad steht darüber (`Pfad: Technik / Linux`), **Enter** geht eine Ebene höher und auf der obersten Ebene zurück ins Menü.
+- **Im Steuer-Fenster:** Ordner lassen sich mit dem Pfeil vor dem Namen ein- und ausklappen (auch „Alle einklappen / ausklappen“); der Zustand bleibt erhalten. Das Suchfeld findet Bereiche nach Name, Kürzel und Beschreibung und zeigt nur Treffer samt ihren Ordnern. Ein **Rechtsklick** auf einen Bereich öffnet ein Menü (Bearbeiten, Kopieren, Löschen), auf einem Ordner (Bearbeiten, neuer Bereich darin, ein-/ausklappen). **Kopieren** (auch die Schaltfläche ⧉) öffnet den Dialog für einen neuen Bereich mit allen Einstellungen des Vorbilds, nur Kürzel (und bei Dateibereichen der Festplattenordner) sind leer.
 - **Sortierung:** In jeder Ebene stehen erst die Unterordner, dann die Bereiche, jeweils in der eingestellten Reihenfolge. Neue Einträge kommen ans Ende; ▲ ▼ ändert die Reihenfolge, „Liegt in“ verschiebt Ordner oder Bereiche samt Inhalt.
 - **Zugriffsrechte pro Ordner:** Sichtstufe, Gruppen und Zugriffs-Ausdruck (wie bei Bereichen). Sie gelten für **alles darunter**: Ein Bereich ist nur sichtbar, wenn er selbst und alle Ordner darüber die Regeln erfüllen. Das gilt überall, auch bei Suche, „Neue Dateien“, Nachrichtensuche, QWK und NNTP. Sysops (200+) sehen alles.
 - Normale Benutzer sehen nur Ordner, in denen mindestens ein für sie sichtbarer Bereich liegt; leere Ordner sieht nur der Sysop.
@@ -66,3 +67,16 @@ Unter **Texte** (je Theme und Sprache) passt du die Liste an. Farbcodes sind `|0
 | `msg.areas.header`, `files.areas.header` | Spaltenüberschrift | |
 
 Die Platzhalter haben feste Breiten, damit die Spalten untereinander stehen. Änderst du ihre Reihenfolge, passe die Spaltenüberschrift an. Der Auswahlbalken behält seine eigene Farbe (`bar.color` oder die Wahl des Anrufers).
+
+## Bretter abonnieren
+
+In der Brettliste (Nachrichtenmenü → `A`) steht vor jedem Brett ein `*`, wenn du es abonniert hast. Nur abonnierte Bretter zählen bei der Meldung beim Login, bei der Suche nach Neuem und im Quick-Scan. Die Meldung nennt getrennt die neuen Beiträge in den abonnierten Brettern (samt Zahl der Bretter) und die neue private Post.
+
+| Taste | Wirkung |
+|---|---|
+| `S` | Brett unter dem Balken abonnieren oder abbestellen; auf einem Ordner alle Bretter darin |
+| `F` | nur abonnierte Bretter zeigen, noch einmal: alle |
+| `/` | nach einem Wort in Name, Kürzel und Beschreibung suchen (leer = aus) |
+| `A` / `N` | alle sichtbaren Bretter abonnieren / abbestellen (mit Rückfrage) |
+
+Ohne Lightbar: `s3` schaltet Brett 3 um, `f`, `a`, `n` und `/wort` wirken wie die Tasten. Welche Netzbretter neue Benutzer und neu angelegte Netzbretter bekommen, bestimmt die Einstellung „Netzbretter von Anfang an abonniert“ (`echo_subscribed`, Standard: aus). Bestehende Benutzer behalten ihre Auswahl. Eigene Bretter ohne Netz sind immer abonniert, bis jemand sie abbestellt. Die frühere Auswahl unter Taste `B` im Nachrichtenmenü ist entfallen; eigene Menüs mit der Aktion `msg_scan_areas` funktionieren weiter.

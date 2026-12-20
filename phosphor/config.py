@@ -81,6 +81,7 @@ class Config:
     upload_approval: bool = True     # Uploads normaler Benutzer erst nach Freigabe sichtbar
     scan_command: str = ""           # optional, z. B. "clamscan --no-summary {file}"
     desc_sources: List[str] = field(default_factory=lambda: ["desc", "file_id", "desc_sdi", "descript_ion", "index", "comment"])
+    echo_subscribed: bool = False    # neue Netzbretter und neue Benutzer: Netzbretter von Anfang an abonniert (sonst wählt jeder selbst)
     desc_audio: bool = True          # sonst: Beschreibung aus den Metadaten von Audiodateien (auch in ZIP)
     index_files: List[str] = field(default_factory=lambda: ["files.bbs"])   # Indexdatei(en) je Ordner
     index_format: str = "auto"       # auto, inline, pcboard, gtpower, custom

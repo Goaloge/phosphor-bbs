@@ -1,5 +1,10 @@
 # Änderungen nach Version
 
+## 0.81.0 (2026-12-20)
+
+- Im Steuer-Fenster (Bereiche): Ordner ein-/ausklappen, Suche, Rechtsklick-Menü und Bereiche kopieren.
+- Bretter abonnieren direkt in der Brettliste (S, F, /, A, N); die Meldung beim Login nennt die neuen Beiträge in abonnierten Brettern und die private Post getrennt. Neue Netzbretter und neue Benutzer starten ohne abonnierte Netzbretter (Einstellung `echo_subscribed`).
+
 ## 0.80.1 (2026-12-20)
 
 - Dateilisten: Die Namensspalte nutzt die Fensterbreite; lange Namen werden in der Mitte gekürzt, Anfang und Ende bleiben lesbar.

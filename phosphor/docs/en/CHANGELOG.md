@@ -1,5 +1,10 @@
 # Changes by version
 
+## 0.81.0 (2026-12-20)
+
+- Control panel (areas): collapse/expand folders, search, right-click menu and copying areas.
+- Subscribing to boards directly in the board list (S, F, /, A, N); the message at login names new posts in subscribed boards and private mail separately. New network boards and new users start without subscribed network boards (setting `echo_subscribed`).
+
 ## 0.80.1 (2026-12-20)
 
 - File lists: the name column uses the window width; long names are shortened in the middle so start and end stay readable.

@@ -687,10 +687,10 @@ class Session:
         if user["failed_logins"]:
             await self.say("login.failed.warn", n=user["failed_logins"])
             db.update_user(user["id"], failed_logins=0)
-        new_msgs = db.unread_total(user["id"], self.level)
+        new_msgs, boards = db.unread_summary(user["id"], self.level)
         new_mail = db.unread_mail(user["id"])
         if new_msgs or new_mail:
-            await self.say("msg.summary", msgs=new_msgs, mail=new_mail)
+            await self.say("msg.summary.subs", msgs=new_msgs, boards=boards, mail=new_mail)
         new_files = db.unread_files(user["id"], self.level)
         if new_files:
             await self.say("files.summary", n=new_files)

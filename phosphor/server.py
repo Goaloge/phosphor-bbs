@@ -262,6 +262,7 @@ class BBSServer:
         except OSError:
             log.exception("online.json konnte nicht geschrieben werden")
         self.plugins.on_emit = self.emit_signal
+        self.db.echo_subscribed = self.config.echo_subscribed
         self.db.real_name_check = lambda tag: bool(getattr(self, "ftn", None)) and self.ftn.needs_real_name(tag)
         await self.plugins.emit("startup", server=self)
         self.plugins.start_timers()

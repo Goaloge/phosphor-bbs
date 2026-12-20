@@ -56,6 +56,37 @@ def breadcrumb(by_id: Dict[int, Dict[str, Any]], cur: Optional[int]) -> List[str
     return list(reversed(names))
 
 
+def _inside(by_id: Dict[int, Dict[str, Any]], area: Dict[str, Any], root: Optional[int]) -> bool:
+    """Liegt der Bereich in Ordner `root` (oder tiefer)? Ohne `root`: überall."""
+    if root is None:
+        return True
+    fid, depth = area.get("folder_id"), 0
+    while fid is not None and depth < MAX_DEPTH:
+        if fid == root:
+            return True
+        fid, depth = (by_id[fid]["parent_id"] if fid in by_id else None), depth + 1
+    return False
+
+
+def _matches(a: Dict[str, Any], word: str) -> bool:
+    return word in ("%s %s %s" % (a["name"], a["tag"], a.get("description", ""))).lower()
+
+
+async def _subscribe_keys(s, ev: str, rows, at: int, areas, by_id, cur, off, only, word) -> None:
+    """Abonnieren in der Brettliste (S: das Brett unter dem Balken oder alles im Ordner, A/N: alle sichtbaren an/aus)."""
+    db, uid = s.server.db, s.user["id"]
+    if ev == "S":
+        what, item = rows[at]
+        targets = [a for a in areas if _inside(by_id, a, item["id"])] if what == "f" else [item]
+        on = any(a["id"] in off for a in targets)                    # irgendwo noch aus: alle an, sonst alle aus
+        db.set_newscan_many(uid, [a["id"] for a in targets], on)
+        return
+    targets = [a for a in areas if _inside(by_id, a, cur) and (not word or _matches(a, word))]
+    targets = [a for a in targets if (a["id"] in off) == (ev == "A")]          # nur, was sich ändern würde
+    if targets and await s.confirm("tree.sub.all.ask" if ev == "A" else "tree.sub.none.ask", ev == "A", n=len(targets)):
+        db.set_newscan_many(uid, [a["id"] for a in targets], ev == "A")
+
+
 async def browse(s, kind: str, open_area: OpenArea, title_key: str, header_key: str, prompt_key: str,
                  none_key: str, pre_header=None) -> None:
     """Zeigt den Ordnerbaum als nummerierte Liste. Zahl = Ordner öffnen bzw. Bereich lesen, Enter = eine Ebene höher
@@ -63,8 +94,10 @@ async def browse(s, kind: str, open_area: OpenArea, title_key: str, header_key: 
     db = s.server.db
     cur: Optional[int] = None
     last: Dict[Optional[int], int] = {}                                 # zuletzt gewählte Zeile je Ordner (Lightbar)
+    only, word = False, ""                                              # Nachrichtenbereiche: nur Abos zeigen, Suchwort
     while True:
         folders, areas, by_id = entries(db, kind, s.level, s.user["id"])
+        off = db.newscan_off(s.user["id"]) if kind == "m" else set()
         if cur is not None and cur not in {f["id"] for f in folders}:
             cur = None                                                  # Ordner wurde inzwischen gelöscht oder gesperrt
         subs = [f for f in folders if (f["parent_id"] if f["parent_id"] in by_id else None) == cur]
@@ -72,6 +105,11 @@ async def browse(s, kind: str, open_area: OpenArea, title_key: str, header_key: 
         if not subs and not here and cur is None:
             await s.say(none_key)
             return await s.pause()
+        if kind == "m" and word:                                        # Suche: Treffer aus allen Ordnern, ohne Ordnerzeilen
+            subs, here = [], [a for a in areas if _matches(a, word) and not (only and a["id"] in off)]
+        elif kind == "m" and only:
+            here = [a for a in here if a["id"] not in off]
+            subs = [f for f in subs if any(a["id"] not in off and _inside(by_id, a, f["id"]) for a in areas)]
         rows: List[Tuple[str, Dict[str, Any]]] = [("f", f) for f in subs] + [("a", a) for a in here]
         key_new = "unread" if kind == "m" else "new"
         under = db.area_headings(kind)
@@ -91,19 +129,35 @@ async def browse(s, kind: str, open_area: OpenArea, title_key: str, header_key: 
             what, item = rows[n]
             new = item[key_new if what == "a" else "new"]
             label = "[+] " + item["name"] if what == "f" else item["name"]
+            if kind == "m" and what == "a":
+                label = ("  " if item["id"] in off else "* ") + label       # * = abonniert
             return s.t("list.row.area" if what == "a" else "list.row.folder", nr="%2d" % (n + 1), name=esc(label[:22].ljust(22)),
                        total="%5d" % item["total"], new="%4d" % new, newcolor=s.t("list.new" if new else "list.zero"),
                        desc=esc(item["description"][:30]))
 
         extra = await pre_header() if pre_header else ""
+        if kind == "m" and (only or word):
+            shown = [s.t("tree.sub.filter.subs")] if only else []
+            shown += [s.t("tree.sub.filter.find", word=esc(word))] if word else []
+            extra = (extra or "") + s.t("tree.sub.filter", what=" · ".join(shown)) + "\n"
         path = s.t("tree.path", path=esc(" / ".join(breadcrumb(by_id, cur)))) + "\n" if cur is not None else ""
         head = s.t(title_key) + "\n" + (extra or "") + path + s.t(header_key) + "\n"
         if rows and listview.enabled(s):                                  # Lightbar: Pfeile, Bild auf/ab, Enter öffnet
             info = [x for x in (extra or "").split("\n") + path.split("\n") if x]
             layout = listview.Layout("head_messages" if kind == "m" else "head_files", listview.plain_title(s.t(title_key)),
                                      s.t(header_key), tuple(info))
-            ev, at = await listview.pick(s, len(rows), lines, header=head, hint=s.t("tree.hint"),
-                                         start=last.get(cur, 0), layout=layout)
+            ev, at = await listview.pick(s, len(rows), lines, header=head, hint=s.t("tree.hint.sub" if kind == "m" else "tree.hint"),
+                                         keys="SFAN/" if kind == "m" else "", start=last.get(cur, 0), layout=layout)
+            if ev in ("S", "A", "N"):
+                last[cur] = at
+                await _subscribe_keys(s, ev, rows, at, areas, by_id, cur, off, only, word)
+                continue
+            if ev == "F":
+                only, last[cur] = not only, 0
+                continue
+            if ev == "/":
+                word, last[cur] = (await s.prompt("tree.sub.search", 30)).strip().lower(), 0
+                continue
             if ev == "enter":
                 last[cur] = at
                 what, item = rows[at]
@@ -125,7 +179,21 @@ async def browse(s, kind: str, open_area: OpenArea, title_key: str, header_key: 
             if n in above:
                 await s.term.send(above[n] + "|07\n")
             await s.term.send(line(n) + "\n")
-        raw = (await s.prompt(prompt_key, 4)).strip()
+        raw = (await s.prompt(prompt_key, 30 if kind == "m" else 4)).strip()
+        if kind == "m" and raw:                                           # ohne Lightbar: s3, f, a, n und /wort
+            up = raw.upper()
+            if up[0] == "S" and up[1:].isdigit() and 1 <= int(up[1:]) <= len(rows):
+                await _subscribe_keys(s, "S", rows, int(up[1:]) - 1, areas, by_id, cur, off, only, word)
+                continue
+            if up in ("A", "N"):
+                await _subscribe_keys(s, up, rows, 0, areas, by_id, cur, off, only, word)
+                continue
+            if up == "F":
+                only = not only
+                continue
+            if raw[0] == "/":
+                word = raw[1:].strip().lower()
+                continue
         if not raw:
             if cur is None:
                 return
