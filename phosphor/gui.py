@@ -375,6 +375,17 @@ def _pid_alive(pid: int) -> bool:
     return True
 
 
+def _process_started(pid: int) -> Optional[int]:
+    """Startzeit eines Prozesses (Unix-Zeit) aus /proc. None, wo es kein /proc gibt."""
+    try:
+        stat = Path("/proc/%d/stat" % pid).read_text()
+        ticks = int(stat.rsplit(")", 1)[1].split()[19])
+        boot = next(int(line.split()[1]) for line in Path("/proc/stat").read_text().splitlines() if line.startswith("btime "))
+        return boot + ticks // os.sysconf("SC_CLK_TCK")
+    except (OSError, ValueError, IndexError, StopIteration):
+        return None
+
+
 def _looks_like_bbs(pid: int) -> bool:
     """Schutz vor wiederverwendeten PIDs: nur beenden, was wirklich nach 'phosphor run' aussieht."""
     if os.name == "nt":
@@ -421,7 +432,7 @@ class BBSProcess:
         if self.service():
             pid = service.main_pid()
             if pid > 0 and _pid_alive(pid):
-                return {"running": True, "pid": pid, "since": None, "service": True}
+                return {"running": True, "pid": pid, "since": _process_started(pid), "service": True}
         return {"running": False, "pid": None, "since": None}
 
     def service(self) -> bool:

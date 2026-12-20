@@ -1,5 +1,11 @@
 # Änderungen nach Version
 
+## 0.78.1 (2026-12-20)
+
+- Sprache der Steuer-Oberfläche: zwei Knöpfe statt Aufklappmenü (die Auswahl kam nicht in jedem Browser an).
+- Übersicht: Die Laufzeit stimmt auch, wenn die BBS als Dienst läuft, und läuft mit.
+- Übersicht: „läuft seit“ zeigt Jahre, Monate, Tage, Stunden und Minuten.
+
 ## 0.78.0 (2026-12-20)
 
 - Steuer-Oberfläche auf Englisch: automatische Sprachwahl, Umschalter, Frage bei der Einrichtung.

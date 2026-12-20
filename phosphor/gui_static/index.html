@@ -232,9 +232,9 @@ const UI_LANG = (() => {
 })();
 function setUiLang(v) { try { localStorage.setItem("phosphor-lang", v); } catch (e) {} location.reload(); }
 function langSelect() {
-  const s = el("select", {"aria-label":"Sprache / Language", title:"Sprache / Language", "data-noi18n":"1", onchange: e => setUiLang(e.target.value)},
-    UI_LANGS.map(([v, t]) => el("option", {value:v}, t)));
-  s.value = UI_LANG; return s;
+  // Zwei Knöpfe statt Aufklappmenü: das Menü liefert nicht in jedem Browser eine Auswahl.
+  return el("div", {role:"group", "aria-label":"Sprache / Language", "data-noi18n":"1", style:"display:flex;gap:6px"},
+    UI_LANGS.map(([v, t]) => el("button", {class: v === UI_LANG ? "b sm" : "b sm sec", type:"button", "aria-pressed":String(v === UI_LANG), onclick: () => { if (v !== UI_LANG) setUiLang(v); }}, t)));
 }
 let I18N = null, I18N_RULES = [];
 function tr(text) {
@@ -283,6 +283,10 @@ let tab = "start";
 let dirty = false;            // ungespeicherte Änderungen in Einstellungen
 let logName = "bbs", logTimer = null;
 
+function uptimeText() {                 // ohne bekannte Startzeit lieber nichts als „seit 0 s“
+  return (S.status.since ? "seit " + fmtDur(S.now - S.status.since) + " · " : "") + "Prozess " + S.status.pid;
+}
+
 const NAV = [                         // [Gruppe, [[Reiter-Kennung, Beschriftung], …]]
   [null, [["start","Übersicht"]]],
   ["Benutzer & Bereiche", [["users","Benutzer"],["groups","Gruppen"],["levels","Stufen"],["areas","Bereiche"],["infotexts","Info-Texte"],["polls","Umfragen"],["bbs","BBS-Liste"]]],
@@ -323,10 +327,14 @@ async function act(btn, fn) {
   catch (e) { toast(e.message, true); throw e; }
   finally { btn.disabled = false; }
 }
-function fmtDur(sec) {
-  if (sec < 60) return sec + " s"; const m = Math.floor(sec / 60);
-  if (m < 60) return m + " min"; const h = Math.floor(m / 60);
-  return h < 48 ? h + " h " + (m % 60) + " min" : Math.floor(h / 24) + " Tage " + (h % 24) + " h";
+function fmtDur(sec) {                 // „1 Jahr 2 Monate 3 Tage 4 Stunden 12 Minuten“; führende und leere Teile entfallen
+  const names = UI_LANG === "de" ? [["Jahr","Jahre"],["Monat","Monate"],["Tag","Tage"],["Stunde","Stunden"],["Minute","Minuten"],["Sekunde","Sekunden"]]
+                                 : [["year","years"],["month","months"],["day","days"],["hour","hours"],["minute","minutes"],["second","seconds"]];
+  const part = (n, i) => n + " " + names[i][n === 1 ? 0 : 1];
+  sec = Math.max(0, Math.floor(sec));
+  if (sec < 60) return part(sec, 5);
+  // Monat = ein Zwölftel Jahr
+  return [[31536000, 0], [2628000, 1], [86400, 2], [3600, 3], [60, 4]].map(([size, i]) => { const n = Math.floor(sec / size); sec %= size; return n ? part(n, i) : ""; }).filter(Boolean).join(" ");
 }
 
 async function refresh() {
@@ -544,7 +552,7 @@ function viewStart() {
   const status = el("div", {class:"card"},
     el("div", {class:"row", style:"justify-content:space-between"},
       el("div", {}, el("div", {class:"big", style:"color:" + (run ? "var(--acc)" : "var(--dim)")}, run ? "läuft" : "gestoppt"),
-        el("div", {style:"color:var(--dim);font-size:13.5px"}, run ? ("seit " + fmtDur(S.now - (S.status.since || S.now)) + " · Prozess " + S.status.pid) : "Die BBS ist nicht erreichbar.")),
+        el("div", {id:"uptime", style:"color:var(--dim);font-size:13.5px"}, run ? uptimeText() : "Die BBS ist nicht erreichbar.")),
       el("div", {class:"row"}, run ? [restart, stop] : [start])));
   const online = el("div", {class:"card"}, el("h2", {}, "Wer ist online"), onNote,
     el("div", {style:"overflow-x:auto"}, el("table", {style:"white-space:nowrap"}, el("thead", {}, el("tr", {}, ["Node","Name","Zugang","Adresse","Seit","Bereich",""].map(h => el("th", {}, h)))), onBody)));
@@ -2619,6 +2627,8 @@ setInterval(async () => {
     if (!S.initialised) { if ((await api("/api/state")).initialised) refresh(); return; }   // vor der Einrichtung nur nachsehen, ob sie woanders passiert ist
     const was = JSON.stringify([S.status.running, S.status.pid]);
     S = await api("/api/state"); updatePill();
+    const up = document.getElementById("uptime");
+    if (up && S.status.running) up.textContent = uptimeText();
     if (tab === "start" && JSON.stringify([S.status.running, S.status.pid]) !== was) render();
   } catch (e) { /* Verbindung später wieder */ }
 }, 5000);

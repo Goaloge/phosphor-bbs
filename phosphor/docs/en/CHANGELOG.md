@@ -1,5 +1,11 @@
 # Changes by version
 
+## 0.78.1 (2026-12-20)
+
+- Control panel language: two buttons instead of a drop-down (the choice did not arrive in every browser).
+- Overview: the uptime is now correct when the BBS runs as a service, and keeps counting.
+- Overview: “running since” shows years, months, days, hours and minutes.
+
 ## 0.78.0 (2026-12-20)
 
 - Control panel in English: automatic language choice, switcher, question during setup.
