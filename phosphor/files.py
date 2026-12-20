@@ -272,10 +272,19 @@ async def do_upload(s, area: Dict[str, Any]) -> None:
 
 
 # --- Anzeige -------------------------------------------------------------
-def _row(n: int, f: Dict[str, Any], show_area: bool) -> List[str]:
+def fit_name(name: str, width: int) -> str:
+    """Auf `width` Zeichen: lange Namen werden in der Mitte gekürzt, damit Anfang und Ende (Disk 2 of 3, Endung) lesbar bleiben."""
+    if len(name) <= width:
+        return name
+    tail = (width - 1) // 2
+    return name[:width - 1 - tail] + "~" + name[-tail:]
+
+
+def _row(n: int, f: Dict[str, Any], show_area: bool, width: int = 28, digits: int = 3) -> List[str]:
     date = time.strftime("%Y-%m-%d", time.localtime(f["uploaded"]))
-    lines = ["|14%3d |15%-28s|11%8s |07%s |08%3dx|07" % (
-        n, esc(f["name"][:28]), human(f["size"]), date, f["downloads"])]
+    name = fit_name(f["name"], width)
+    lines = ["|14%*d |15%s|11%8s |07%s |08%3dx|07" % (
+        digits, n, esc(name) + " " * (width - len(name)), human(f["size"]), date, f["downloads"])]
     desc = f["description"].split("\n") if f["description"] else []
     if show_area:
         desc = ["[%s]" % f["area_name"]] + desc
@@ -505,8 +514,15 @@ async def file_info(s, f: Dict[str, Any], show_area: bool) -> str:
     return key.upper() if len(key) == 1 and key.upper() in "DAZV" else ""
 
 
-def _lb_row(n: int, f: Dict[str, Any], show_area: bool, marked: bool) -> List[str]:
-    lines = _row(n, f, show_area)
+def _name_width(term_width: int, rows: List[Dict[str, Any]], space: int) -> int:
+    """Breite der Namensspalte: so lang wie der längste Name, höchstens was neben Nummer, Größe, Datum und Zähler bleibt."""
+    digits = max(3, len(str(len(rows))))
+    room = term_width - space - digits - 26
+    return max(20, min(room, max((len(f["name"]) for f in rows), default=0), 100))
+
+
+def _lb_row(n: int, f: Dict[str, Any], show_area: bool, marked: bool, width: int = 28, digits: int = 3) -> List[str]:
+    lines = _row(n, f, show_area, width, digits)
     lines[0] = ("|10*" if marked else " ") + lines[0][:]
     return lines
 
@@ -524,7 +540,8 @@ async def _browse_lightbar(s, title: str, rows: List[Dict[str, Any]], area: Opti
     while rows:
         head = "|09══[ |15%s|09 ]══|07\n" % esc(title)
         ev, at = await listview.pick(
-            s, len(rows), lambda i: _lb_row(i + 1, rows[i], show_area, i in marks), header=head, hint=hint, keys=keys,
+            s, len(rows), lambda i: _lb_row(i + 1, rows[i], show_area, i in marks, _name_width(s.term.width, rows, 6),
+                                                max(3, len(str(len(rows))))), header=head, hint=hint, keys=keys,
             start=at, marks=marks, layout=listview.Layout("head_files", esc(title)))
         if ev == "back":
             return
@@ -583,7 +600,8 @@ async def browse(s, title: str, rows: List[Dict[str, Any]], area: Optional[Dict[
         if not rows:
             await s.say("files.empty")
         else:
-            lines = [l for n, f in enumerate(rows, 1) for l in _row(n, f, show_area)]
+            width, digits = _name_width(s.term.width, rows, 1), max(3, len(str(len(rows))))
+            lines = [l for n, f in enumerate(rows, 1) for l in _row(n, f, show_area, width, digits)]
             if not await _paged_lines(s, lines, max(5, s.term.height - 4)):
                 pass
         if s.level >= 200:

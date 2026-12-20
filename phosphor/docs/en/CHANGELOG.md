@@ -1,5 +1,9 @@
 # Changes by version
 
+## 0.80.1 (2026-12-20)
+
+- File lists: the name column uses the window width; long names are shortened in the middle so start and end stay readable.
+
 ## 0.80.0 (2026-12-20)
 
 - At login the BBS asks whether to read new private mail right away.

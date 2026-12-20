@@ -1,5 +1,9 @@
 # Änderungen nach Version
 
+## 0.80.1 (2026-12-20)
+
+- Dateilisten: Die Namensspalte nutzt die Fensterbreite; lange Namen werden in der Mitte gekürzt, Anfang und Ende bleiben lesbar.
+
 ## 0.80.0 (2026-12-20)
 
 - Beim Login fragt die BBS, ob neue private Post gleich gelesen werden soll.
