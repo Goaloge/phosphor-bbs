@@ -1957,5 +1957,7 @@
 "Datei {} von {}": "File {} of {}",
 "Kürzel: 2 bis 40 Zeichen aus a-z, 0-9 und _": "Tag: 2 to 40 characters of a-z, 0-9 and _",
 "Liste anzeigen ({} Einträge)": "Show list ({} entries)",
-"Übersprungen": "Skipped"
+"Übersprungen": "Skipped",
+"Es wird schon eingelesen.": "A scan is already running.",
+"Einlesen fehlgeschlagen": "Scan failed"
 }

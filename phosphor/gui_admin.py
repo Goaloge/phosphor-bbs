@@ -8,8 +8,10 @@ from __future__ import annotations
 
 import base64
 import json
+import logging
 import os
 import re
+import threading
 import time
 from contextlib import contextmanager
 from pathlib import Path
@@ -25,6 +27,7 @@ from . import filetools
 from .session import HANDLE_RE, RESERVED
 
 GROUP_RE = re.compile(r"^[A-Za-z0-9_]{2,24}$")
+log = logging.getLogger("phosphor.gui")
 TAG_RE = re.compile(r"^[a-z0-9_]{2,40}$")
 ACS_LABELS = {"acs": "sehen/lesen", "post_acs": "schreiben", "download_acs": "Download", "upload_acs": "Upload"}
 TEXT_MAX = {"real_name": 60, "email": 100, "location": 60, "name": 40, "description": 100}
@@ -88,7 +91,7 @@ def _date(v: Any, label: str) -> Optional[int]:
 class Data:
     READS = {"users", "user", "groups", "levels", "areas", "polls", "bbslist", "menus", "menu", "screens", "screen_get", "art_load", "texts", "overview", "online", "poll_state", "event_state", "poll_log", "held_state", "stats", "network", "events", "themes", "plugins", "homepage", "netadmin", "infotexts"}
     WRITES = {"infotexts_save", "infotexts_preview", "netadmin_settings", "netadmin_accept", "netadmin_reject", "netadmin_nodelist", "user_create", "user_update", "user_password", "user_groups", "user_credits", "user_delete",
-              "group_save", "group_delete", "group_members", "levels_save", "mass_upload", "area_save", "area_delete",
+              "group_save", "group_delete", "group_members", "levels_save", "mass_upload", "mass_start", "area_save", "area_delete",
               "folder_save", "folder_delete", "reorder", "poll_create", "poll_close", "poll_delete",
               "bbs_save", "bbs_status", "bbs_delete", "menu_save", "menu_delete", "screen_save", "screen_delete", "art_save", "art_export",
               "text_save", "text_reset", "text_preview", "kick", "areafix", "poll_now", "event_run", "door_install", "door_window", "browse", "make_dir", "arrange",
@@ -1151,6 +1154,24 @@ class Data:
         self._audit("deleted BBS %s:%d" % (b["host"], b["port"]))
         return {"message": "Eintrag gelöscht."}
 
+    def mass_start(self, dry_run: Any = True) -> Dict[str, Any]:
+        """Wie `mass_upload`, aber im Hintergrund: bei tausenden Dateien würde der Browser die Anfrage abbrechen.
+        Stand und Ergebnis stehen in `progress` (Abfrage /api/progress)."""
+        _bool(dry_run, "Probelauf")
+        if self.progress.get("running"):
+            raise ValueError("Es wird schon eingelesen.")
+        self.progress = {"running": True, "done": 0, "total": 0, "file": ""}
+
+        def job() -> None:
+            try:
+                self.progress = {"result": self.mass_upload(dry_run)}
+            except Exception as exc:                        # der Fehler muss in der Oberfläche ankommen
+                log.exception("Einlesen fehlgeschlagen")
+                self.progress = {"error": str(exc) or exc.__class__.__name__}
+
+        threading.Thread(target=job, daemon=True).start()
+        return {"started": True}
+
     def mass_upload(self, dry_run: Any = True) -> Dict[str, Any]:
         dry = _bool(dry_run, "Probelauf")
         cfg = self._config()
@@ -1159,12 +1180,9 @@ class Data:
             if sysop is None:
                 raise ValueError("Kein Sysop-Konto gefunden.")
             def step(done: int, total: int, name: str) -> None:
-                self.progress = {"done": done, "total": total, "file": name}
-            try:
-                report = filetools.mass_upload(db, Storage(self.base, db, cfg.file_roots, cfg.files_dir), cfg, sysop["id"],
-                                               dry_run=dry, progress=step)
-            finally:
-                self.progress = {}
+                self.progress = {"running": True, "done": done, "total": total, "file": name}
+            report = filetools.mass_upload(db, Storage(self.base, db, cfg.file_roots, cfg.files_dir), cfg, sysop["id"],
+                                           dry_run=dry, progress=step)
         ok = sum(1 for r in report if r["status"] == "ok")
         changed = sum(1 for r in report if r["status"] == "update")
         if not dry:

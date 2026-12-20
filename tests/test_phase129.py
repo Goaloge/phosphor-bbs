@@ -84,6 +84,36 @@ class AudioMetaTests(unittest.TestCase):
         self.put("s.mp3.desc", b"Handmade")
         self.assertEqual(descriptions.describe(song, cfg.desc_sources, index_cfg=cfg), ("Handmade", "desc"))
 
+class MassUploadLimitTests(unittest.TestCase):
+    def test_more_than_2000_files(self):
+        from phosphor import filetools
+        from phosphor.db import Database
+        from phosphor.storage import Storage
+        with tempfile.TemporaryDirectory() as d:
+            db = Database(Path(d) / "bbs.db")
+            self.addCleanup(db.close)
+            db.create_file_area("viele", "Viele", "")
+            storage = Storage(Path(d), db)
+            folder = storage.area_dir([a for a in db.all_areas("f") if a["tag"] == "viele"][0])
+            folder.mkdir(parents=True, exist_ok=True)
+            for i in range(2100):
+                (folder / ("f%04d.txt" % i)).write_bytes(b"%d" % i)
+            self.assertEqual(len(filetools.scan_areas(storage, Config())), 2100)
+
+    def test_background_job_returns_result(self):
+        import time
+        from phosphor.gui_admin import Data
+        data = Data.__new__(Data)
+        data.progress = {}
+        data.mass_upload = lambda dry_run: {"report": [], "dry": dry_run}
+        for dry in (True, False):
+            data.mass_start(dry)
+            for _ in range(100):
+                if not data.progress.get("running"):
+                    break
+                time.sleep(0.01)
+            self.assertEqual(data.progress, {"result": {"report": [], "dry": dry}})
+
 
 if __name__ == "__main__":
     unittest.main()

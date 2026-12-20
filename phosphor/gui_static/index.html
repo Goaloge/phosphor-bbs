@@ -1800,14 +1800,17 @@ const MASS_WHY = {empty:"leer", toobig:"zu groß", zip:"defektes ZIP", scan:"Vir
 function progressBar() {                 // Balken für „Neue Dateien einlesen“: fragt den Stand nebenher ab
   const bar = el("progress", {style:"width:100%;height:18px"}), text = el("div", {class:"h"}, "Ordner werden durchsucht …");
   const box = el("div", {}, bar, text);
-  const run = async job => {
-    const poll = setInterval(async () => {
-      let p; try { p = await api("/api/progress"); } catch (e) { return; }
-      if (!p.total) return;
+  const run = async dry => {               // Lauf starten und warten, bis das Ergebnis da ist
+    await op("mass_start", {dry_run: dry});
+    for (let misses = 0;;) {
+      await new Promise(r => setTimeout(r, 500));
+      let p; try { p = await api("/api/progress"); misses = 0; } catch (e) { if (++misses > 20) throw e; continue; }
+      if (p.error) throw new Error(p.error);
+      if (p.result) return p.result;
+      if (!p.total) continue;
       bar.max = p.total; bar.value = p.done;
       text.textContent = tr("Datei " + (p.done + 1) + " von " + p.total) + " · " + p.file;
-    }, 500);
-    try { return await job; } finally { clearInterval(poll); }
+    }
   };
   return {box, run};
 }
@@ -1815,7 +1818,7 @@ async function openMassUpload(done) {
   const first = progressBar(), body = el("div", {}, first.box), go = el("button", {class:"b"}, "Übernehmen");
   go.disabled = true;
   const m = modal("Neue Dateien einlesen", body, [{node: go}]);
-  let r; try { r = await first.run(op("mass_upload", {dry_run: true})); } catch (e) { m.close(); return toast(e.message, true); }
+  let r; try { r = await first.run(true); } catch (e) { m.close(); return toast(e.message, true); }
   if (!r.report.length) { m.close(); return toast("In den Bereichsordnern liegt nichts Neues."); }
   const skipped = {};
   for (const x of r.report) if (x.status !== "ok" && x.status !== "update") skipped[x.status] = (skipped[x.status] || 0) + 1;
@@ -1831,7 +1834,7 @@ async function openMassUpload(done) {
     ...Object.entries(skipped).map(([why, n]) => el("div", {class:"h"}, el("span", {}, "Übersprungen"), ": " + n + " · ", el("span", {}, MASS_WHY[why] || why))), details);
   go.addEventListener("click", async () => {
     const second = progressBar(); body.prepend(second.box); second.box.scrollIntoView({block:"nearest"});
-    const x = await guard(m, go, () => second.run(op("mass_upload", {dry_run: false})));
+    const x = await guard(m, go, () => second.run(false));
     second.box.remove();
     if (x) { m.close(); done(); }
   });

@@ -1,5 +1,9 @@
 # Changes by version
 
+## 0.79.2 (2026-12-20)
+
+- “Import new files” no longer stops at 2000 files and runs in the background.
+
 ## 0.79.1 (2026-12-20)
 
 - “Import new files”: the file list is collapsed and only shown on demand.

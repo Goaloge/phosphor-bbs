@@ -25,7 +25,6 @@ from .files import _inspect_zip, safe_name
 log = logging.getLogger("phosphor.filetools")
 
 MAX_FILES = 500            # Dateien pro Lauf aus import/
-MAX_SCAN = 2000            # Dateien pro Mass-Upload-Lauf
 MAX_DESC = descriptions.MAX_DESC
 MAX_NAME = 80
 
@@ -105,7 +104,7 @@ def _known(storage: Any) -> Set[Tuple[int, int]]:
 
 
 def scan_areas(storage: Any, cfg: Any, area_ids: Optional[Sequence[int]] = None, min_age: int = 0) -> List[Candidate]:
-    """Mass-Upload: Dateien in den Bereichsordnern, die noch keinen Datenbankeintrag haben (höchstens MAX_SCAN je Lauf).
+    """Mass-Upload: Dateien in den Bereichsordnern, die noch keinen Datenbankeintrag haben (ohne Obergrenze: alles, was neu ist).
     `min_age` überspringt Dateien, die gerade erst geändert wurden (vielleicht wird noch kopiert)."""
     known = _known(storage)
     found: List[Candidate] = []
@@ -122,8 +121,6 @@ def scan_areas(storage: Any, cfg: Any, area_ids: Optional[Sequence[int]] = None,
             log.warning("Mass-Upload: %s nicht lesbar: %s", folder, exc)
             continue
         for f in entries:
-            if len(found) >= MAX_SCAN:
-                return found
             if not _plain(f) or ignored(f.name, skip_patterns(cfg)):
                 continue
             st = f.stat()

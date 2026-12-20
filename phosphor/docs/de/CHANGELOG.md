@@ -1,5 +1,9 @@
 # Änderungen nach Version
 
+## 0.79.2 (2026-12-20)
+
+- „Neue Dateien einlesen“ hört nicht mehr bei 2000 Dateien auf und läuft im Hintergrund.
+
 ## 0.79.1 (2026-12-20)
 
 - „Neue Dateien einlesen“: Die Dateiliste ist eingeklappt und wird erst auf Wunsch angezeigt.
