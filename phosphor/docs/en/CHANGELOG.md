@@ -1,5 +1,9 @@
 # Changes by version
 
+## 0.82.1 (2026-12-21)
+
+- The configuration `bbs.json` (with relay and uplink passwords) is now written readable by the owner only (mode 600).
+
 ## 0.82.0 (2026-12-20)
 
 - Log view (System → Log): search filter, 200 to 5000 lines, older (rotated) files and a pause switch.

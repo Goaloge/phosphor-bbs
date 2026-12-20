@@ -1,5 +1,9 @@
 # Änderungen nach Version
 
+## 0.82.1 (2026-12-21)
+
+- Die Konfiguration `bbs.json` (mit Relay- und Uplink-Passwörtern) wird nur noch für den Besitzer lesbar geschrieben (Rechte 600).
+
 ## 0.82.0 (2026-12-20)
 
 - Protokoll (System → Protokoll): Suchfilter, 200 bis 5000 Zeilen, ältere (rotierte) Dateien ansehen und Anzeige anhalten.

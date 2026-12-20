@@ -207,7 +207,7 @@ GROUPS: List[Tuple[str, List[Tuple[str, str, str, str, int, int]]]] = [
         ("relay_host", "str", "SMTP-Relay für Versand", "Leer = Versand aus.", 0, 200),
         ("relay_port", "port", "Relay-Port", "", 1, 65535),
         ("relay_user", "str", "Relay-Benutzer", "", 0, 200),
-        ("relay_password", "secret", "Relay-Passwort", "Steht im Klartext in bbs.json.", 0, 200),
+        ("relay_password", "secret", "Relay-Passwort", "Steht im Klartext in bbs.json (nur für den Besitzer lesbar, Rechte 600). Am besten ein eigenes Postfach mit App-Passwort.", 0, 200),
         ("relay_from", "str", "Absenderadresse", "z. B. bbs@example.org", 0, 200),
         ("relay_starttls", "bool", "STARTTLS nutzen", "", 0, 0),
         ("email_level", "int", "Mindeststufe zum Senden", "", 0, 255),

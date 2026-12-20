@@ -1984,5 +1984,6 @@
 "{} Zeilen": "{} lines",
 "Filtern (z. B. ERROR oder Handle)": "Filter (e.g. ERROR or handle)",
 "ältere Datei .{}": "older file .{}",
-"(keine Treffer)": "(no hits)"
+"(keine Treffer)": "(no hits)",
+"Steht im Klartext in bbs.json (nur für den Besitzer lesbar, Rechte 600). Am besten ein eigenes Postfach mit App-Passwort.": "Stored in plain text in bbs.json (readable by the owner only, mode 600). Best use a mailbox of its own with an app password."
 }

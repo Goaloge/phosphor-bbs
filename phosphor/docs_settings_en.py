@@ -156,7 +156,7 @@ gateway_domain|Gateway domain|For handle@domain addresses and message IDs.
 relay_host|SMTP relay for sending|Empty = sending off.
 relay_port|Relay port|
 relay_user|Relay user|
-relay_password|Relay password|Stored in plain text in bbs.json.
+relay_password|Relay password|Stored in plain text in bbs.json (readable by the owner only, mode 600). Best use a mailbox of its own with an app password.
 relay_from|Sender address|e.g. bbs@example.org
 relay_starttls|Use STARTTLS|
 email_level|Level needed to send|
