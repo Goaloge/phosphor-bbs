@@ -1,5 +1,10 @@
 # Changes by version
 
+## 0.82.0 (2026-12-20)
+
+- Log view (System → Log): search filter, 200 to 5000 lines, older (rotated) files and a pause switch.
+- Log view: under “More logs” every other `*.log` and `*.out` of the instance (door, network and web logs) can be chosen.
+
 ## 0.81.0 (2026-12-20)
 
 - Control panel (areas): collapse/expand folders, search, right-click menu and copying areas.

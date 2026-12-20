@@ -1,5 +1,10 @@
 # Änderungen nach Version
 
+## 0.82.0 (2026-12-20)
+
+- Protokoll (System → Protokoll): Suchfilter, 200 bis 5000 Zeilen, ältere (rotierte) Dateien ansehen und Anzeige anhalten.
+- Protokoll: Unter „Weitere Protokolle“ stehen alle weiteren `*.log` und `*.out` der Instanz (Door-, Netz- und Web-Protokolle) zur Auswahl.
+
 ## 0.81.0 (2026-12-20)
 
 - Im Steuer-Fenster (Bereiche): Ordner ein-/ausklappen, Suche, Rechtsklick-Menü und Bereiche kopieren.

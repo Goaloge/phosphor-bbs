@@ -1977,5 +1977,12 @@
 "Bereiche suchen": "Search areas",
 "Alle einklappen": "Collapse all",
 "Alle ausklappen": "Expand all",
-"Bereich kopieren: {}": "Copy area: {}"
+"Bereich kopieren: {}": "Copy area: {}",
+"Weitere Protokolle": "More logs",
+"Ältere, rotierte Dateien": "Older, rotated files",
+"Zeilen": "Lines",
+"{} Zeilen": "{} lines",
+"Filtern (z. B. ERROR oder Handle)": "Filter (e.g. ERROR or handle)",
+"ältere Datei .{}": "older file .{}",
+"(keine Treffer)": "(no hits)"
 }

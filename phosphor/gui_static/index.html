@@ -1284,13 +1284,38 @@ function viewDoors() {
 // --- Protokoll ------------------------------------------------------------------------------------------------
 function viewLog() {
   const pre = el("pre", {class:"log"}, "Lade …");
-  const sel = el("select", {style:"width:auto", onchange: () => { logName = sel.value; load(); }},
-    [["bbs","Betrieb (bbs.log)"],["audit","Verwaltung (audit.log)"],["run","Start-Ausgabe (run.out)"],["fidopoll","FidoNet-Anrufe (fidopoll.log)"]].map(([v, l]) => el("option", {value:v}, l)));
+  const FIXED = [["bbs","Betrieb (bbs.log)"],["audit","Verwaltung (audit.log)"],["run","Start-Ausgabe (run.out)"],["fidopoll","FidoNet-Anrufe (fidopoll.log)"]];
+  const sel = el("select", {style:"width:auto;max-width:340px", onchange: () => { logName = sel.value; old.value = "0"; load(); }},
+    FIXED.map(([v, l]) => el("option", {value:v}, l)));
   sel.value = logName;
-  async function load() { try { const r = await api("/api/log?name=" + logName); const atEnd = pre.scrollTop + pre.clientHeight >= pre.scrollHeight - 30; pre.textContent = r.text || "(leer)"; if (atEnd || pre.dataset.f !== logName) pre.scrollTop = pre.scrollHeight; pre.dataset.f = logName; } catch (e) { pre.textContent = e.message; } }
-  load(); logTimer = setInterval(load, 3000);
-  return el("div", {class:"card"}, el("div", {class:"row", style:"margin-bottom:10px"}, el("h2", {style:"margin:0"}, "Protokoll"), sel,
-    el("span", {style:"color:var(--dim);font-size:13px"}, "aktualisiert sich alle 3 Sekunden")), pre);
+  api("/api/loglist").then(r => {                                      // weitere Dateien: Door-, Netz- und Web-Protokolle
+    const more = r.logs.filter(x => !x.fixed);
+    if (!more.length) return;
+    const kb = n => n < 1024 ? n + " B" : n < 1048576 ? Math.round(n / 1024) + " KB" : (n / 1048576).toFixed(1) + " MB";
+    sel.append(el("optgroup", {label:"Weitere Protokolle"}, more.map(x => el("option", {value:x.name}, x.name + " · " + kb(x.size)))));
+    sel.value = logName;
+  }).catch(() => {});
+  const old = el("select", {style:"width:auto", title:"Ältere, rotierte Dateien", onchange: () => load()}, el("option", {value:"0"}, "aktuell"));
+  const lines = el("select", {style:"width:auto", title:"Zeilen", onchange: () => load()},
+    [200, 500, 1000, 5000].map(n => el("option", {value:String(n)}, n + " Zeilen")));
+  const q = el("input", {type:"search", placeholder:"Filtern (z. B. ERROR oder Handle)", style:"width:240px", oninput: () => { clearTimeout(q._t); q._t = setTimeout(load, 300); }});
+  const pause = el("label", {style:"font-size:13px;color:var(--dim)"}, el("input", {type:"checkbox"}), " anhalten");
+  const info = el("span", {style:"color:var(--dim);font-size:13px"}, "");
+  async function load() {
+    if (pause.firstChild.checked) return;
+    try {
+      const r = await api("/api/log?name=" + logName + "&lines=" + lines.value + "&old=" + old.value + "&q=" + encodeURIComponent(q.value));
+      const keep = old.value;
+      old.replaceChildren(el("option", {value:"0"}, "aktuell"), ...Array.from({length: r.older}, (_, i) => el("option", {value:String(i + 1)}, "ältere Datei ." + (i + 1))));
+      old.value = keep <= r.older ? keep : "0";
+      const atEnd = pre.scrollTop + pre.clientHeight >= pre.scrollHeight - 30;
+      pre.textContent = r.text || (q.value ? "(keine Treffer)" : "(leer)");
+      if (atEnd || pre.dataset.f !== logName) pre.scrollTop = pre.scrollHeight; pre.dataset.f = logName;
+      info.textContent = old.value === "0" ? "aktualisiert sich alle 3 Sekunden" : "";
+    } catch (e) { pre.textContent = e.message; }
+  }
+  load(); logTimer = setInterval(() => { if (old.value === "0") load(); }, 3000);
+  return el("div", {class:"card"}, el("div", {class:"row", style:"margin-bottom:10px;flex-wrap:wrap;gap:8px"}, el("h2", {style:"margin:0"}, "Protokoll"), sel, old, lines, q, pause, info), pre);
 }
 
 // --- Werkzeuge ------------------------------------------------------------------------------------------------

@@ -57,7 +57,7 @@ Dec 18 18:10:05 Sending: 00000089.su0 (784 bytes)
 Dec 18 18:10:06 Session ended (1 sent, 1 rcvd, 0 skip)
 ```
 
-- **Wo ansehen:** In der Oberfläche bei jedem Uplink (Netzwerk → Netze und Uplinks und Echomail) der Knopf **„Protokoll“**. Er zeigt den **letzten Anruf bei dieser Gegenstelle** und aktualisiert sich, solange ein Anruf läuft. Die ganze Datei steht unter **System → Protokoll** („FidoNet-Anrufe“).
+- **Wo ansehen:** In der Oberfläche bei jedem Uplink (Netzwerk → Netze und Uplinks und Echomail) der Knopf **„Protokoll“**. Er zeigt den **letzten Anruf bei dieser Gegenstelle** und aktualisiert sich, solange ein Anruf läuft. Die ganze Datei steht unter **System → Protokoll** („FidoNet-Anrufe“). Dort lässt sich (ab 0.82.0) nach Text filtern, die Zeilenzahl wählen (200–5000), eine ältere rotierte Datei öffnen und die Anzeige anhalten.
 - **Was drinsteht:** Verbindung zu Rechner und Port, die Angaben der Gegenstelle (System, SysOp, Location, Mailer, Info …), jede Datei mit Größe, das Ende der Sitzung mit gesendet, empfangen und übersprungen, und bei Fehlern der Grund (`Unable to connect: …`, `Session failed: …`). Ein eingetragener Rechner fehlt? Dann steht `No host configured for …`.
 - **Anrufe bei dir:** Kommt ein Hub zu dir, steht `Incoming BINKP from <Adresse>`, `Remote is …` und das Sitzungsende.
 - **Größe:** Wie die anderen Protokolle wechselt die Datei bei `log_max_kb` in die nächste und behält `log_keep` Stück.

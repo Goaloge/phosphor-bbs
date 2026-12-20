@@ -593,6 +593,41 @@ def port_conflicts(cfg: Config) -> List[Tuple[str, int]]:
     return busy
 
 
+LOG_FIXED = {"bbs": "bbs.log", "audit": "audit.log", "run": "run.out", "fidopoll": "fidopoll.log"}
+LOG_SUFFIX = (".log", ".out")
+
+
+def log_files(base: Path) -> Dict[str, Path]:
+    """Alle Protokolldateien der Instanz: die festen vier, dazu jede *.log und *.out in data, config, logs und den Door-Ordnern.
+    Der Schlüssel ist der Pfad relativ zur Instanz; nur was hier steht, darf gelesen werden."""
+    out: Dict[str, Path] = {k: base / "data" / "logs" / v for k, v in LOG_FIXED.items()}
+    fixed = {p.resolve() for p in out.values()}
+    root = base.resolve()
+    for sub, depth in (("data", 2), ("config", 1), ("logs", 1), ("doors", 4), ("", 0)):
+        top = base / sub if sub else base
+        if not top.is_dir():
+            continue
+        for dirpath, dirs, names in os.walk(top):
+            level = len(Path(dirpath).relative_to(top).parts)
+            dirs[:] = [] if level >= depth else [d for d in dirs if not d.startswith(".") and d != "node_modules"]
+            for n in sorted(names):
+                p = Path(dirpath) / n
+                if not n.lower().endswith(LOG_SUFFIX) or p.is_symlink():
+                    continue
+                try:
+                    r = p.resolve()
+                    r.relative_to(root)
+                except (OSError, ValueError):
+                    continue
+                if r in fixed:
+                    continue
+                out[r.relative_to(root).as_posix()] = p
+                fixed.add(r)
+                if len(out) > 300:
+                    return out
+    return out
+
+
 def tail(path: Path, lines: int = 200, max_bytes: int = 64 * 1024) -> str:
     try:
         with open(path, "rb") as f:
@@ -821,8 +856,11 @@ def make_handler(state: GuiState):
                         self._json({"id": page_id, "html": manual.to_html(manual.page(page_id, lang))})
                     else:
                         self._json({"pages": manual.search(query, lang) if query else manual.pages(lang)})
+                elif path == "/api/loglist":
+                    self._json(self.api_loglist())
                 elif path == "/api/log":
-                    self._json(self.api_log((q.get("name") or ["bbs"])[0]))
+                    self._json(self.api_log((q.get("name") or ["bbs"])[0], (q.get("q") or [""])[0],
+                                            (q.get("lines") or ["200"])[0], (q.get("old") or ["0"])[0]))
                 elif path.startswith("/api/q/"):
                     args = {k: v[0] for k, v in q.items() if k != "t"}
                     if "id" in args:
@@ -899,11 +937,36 @@ def make_handler(state: GuiState):
             exists = p.exists()
             return {"name": name, "file": fn, "exists": exists, "text": p.read_text(encoding="utf-8") if exists else default}
 
-        def api_log(self, name: str) -> Dict[str, Any]:
-            files = {"bbs": "bbs.log", "audit": "audit.log", "run": "run.out", "fidopoll": "fidopoll.log"}
-            if name not in files:
+        def api_loglist(self) -> Dict[str, Any]:
+            out = []
+            for key, p in log_files(state.base).items():
+                try:
+                    st = p.stat()
+                    out.append({"name": key, "fixed": key in LOG_FIXED, "size": st.st_size, "mtime": int(st.st_mtime)})
+                except OSError:
+                    out.append({"name": key, "fixed": key in LOG_FIXED, "size": 0, "mtime": 0})
+            return {"logs": out}
+
+        def api_log(self, name: str, query: str = "", lines: Any = 200, old: Any = 0) -> Dict[str, Any]:
+            known = log_files(state.base)
+            if name not in known:
                 raise ValueError("Unbekanntes Protokoll")
-            return {"name": name, "text": tail(state.base / "data" / "logs" / files[name])}
+            try:
+                lines, old = max(10, min(5000, int(lines))), max(0, min(50, int(old)))
+            except (TypeError, ValueError):
+                lines, old = 200, 0
+            path = known[name]
+            older = len([1 for i in range(1, 51) if path.with_name("%s.%d" % (path.name, i)).exists()])
+            if old:
+                path = path.with_name("%s.%d" % (path.name, old))
+            query = (query or "").strip().lower()[:100]
+            if query:   # suchen, dann die letzten Treffer zeigen (die Datei ist durch log_max_kb begrenzt)
+                text = tail(path, 100000, 8 * 1024 * 1024)
+                hits = [l for l in text.splitlines() if query in l.lower()]
+                text = "\n".join(hits[-lines:])
+            else:
+                text = tail(path, lines, max(64 * 1024, lines * 400))
+            return {"name": name, "text": text, "older": older, "old": old}
 
         def api_config(self, data: Dict[str, Any]) -> Dict[str, Any]:
             if not state.initialised():

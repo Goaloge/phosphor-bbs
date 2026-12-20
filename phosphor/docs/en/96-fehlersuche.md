@@ -57,7 +57,7 @@ Dec 18 18:10:05 Sending: 00000089.su0 (784 bytes)
 Dec 18 18:10:06 Session ended (1 sent, 1 rcvd, 0 skip)
 ```
 
-- **Where to look:** in the panel, the **"Protokoll"** button at every uplink (Netzwerk → Netze und Uplinks and Echomail). It shows the **last call to that link** and refreshes while a call is running. The whole file is under **System → Protokoll** ("FidoNet-Anrufe").
+- **Where to look:** in the panel, the **"Protokoll"** button at every uplink (Netzwerk → Netze und Uplinks and Echomail). It shows the **last call to that link** and refreshes while a call is running. The whole file is under **System → Protokoll** ("FidoNet-Anrufe"). There (since 0.82.0) you can filter by text, pick the line count (200–5000), open an older rotated file and pause the view.
 - **What is in it:** connection to host and port, the remote's details (System, SysOp, Location, Mailer, Info …), every file with its size, the end of the session with sent, received and skipped, and on errors the reason (`Unable to connect: …`, `Session failed: …`). No host entered? Then it says `No host configured for …`.
 - **Calls to you:** when a hub calls you, you see `Incoming BINKP from <address>`, `Remote is …` and the session end.
 - **Size:** like the other logs the file rolls over at `log_max_kb` and keeps `log_keep` files.

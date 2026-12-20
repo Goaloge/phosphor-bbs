@@ -30,7 +30,7 @@ The sidebar is grouped. **Search** (⌘K or Ctrl K, or `/`) jumps to tabs, singl
 - **BBS-Liste:** pending and approved entries; check, edit and approve suggestions, add your own. Addresses are validated, at most 2000 entries.
 - **Einstellungen (settings):** all fields of `bbs.json` in groups with help and validation (ranges, times, duplicate ports, languages). Errors appear at the field; saving happens only when everything is right. "Save and restart" applies at once.
 - **FidoNet and Doors:** (since 0.43.0 with a "Jetzt abrufen" button per uplink and the result of the last call) input forms. Before saving, the real loader of the BBS checks them; the old file stays as `.bak`.
-- **Protokoll (logs):** `bbs.log`, `audit.log` and start output, refreshing themselves.
+- **Protokoll (logs):** `bbs.log`, `audit.log`, start output and FidoNet calls, refreshing themselves. Under “More logs” every other `*.log` and `*.out` file of the instance (door, network and web logs) is listed with its size. Plus search filter, 200 to 5000 lines, older (rotated) files and pause.
 - **Werkzeuge (tools):** back up now, create a TLS certificate, reset a password (BBS stopped).
 - **Handbuch (manual):** this text.
 
