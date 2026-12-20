@@ -612,8 +612,8 @@ async def area_add(s, arg: str) -> None:
     if s.level < 200:
         return await s.say("msg.noaccess")
     db = s.server.db
-    tag = (await s.prompt("sysop.area.tag", 16)).strip().lower()
-    if not re.match(r"^[a-z0-9_]{2,16}$", tag):
+    tag = (await s.prompt("sysop.area.tag", 40)).strip().lower()
+    if not re.match(r"^[a-z0-9_]{2,40}$", tag):
         return await s.say("sysop.area.badtag")
     if db.area_tag_exists(tag):
         return await s.say("sysop.area.exists")

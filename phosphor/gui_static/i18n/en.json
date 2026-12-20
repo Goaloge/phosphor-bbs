@@ -1101,7 +1101,6 @@
 "Diese Sprache gibt es nicht.": "This language does not exist.",
 "Diese Gruppe gibt es schon.": "This group already exists.",
 "Zugriffs-Ausdruck „{}“: {} (Position {})": "Access expression “{}”: {} (position {})",
-"Kürzel: 2 bis 16 Zeichen aus a-z, 0-9 und _": "Tag: 2 to 16 characters of a-z, 0-9 and _",
 "Dieses Kürzel gibt es schon.": "This tag already exists.",
 "Es gibt schon {} offene Umfragen. Schließe erst eine.": "There are already {} open polls. Close one first.",
 "Diese Adresse steht schon in der Liste.": "This address is already in the list.",
@@ -1951,5 +1950,10 @@
 "b sm sec": "b sm sec",
 "Monat": "month",
 "Monate": "months",
-"Unbekannte Sprache": "Unknown language"
+"Unbekannte Sprache": "Unknown language",
+"Beschreibung aus Audio-Metadaten": "Description from audio metadata",
+"MP3, WAV, FLAC, OGG, M4A und Tracker-Module, auch in ZIP. Greift, wenn keine andere Quelle etwas liefert.": "MP3, WAV, FLAC, OGG, M4A and tracker modules, also inside ZIP. Used when no other source provides anything.",
+"Ordner werden durchsucht …": "Searching folders …",
+"Datei {} von {}": "File {} of {}",
+"Kürzel: 2 bis 40 Zeichen aus a-z, 0-9 und _": "Tag: 2 to 40 characters of a-z, 0-9 and _"
 }

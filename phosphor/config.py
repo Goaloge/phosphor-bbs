@@ -81,6 +81,7 @@ class Config:
     upload_approval: bool = True     # Uploads normaler Benutzer erst nach Freigabe sichtbar
     scan_command: str = ""           # optional, z. B. "clamscan --no-summary {file}"
     desc_sources: List[str] = field(default_factory=lambda: ["desc", "file_id", "desc_sdi", "descript_ion", "index", "comment"])
+    desc_audio: bool = True          # sonst: Beschreibung aus den Metadaten von Audiodateien (auch in ZIP)
     index_files: List[str] = field(default_factory=lambda: ["files.bbs"])   # Indexdatei(en) je Ordner
     index_format: str = "auto"       # auto, inline, pcboard, gtpower, custom
     index_desc_first: int = 0        # nur custom: Spalte der ersten Beschreibung (-1 keine, 0 nach dem Namen)

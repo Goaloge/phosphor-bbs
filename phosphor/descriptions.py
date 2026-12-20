@@ -6,6 +6,7 @@
   descript_ion  DESCRIPT.ION im selben Ordner (4DOS/JPSoft: je Zeile Dateiname und Beschreibung)
   index         Indexdatei des Ordners (FILES.BBS u. a., siehe indexfile.py)
   comment       Kommentar des ZIP-Archivs
+Liefert keine etwas, folgen die Metadaten von Audiodateien (`desc_audio`, siehe audiometa.py).
 
 Alles hier sind fremde Eingaben: Größen sind begrenzt, ANSI- und Steuerzeichen werden entfernt, es wird nichts entpackt oder ausgeführt.
 """
@@ -148,4 +149,9 @@ def describe(path: Path, sources: Sequence[str] = SOURCES, name: Optional[str] =
             text = ""
         if text:
             return text, source
+    if index_cfg is not None and getattr(index_cfg, "desc_audio", False):      # zuletzt: Metadaten aus Audiodateien
+        from . import audiometa
+        text = clean(audiometa.describe(path, name), name.lower().endswith(".zip"))
+        if text:
+            return text, "audio"
     return "", ""

@@ -1,5 +1,11 @@
 # Änderungen nach Version
 
+## 0.79.0 (2026-12-20)
+
+- Dateibeschreibungen aus Audio-Metadaten (MP3, WAV, FLAC, OGG, M4A, Tracker-Module), bei ZIP als Titelliste.
+- „Neue Dateien einlesen“ zeigt einen Fortschrittsbalken.
+- Kürzel neuer Bereiche dürfen 40 statt 16 Zeichen haben.
+
 ## 0.78.2 (2026-12-20)
 
 - Sprachwahl der Steuer-Oberfläche wird in der BBS gespeichert: Im App-Fenster (Desktop-Verknüpfung) sprang sie auf Deutsch zurück.

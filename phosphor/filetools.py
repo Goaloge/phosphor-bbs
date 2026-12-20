@@ -142,11 +142,13 @@ def clean_name(name: str) -> str:
     return safe_name(name)
 
 
-def prepare(cfg: Any, cands: List[Candidate]) -> None:
+def prepare(cfg: Any, cands: List[Candidate], progress: Any = None) -> None:
     """Der langsame Teil (Hash, ZIP-Prüfung, Beschreibung, Virenscan): ohne Datenbank, darf in einem Thread laufen."""
     limit = cfg.file_max_mb * 1024 * 1024
     ion: Dict[str, Dict[str, str]] = {}
-    for c in cands:
+    for done, c in enumerate(cands):
+        if progress:
+            progress(done, len(cands), c.path.name)
         try:
             c.name = clean_name(c.path.name)
             c.size = c.path.stat().st_size
@@ -246,10 +248,10 @@ def commit(db: Any, storage: Any, cands: List[Candidate], uploader_id: int,
 
 
 def mass_upload(db: Any, storage: Any, cfg: Any, uploader_id: int, area_ids: Optional[Sequence[int]] = None,
-                dry_run: bool = False, min_age: int = 0) -> List[Dict[str, Any]]:
+                dry_run: bool = False, min_age: int = 0, progress: Any = None) -> List[Dict[str, Any]]:
     """Alles in einem Aufruf (GUI, Kommandozeile, Zeitplan)."""
     cands = scan_areas(storage, cfg, area_ids, min_age)
-    prepare(cfg, cands)
+    prepare(cfg, cands, progress)
     report = commit(db, storage, cands, uploader_for(db, cfg, uploader_id), dry_run=dry_run)
     return report + apply_index(db, storage, cfg, area_ids, dry_run, report)
 

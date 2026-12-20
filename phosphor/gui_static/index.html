@@ -1797,18 +1797,37 @@ function baseCard(kind, title, data, done) {
     el("table", {}, el("thead", {}, el("tr", {}, ["Name","Inhalt","Beschränkt auf",""].map(h => el("th", {}, h)))), el("tbody", {}, rows)));
 }
 const MASS_WHY = {empty:"leer", toobig:"zu groß", zip:"defektes ZIP", scan:"Virenscan", read:"nicht lesbar", dup:"gibt es schon", noarea:"kein Bereich", update:"Beschreibung neu"};
+function progressBar() {                 // Balken für „Neue Dateien einlesen“: fragt den Stand nebenher ab
+  const bar = el("progress", {style:"width:100%;height:18px"}), text = el("div", {class:"h"}, "Ordner werden durchsucht …");
+  const box = el("div", {}, bar, text);
+  const run = async job => {
+    const poll = setInterval(async () => {
+      let p; try { p = await api("/api/progress"); } catch (e) { return; }
+      if (!p.total) return;
+      bar.max = p.total; bar.value = p.done;
+      text.textContent = tr("Datei " + (p.done + 1) + " von " + p.total) + " · " + p.file;
+    }, 500);
+    try { return await job; } finally { clearInterval(poll); }
+  };
+  return {box, run};
+}
 async function openMassUpload(done) {
-  let r; try { r = await op("mass_upload", {dry_run: true}); } catch (e) { return toast(e.message, true); }
-  if (!r.report.length) return toast("In den Bereichsordnern liegt nichts Neues.");
+  const first = progressBar(), body = el("div", {}, first.box), go = el("button", {class:"b"}, "Übernehmen");
+  go.disabled = true;
+  const m = modal("Neue Dateien einlesen", body, [{node: go}]);
+  let r; try { r = await first.run(op("mass_upload", {dry_run: true})); } catch (e) { m.close(); return toast(e.message, true); }
+  if (!r.report.length) { m.close(); return toast("In den Bereichsordnern liegt nichts Neues."); }
   const rows = r.report.map(x => el("tr", {}, el("td", {}, x.file), el("td", {}, x.area), el("td", {}, x.status === "ok" ? "neu" : MASS_WHY[x.status] || x.status),
     el("td", {style:"color:var(--dim)"}, (x.description || "").split("\n")[0])));
-  const body = el("div", {}, el("p", {class:"h"}, r.ok + " Datei(en) würden eingetragen, " + r.updated + " Beschreibung(en) geändert. Die Dateien bleiben in ihrem Ordner."),
+  body.replaceChildren(el("p", {class:"h"}, r.ok + " Datei(en) würden eingetragen, " + r.updated + " Beschreibung(en) geändert. Die Dateien bleiben in ihrem Ordner."),
     el("table", {}, el("thead", {}, el("tr", {}, ["Datei","Bereich","Ergebnis","Beschreibung"].map(h => el("th", {}, h)))), el("tbody", {}, rows)));
-  const go = el("button", {class:"b", onclick: async () => {
-    const x = await guard(m, go, () => op("mass_upload", {dry_run: false})); if (x) { m.close(); done(); }
-  }}, "Übernehmen");
+  go.addEventListener("click", async () => {
+    const second = progressBar(); body.prepend(second.box); second.box.scrollIntoView({block:"nearest"});
+    const x = await guard(m, go, () => second.run(op("mass_upload", {dry_run: false})));
+    second.box.remove();
+    if (x) { m.close(); done(); }
+  });
   go.disabled = !(r.ok + r.updated);
-  const m = modal("Neue Dateien einlesen", body, [{node: go}]);
 }
 function folderSelect(folders, current, exclude) {
   const paths = folderPaths(folders), sel = el("select", {}, el("option", {value:""}, "(oberste Ebene)"));
@@ -1843,7 +1862,7 @@ function openFolder(kind, f, folders, groups, done) {
 }
 function openArea(kind, a, groups, folders, done) {
   const isNew = !a; a = a || {tag:"", name:"", description:"", read_level:0, write_level:10, download_level:10, upload_level:10, free_dl:false, acs:"", post_acs:"", download_acs:"", upload_acs:"", group_ids:[], folder_id:null};
-  const tag = el("input", {type:"text", value:a.tag, maxlength:16, disabled: !isNew}), name = el("input", {type:"text", value:a.name, maxlength:30}), desc = el("input", {type:"text", value:a.description, maxlength:60}),
+  const tag = el("input", {type:"text", value:a.tag, maxlength:40, disabled: !isNew}), name = el("input", {type:"text", value:a.name, maxlength:30}), desc = el("input", {type:"text", value:a.description, maxlength:60}),
         rl = numInput(a.read_level, 0, 255), wl = numInput(a.write_level, 0, 255), dlv = numInput(a.download_level, 0, 255), ul = numInput(a.upload_level, 0, 255),
         free = el("input", {type:"checkbox"}), acsA = el("input", {type:"text", value:a.acs}), acsP = el("input", {type:"text", value:a.post_acs}),
         acsD = el("input", {type:"text", value:a.download_acs}), acsU = el("input", {type:"text", value:a.upload_acs}), grp = multiBox(groups.map(g => [g.id, g.name]), a.group_ids),

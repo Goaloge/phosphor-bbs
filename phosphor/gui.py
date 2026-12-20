@@ -133,6 +133,7 @@ GROUPS: List[Tuple[str, List[Tuple[str, str, str, str, int, int]]]] = [
         ("files_dir", "str", "Zentraler Dateiordner", "Je Dateibereich ein Unterordner darin. Leer = data/files/areas. Beispiele: /Volumes/Platte/BBS, /srv/bbs/files, D:\\BBS\\Files. Vorhandene Dateien werden nicht verschoben.", 0, 400),
         ("file_roots", "paths", "Weitere erlaubte Ordner", "Durch Komma getrennt. Dateibereiche dürfen nur unterhalb von data/files oder eines dieser Ordner liegen, z. B. /Volumes/BBS-Platte.", 0, 0),
         ("desc_sources", "list", "Quellen für Dateibeschreibungen", "Reihenfolge, der erste Treffer gewinnt: desc, file_id, desc_sdi, descript_ion, index, comment.", 0, 0),
+        ("desc_audio", "bool", "Beschreibung aus Audio-Metadaten", "MP3, WAV, FLAC, OGG, M4A und Tracker-Module, auch in ZIP. Greift, wenn keine andere Quelle etwas liefert.", 0, 0),
         ("index_files", "globs", "Indexdateien je Ordner", "Dateinamen, durch Komma getrennt, z. B. files.bbs, 00index.txt.", 0, 0),
         ("index_format", "str", "Format der Indexdatei", "auto, inline, pcboard, gtpower oder custom.", 0, 10),
         ("index_desc_first", "int", "custom: Spalte der Beschreibung", "-1 = keine in der ersten Zeile, 0 = direkt nach dem Namen.", -1, 200),
@@ -805,6 +806,8 @@ def make_handler(state: GuiState):
                     self._send(200, page, "text/html; charset=utf-8")
                 elif path in ("/i18n/en.json",):
                     self._send(200, (STATIC / "i18n" / "en.json").read_bytes(), "application/json; charset=utf-8")
+                elif path == "/api/progress":
+                    self._json(dict(state.data.progress))
                 elif path == "/api/state":
                     self._json(self.api_state())
                 elif path == "/api/file":

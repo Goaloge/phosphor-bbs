@@ -1,5 +1,11 @@
 # Changes by version
 
+## 0.79.0 (2026-12-20)
+
+- File descriptions from audio metadata (MP3, WAV, FLAC, OGG, M4A, tracker modules), as a track list for ZIP.
+- “Import new files” shows a progress bar.
+- Tags of new areas may have 40 instead of 16 characters.
+
 ## 0.78.2 (2026-12-20)
 
 - The control panel language is stored in the BBS: in the app window (desktop shortcut) it jumped back to German.

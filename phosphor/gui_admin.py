@@ -25,7 +25,7 @@ from . import filetools
 from .session import HANDLE_RE, RESERVED
 
 GROUP_RE = re.compile(r"^[A-Za-z0-9_]{2,24}$")
-TAG_RE = re.compile(r"^[a-z0-9_]{2,16}$")
+TAG_RE = re.compile(r"^[a-z0-9_]{2,40}$")
 ACS_LABELS = {"acs": "sehen/lesen", "post_acs": "schreiben", "download_acs": "Download", "upload_acs": "Upload"}
 TEXT_MAX = {"real_name": 60, "email": 100, "location": 60, "name": 40, "description": 100}
 
@@ -97,6 +97,7 @@ class Data:
               "homepage_save", "homepage_look", "homepage_preview"}
 
     def __init__(self, base: Path):
+        self.progress: Dict[str, Any] = {}      # Stand eines langen Vorgangs, von der Oberfläche nebenher abgefragt
         self.base = Path(base)
 
     # -- Grundlagen
@@ -949,9 +950,9 @@ class Data:
                 storage = Storage(self.base, db, self._config().file_roots, self._config().files_dir)
                 levels["path"] = storage.check_area_path(_text(f["path"], "Ordner", 400), None if id is None else _int(id, "Bereich", 1, 2**31))
             if id is None:
-                tag = _text(f.get("tag", ""), "Kürzel", 16, True).lower()
+                tag = _text(f.get("tag", ""), "Kürzel", 40, True).lower()
                 if not TAG_RE.match(tag):
-                    raise ValueError("Kürzel: 2 bis 16 Zeichen aus a-z, 0-9 und _")
+                    raise ValueError("Kürzel: 2 bis 40 Zeichen aus a-z, 0-9 und _")
                 exists = db.area_tag_exists if kind == "m" else db.file_area_tag_exists
                 if exists(tag):
                     raise ValueError("Dieses Kürzel gibt es schon.")
@@ -1157,7 +1158,13 @@ class Data:
             sysop = next((u for u in db.list_users() if u["level"] >= 200 and u["pw_hash"] != "!"), None)
             if sysop is None:
                 raise ValueError("Kein Sysop-Konto gefunden.")
-            report = filetools.mass_upload(db, Storage(self.base, db, cfg.file_roots, cfg.files_dir), cfg, sysop["id"], dry_run=dry)
+            def step(done: int, total: int, name: str) -> None:
+                self.progress = {"done": done, "total": total, "file": name}
+            try:
+                report = filetools.mass_upload(db, Storage(self.base, db, cfg.file_roots, cfg.files_dir), cfg, sysop["id"],
+                                               dry_run=dry, progress=step)
+            finally:
+                self.progress = {}
         ok = sum(1 for r in report if r["status"] == "ok")
         changed = sum(1 for r in report if r["status"] == "update")
         if not dry:
