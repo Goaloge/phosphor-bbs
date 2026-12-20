@@ -1,5 +1,9 @@
 # Änderungen nach Version
 
+## 0.78.2 (2026-12-20)
+
+- Sprachwahl der Steuer-Oberfläche wird in der BBS gespeichert: Im App-Fenster (Desktop-Verknüpfung) sprang sie auf Deutsch zurück.
+
 ## 0.78.1 (2026-12-20)
 
 - Sprache der Steuer-Oberfläche: zwei Knöpfe statt Aufklappmenü (die Auswahl kam nicht in jedem Browser an).

@@ -24,4 +24,4 @@ Phosphor BBS ist eine Mailbox im Stil von Mystic BBS. Anrufer verbinden sich mit
 
 ## Sprache der Oberfläche
 
-Die Steuer-Oberfläche gibt es auf Deutsch und Englisch. Beim ersten Öffnen richtet sie sich nach der Sprache des Browsers. Umschalten kannst du links unten in der Seitenleiste; bei der Einrichtung ist die Sprache das erste Feld. Die Wahl merkt sich der Browser. Sie ändert nur die Oberfläche, nicht die Sprache der BBS für Anrufer.
+Die Steuer-Oberfläche gibt es auf Deutsch und Englisch. Beim ersten Öffnen richtet sie sich nach der Sprache des Browsers. Umschalten kannst du links unten in der Seitenleiste; bei der Einrichtung ist die Sprache das erste Feld. Die Wahl wird in der BBS gespeichert. Sie ändert nur die Oberfläche, nicht die Sprache der BBS für Anrufer.

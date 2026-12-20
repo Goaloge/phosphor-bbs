@@ -26,4 +26,4 @@ Note that the control panel itself is in German.
 
 ## Language of the control panel
 
-The control panel is available in German and English. When first opened it follows the browser language. You can switch at the bottom of the side bar; during setup the language is the first field. The browser remembers the choice. It only changes the control panel, not the BBS language for callers.
+The control panel is available in German and English. When first opened it follows the browser language. You can switch at the bottom of the side bar; during setup the language is the first field. The choice is stored in the BBS. It only changes the control panel, not the BBS language for callers.

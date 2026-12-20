@@ -1,5 +1,9 @@
 # Changes by version
 
+## 0.78.2 (2026-12-20)
+
+- The control panel language is stored in the BBS: in the app window (desktop shortcut) it jumped back to German.
+
 ## 0.78.1 (2026-12-20)
 
 - Control panel language: two buttons instead of a drop-down (the choice did not arrive in every browser).

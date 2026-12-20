@@ -227,10 +227,15 @@ const TOKEN = new URLSearchParams(location.search).get("t") || "";
 // erscheint, anhand von i18n/<sprache>.json (Schlüssel = deutscher Text, {} = eingesetzter Wert).
 const UI_LANGS = [["de","Deutsch"],["en","English"]];
 const UI_LANG = (() => {
-  let v = ""; try { v = localStorage.getItem("phosphor-lang") || ""; } catch (e) {}
+  let v = document.documentElement.dataset.uilang || "";           // vom Server gemerkt
+  if (!v) { try { v = localStorage.getItem("phosphor-lang") || ""; } catch (e) {} }
   return UI_LANGS.some(l => l[0] === v) ? v : (/^de/i.test(navigator.language || "de") ? "de" : "en");
 })();
-function setUiLang(v) { try { localStorage.setItem("phosphor-lang", v); } catch (e) {} location.reload(); }
+async function setUiLang(v) {
+  try { localStorage.setItem("phosphor-lang", v); } catch (e) {}
+  try { await api("/api/lang", {lang: v}); } catch (e) { toast(e.message, true); return; }
+  location.reload();
+}
 function langSelect() {
   // Zwei Knöpfe statt Aufklappmenü: das Menü liefert nicht in jedem Browser eine Auswahl.
   return el("div", {role:"group", "aria-label":"Sprache / Language", "data-noi18n":"1", style:"display:flex;gap:6px"},

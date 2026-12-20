@@ -26,6 +26,18 @@ class TranslationTests(unittest.TestCase):
         texts = [" ".join(t.split()) for title, fields in GROUPS for t in [title] + [x for f in fields for x in f[2:4]] if t]
         self.assertEqual([t for t in texts if t not in table], [])
 
+    def test_saved_language_survives(self):
+        import tempfile
+        from phosphor.gui import saved_ui_lang
+        with tempfile.TemporaryDirectory() as d:
+            base = Path(d)
+            self.assertEqual(saved_ui_lang(base), "")
+            (base / "data").mkdir()
+            (base / "data" / "gui.lang").write_text("en", encoding="utf-8")
+            self.assertEqual(saved_ui_lang(base), "en")
+            (base / "data" / "gui.lang").write_text("<script>", encoding="utf-8")
+            self.assertEqual(saved_ui_lang(base), "")
+
 
 if __name__ == "__main__":
     unittest.main()

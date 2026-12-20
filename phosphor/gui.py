@@ -375,6 +375,18 @@ def _pid_alive(pid: int) -> bool:
     return True
 
 
+UI_LANGS = ("de", "en")
+
+
+def saved_ui_lang(base: Path) -> str:
+    """Zuletzt gewählte Sprache der Oberfläche, sonst leer."""
+    try:
+        lang = (base / "data" / "gui.lang").read_text(encoding="utf-8").strip()
+    except (OSError, ValueError):
+        return ""
+    return lang if lang in UI_LANGS else ""
+
+
 def _process_started(pid: int) -> Optional[int]:
     """Startzeit eines Prozesses (Unix-Zeit) aus /proc. None, wo es kein /proc gibt."""
     try:
@@ -786,7 +798,11 @@ def make_handler(state: GuiState):
             path, q = g
             try:
                 if path == "/":
-                    self._send(200, (STATIC / "index.html").read_bytes(), "text/html; charset=utf-8")
+                    page = (STATIC / "index.html").read_bytes()
+                    lang = saved_ui_lang(state.base)
+                    if lang:        # die Wahl steckt in der Seite: ein App-Fenster behält nichts im Browserspeicher
+                        page = page.replace(b'<html lang="de">', b'<html lang="de" data-uilang="%s">' % lang.encode(), 1)
+                    self._send(200, page, "text/html; charset=utf-8")
                 elif path in ("/i18n/en.json",):
                     self._send(200, (STATIC / "i18n" / "en.json").read_bytes(), "application/json; charset=utf-8")
                 elif path == "/api/state":
@@ -831,7 +847,7 @@ def make_handler(state: GuiState):
                 handler = {"/api/start": self.api_start, "/api/stop": self.api_stop, "/api/restart": self.api_restart,
                            "/api/config": self.api_config, "/api/file": self.api_file_put, "/api/init": self.api_init,
                            "/api/backup": self.api_backup, "/api/purge": self.api_purge, "/api/passwd": self.api_passwd,
-                           "/api/cert": self.api_cert, "/api/local_login": self.api_local_login}.get(path)
+                           "/api/cert": self.api_cert, "/api/local_login": self.api_local_login, "/api/lang": self.api_lang}.get(path)
                 if handler is None:
                     self._json({"error": "Nicht gefunden"}, 404)
                     return
@@ -1010,6 +1026,15 @@ def make_handler(state: GuiState):
             if code != 0:
                 raise RuntimeError(out or "Zertifikat konnte nicht erzeugt werden.")
             return {"ok": True, "message": out.splitlines()[0] if out else "Zertifikat erzeugt."}
+
+        def api_lang(self, data: Dict[str, Any]) -> Dict[str, Any]:
+            lang = data.get("lang")
+            if lang not in UI_LANGS:
+                raise ValueError("Unbekannte Sprache")
+            path = state.base / "data" / "gui.lang"
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(lang, encoding="utf-8")
+            return {"ok": True}
 
         def api_passwd(self, data: Dict[str, Any]) -> Dict[str, Any]:
             handle, pw = data.get("handle"), data.get("password")
