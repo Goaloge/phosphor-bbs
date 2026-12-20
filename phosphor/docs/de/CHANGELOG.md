@@ -1,5 +1,13 @@
 # Änderungen nach Version
 
+## 0.77.0 (2026-12-20)
+
+- Info-Texte beim Login: Text oder ANSI-Datei, an/aus, Häufigkeit, Mindeststufe, Zeitraum, Menübefehl infotexts.
+
+## 0.76.0 (2026-12-20)
+
+- Eigenes Netz verwalten: Aufnahmeantrag (netjoin), Adress- und Passwortvergabe, Infopaket, Nodelist.
+
 ## 0.75.0 (2026-12-20)
 
 - Neue Benutzer kommen wahlweise in feste Gruppen.

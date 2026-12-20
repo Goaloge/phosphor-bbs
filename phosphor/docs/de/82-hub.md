@@ -33,3 +33,14 @@ Statt jedes Echo einzeln freizugeben, fasst du Bretter zu Gruppen zusammen. Die 
 - Die Gegenstelle schreibt an AreaFix `+@NAME`, um alle erlaubten Echos der Gruppe zu bestellen, und `-@NAME`, um sie abzubestellen. Echos, die später in die Gruppe kommen, werden **nicht** von selbst abonniert.
 - `%LIST` zeigt die Gruppe hinter jedem Echo, die Antwort auf `+@NAME` nennt jedes geänderte Echo.
 - Groß und klein ist egal. In der Oberfläche steht das Feld „Gruppe“ beim Brett unter Echomail.
+
+## Eigenes Netz verwalten (ab 0.76.0)
+
+Unter **Netzwerk → Netze und Uplinks** legst du dein Netz an (Zone, die kein bekanntes Netz nutzt, z. B. `99:1/1`) und unter Echomail seine Bretter. Danach unter **Netzwerk → Eigenes Netz**:
+
+1. „Aufnahmeanträge annehmen“ anhaken, deinen öffentlichen Rechnernamen eintragen, speichern.
+2. Den Menübefehl **netjoin** auf einen Menüpunkt legen. Anrufer geben Name der BBS, Ort, Rechnername und einen Hinweis an.
+3. **Annehmen:** Die BBS vergibt die nächste freie Adresse und zwei Passwörter, trägt die Gegenstelle mit allen Echos des Netzes ein, schaltet den Hub-Betrieb ein und schickt das Infopaket als private Nachricht. Danach die BBS neu starten.
+4. **Nodelist erzeugen:** Die Datei liegt unter `data/netz/` und steht zum Kopieren in der Oberfläche. Verteilen musst du sie selbst.
+
+BinkP-Port 24554 muss aus dem Internet erreichbar sein. Zwischen Phosphor-BBSen getestet, mit fremder Mailer-Software noch nicht.

@@ -888,5 +888,19 @@
    "rank.act.door": "game of the day",
    "rank.act.time": "10 minutes online",
    "rank.act.read": "message read",
-   "rank.act.download": "download"
+   "rank.act.download": "download",
+   "netjoin.none": "|14None of our networks takes applications at the moment.",
+   "netjoin.which": "|11Which network: |15",
+   "netjoin.pending": "|14Your application is already with the sysop.",
+   "netjoin.intro": "|07Application for |15{net}|07. Leave the BBS name empty to cancel.",
+   "netjoin.bbs": "|11Name of your BBS (or point): |15",
+   "netjoin.location": "|11Location: |15",
+   "netjoin.host": "|11Your host name if we should call you (else empty): |15",
+   "netjoin.badhost": "|12That is not a valid host name.",
+   "netjoin.note": "|11Note to the sysop: |15",
+   "netjoin.send": "|11Send the application?",
+   "netjoin.sent": "|10Sent. The answer arrives as private mail.",
+   "info.title": "\n|11── |15{title} |11──|07",
+   "info.none": "|14There are no info texts at the moment.",
+   "info.which": "|11Read which one (empty = back): |15"
 }

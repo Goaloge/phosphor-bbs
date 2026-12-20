@@ -115,6 +115,8 @@ GROUPS = [
                         "This manual inside the BBS, in the caller's language. Callers see the caller chapters, sysops see everything."),
     }),
     ("Profil", "Profile", {
+        "infotexts": ("", "Liste der Info-Texte zum Nachlesen (angelegt in der Oberfläche unter Info-Texte).", "Lists the info texts to read again (managed under Info-Texte in the control panel)."),
+        "netjoin": ("Netzname", "Anrufer beantragen eine Adresse in einem Netz dieser BBS (Aufnahme in der Oberfläche).", "Callers apply for an address in a network of this BBS (approved in the control panel)."),
         "ranks": ("", "Zeigt die Rangtabelle mit Bedingungen, Vorteilen und dem eigenen Stand (Aufstieg durch Nutzung).", "Shows the rank table with requirements, benefits and your own progress (promotion through use)."),
         "profile_info": ("", "Zeigt die eigenen Daten, Zähler, Gruppen und gegebenenfalls das Ratio-Guthaben.", "Shows your data, counters, groups and, if enabled, ratio credit."),
         "edit_profile": ("", "Ändert die Angaben, die bei der Registrierung gefragt werden (`reg_fields`).", "Edits the registration details (`reg_fields`)."),

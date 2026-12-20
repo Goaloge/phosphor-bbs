@@ -278,6 +278,14 @@ class TextStore:
         return {"ok": True, "message": ("Text „%s“ auf den eingebauten Wert zurückgesetzt." % key) if done else "Der Text war nicht geändert."}
 
     # -- Vorschau
+    def screen_preview(self, text: str) -> Dict[str, Any]:
+        """Wie ein Info-Text oder eine Anzeigedatei im Terminal aussähe."""
+        cfg = self._m._cfg()
+        now = time.localtime()
+        ctx = {"UN": "Alice", "RN": "Alice Beispiel", "SL": 10, "LC": 42, "BN": cfg.bbs_name, "SY": cfg.sysop_name, "ND": 1,
+               "DT": time.strftime("%Y-%m-%d", now), "TM": time.strftime("%H:%M", now), "OL": 3, "UC": 128, "TL": 60}
+        return {"lines": ansi_runs(render(text.replace("\r", ""), ctx, True))}
+
     def text_preview(self, text: Any, lang: str = "") -> Dict[str, Any]:
         """Wie der Text im Terminal aussähe: Beispielwerte für Platzhalter, Farbcodes gerendert, bei 80 Spalten umbrochen."""
         if not isinstance(text, str) or CTRL.search(text.replace("\r", "")):

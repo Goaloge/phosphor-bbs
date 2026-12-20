@@ -25,6 +25,8 @@ A **bulletin board system for telnet, SSH and the browser**, written in pure Pyt
 
 ## Recently added
 
+- **Info texts** at login, as text or ANSI, managed in the control panel
+- **Your own network:** applications, address assignment, info pack and nodelist
 - **Points** for actions and **promotion through use** with a rank table, start groups for new users
 - **Registration** with first and last name and tickable questions
 - **Homepage** with themes, and a guide to HTTPS with and without a NAS

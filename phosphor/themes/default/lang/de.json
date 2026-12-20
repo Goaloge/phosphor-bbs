@@ -888,5 +888,19 @@
    "rank.act.door": "Spiel des Tages",
    "rank.act.time": "10 Minuten online",
    "rank.act.read": "gelesene Nachricht",
-   "rank.act.download": "Download"
+   "rank.act.download": "Download",
+   "netjoin.none": "|14Zurzeit nimmt keines unserer Netze Anträge an.",
+   "netjoin.which": "|11Welches Netz: |15",
+   "netjoin.pending": "|14Dein Antrag liegt schon beim Sysop.",
+   "netjoin.intro": "|07Antrag für das Netz |15{net}|07. Mit leerem BBS-Namen brichst du ab.",
+   "netjoin.bbs": "|11Name deiner BBS (oder Point): |15",
+   "netjoin.location": "|11Ort: |15",
+   "netjoin.host": "|11Dein Rechnername, falls wir dich anrufen sollen (sonst leer): |15",
+   "netjoin.badhost": "|12Das ist kein gültiger Rechnername.",
+   "netjoin.note": "|11Hinweis an den Sysop: |15",
+   "netjoin.send": "|11Antrag abschicken?",
+   "netjoin.sent": "|10Abgeschickt. Die Antwort kommt als private Nachricht.",
+   "info.title": "\n|11── |15{title} |11──|07",
+   "info.none": "|14Zurzeit gibt es keine Info-Texte.",
+   "info.which": "|11Welchen lesen (leer = zurück): |15"
 }

@@ -51,3 +51,14 @@ Die Rangtabelle für Anrufer ist der Menübefehl **ranks**. Du legst ihn im Men�
 ## Punkte
 
 Unter **Einstellungen → Benutzer & Anmeldung** „Punkte vergeben“ einschalten. Punkte gibt es für einen Anruftag, je 10 Minuten online, neu gelesene und geschriebene Nachrichten, Uploads, Downloads, One-Liner, Umfragen und das erste Spiel des Tages; die Werte sind einstellbar, 0 schaltet eine Aktion ab. „Höchstens Punkte am Tag“ verhindert das Sammeln durch Massenbeiträge. Im Reiter **Stufen** kann „ab Punkten“ eine Bedingung für den Aufstieg sein. Anrufer sehen ihren Stand im Profil und in der Rangtabelle (**ranks**). Der Sysop kann Punkte beim Benutzer ändern.
+
+## Info-Texte beim Login
+
+In der Oberfläche unter **Info-Texte** legst du beliebig viele Mitteilungen an. Je Text:
+
+- **Inhalt:** eingetippter Text (Farbcodes wie `|15` gehen) oder eine ANSI-Datei aus den Anzeigen, auch beides (erst die Datei, dann der Text).
+- **beim Login anzeigen:** ausgeschaltete Texte bleiben gespeichert.
+- **Wie oft:** bei jedem Anruf, einmal am Tag, oder einmal, bis du Titel, Text oder Datei änderst.
+- **Ab Stufe** und **Von/Bis:** wer ihn sieht und in welchem Zeitraum.
+
+Die Reihenfolge änderst du mit den Pfeilen. Lange Texte erscheinen seitenweise. Danach **Speichern**; ein Neustart ist nicht nötig. Mit dem Menübefehl **infotexts** können Anrufer alles nachlesen. Die festen Anzeigen `login1` bis `login9` funktionieren weiter.

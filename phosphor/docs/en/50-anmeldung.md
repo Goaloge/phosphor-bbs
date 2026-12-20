@@ -58,3 +58,14 @@ Callers see the rank table with the menu command **ranks**, which you can place 
 ## Points
 
 Switch "award points" on under **Einstellungen → Benutzer & Anmeldung**. Points are given for a day with a call, every 10 minutes online, new messages read and written, uploads, downloads, oneliners, poll votes and the first game of the day; values are configurable, 0 disables an action. A daily maximum prevents farming. In the **Stufen** tab a number of points can be a promotion requirement. Callers see their score in the profile and in the rank table (**ranks**). The sysop can change points on the user.
+
+## Info texts at login
+
+Create any number of notices under **Info-Texte** in the control panel. For each one:
+
+- **Content:** typed text (colour codes like `|15` work) or an ANSI file from the screens, or both (file first).
+- **Show at login:** disabled texts stay stored.
+- **How often:** every call, once a day, or once until you change title, text or file.
+- **From level** and **from/to date:** who sees it and when.
+
+Use the arrows to change the order. Long texts are paged. Then **save**; no restart needed. The menu command **infotexts** lets callers read them again. The fixed screens `login1` to `login9` keep working.

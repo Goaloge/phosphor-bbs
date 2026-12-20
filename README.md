@@ -37,6 +37,8 @@ Eine **Mailbox (BBS) für Telnet, SSH und Browser** in reinem Python, inspiriert
 
 ## Neu in den letzten Versionen
 
+- **Info-Texte** beim Login, als Text oder ANSI, in der Oberfläche gepflegt
+- **Eigenes Netz:** Aufnahmeanträge, Adressvergabe, Infopaket und Nodelist
 - **Punktesystem** für Aktionen und **Aufstieg durch Nutzung** mit Rangtabelle, Startgruppen für neue Benutzer
 - **Registrierung** mit Vor- und Nachname und anklickbaren Fragen
 - **Homepage** mit Themes, dazu eine Anleitung für HTTPS mit und ohne NAS

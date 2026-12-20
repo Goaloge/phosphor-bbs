@@ -86,8 +86,8 @@ def _date(v: Any, label: str) -> Optional[int]:
 
 
 class Data:
-    READS = {"users", "user", "groups", "levels", "areas", "polls", "bbslist", "menus", "menu", "screens", "screen_get", "art_load", "texts", "overview", "online", "poll_state", "event_state", "poll_log", "held_state", "stats", "network", "events", "themes", "plugins", "homepage"}
-    WRITES = {"user_create", "user_update", "user_password", "user_groups", "user_credits", "user_delete",
+    READS = {"users", "user", "groups", "levels", "areas", "polls", "bbslist", "menus", "menu", "screens", "screen_get", "art_load", "texts", "overview", "online", "poll_state", "event_state", "poll_log", "held_state", "stats", "network", "events", "themes", "plugins", "homepage", "netadmin", "infotexts"}
+    WRITES = {"infotexts_save", "infotexts_preview", "netadmin_settings", "netadmin_accept", "netadmin_reject", "netadmin_nodelist", "user_create", "user_update", "user_password", "user_groups", "user_credits", "user_delete",
               "group_save", "group_delete", "group_members", "levels_save", "mass_upload", "area_save", "area_delete",
               "folder_save", "folder_delete", "reorder", "poll_create", "poll_close", "poll_delete",
               "bbs_save", "bbs_status", "bbs_delete", "menu_save", "menu_delete", "screen_save", "screen_delete", "art_save", "art_export",
@@ -355,6 +355,106 @@ class Data:
         if name not in self.WRITES:
             raise ValueError("Unbekannte Aktion")
         return getattr(self, name)(**args)
+
+    # -- Info-Texte beim Login (siehe infotexts.py)
+    def infotexts(self) -> Dict[str, Any]:
+        from . import infotexts
+        screens = self._menus().screens()
+        return {"items": infotexts.load(self.base), "files": sorted({s["name"] for s in screens["screens"]} | set(screens["builtin"]))}
+
+    def infotexts_save(self, items: Any = None) -> Dict[str, Any]:
+        from . import infotexts
+        from .gui import atomic_write
+        clean = infotexts.clean(items)
+        atomic_write(infotexts.path_of(self.base), json.dumps(clean, indent=2, ensure_ascii=False) + "\n")
+        self._audit("saved info texts (%d)" % len(clean))
+        return {"ok": True, "items": clean, "message": "Gespeichert. Gilt ab dem nächsten Login."}
+
+    def infotexts_preview(self, text: Any = "", art: str = "") -> Dict[str, Any]:
+        from . import infotexts
+        if art:
+            if not infotexts.ART_RE.match(str(art)):
+                raise ValueError("Diese Anzeigedatei ist nicht erlaubt.")
+            theme = self._menus()._effective()
+            path = next((d / "screens" / art for d in theme.dirs if (d / "screens" / art).is_file()), None)
+            if path is None:
+                raise ValueError("Die Datei gibt es nicht.")
+            from .theme import read_art
+            return self._texts().screen_preview(read_art(path.read_bytes()) + "\n" + str(text)[:infotexts.MAX_TEXT])
+        return self._texts().screen_preview(str(text)[:infotexts.MAX_TEXT])
+
+    # -- Eigenes Netz: Anträge, Aufnahme, Nodelist (siehe netadmin.py)
+    def netadmin(self) -> Dict[str, Any]:
+        from . import netadmin
+        data = netadmin.raw_config(self.base)
+        nets = [{"name": n["name"], "title": n["title"], "address": n["address"], "open": n["open"],
+                 "host": str(n["entry"].get("public_host", "")), "echoes": len(n["entry"].get("areas", {})),
+                 "members": len(n["entry"].get("links", []))} for n in netadmin.networks(data)]
+        with self._db() as db:
+            return {"networks": nets, "applications": db.applications()}
+
+    def _net_save(self, data: Dict[str, Any]) -> None:
+        from .gui import atomic_write, validate_ftn
+        atomic_write(self.base / "config" / "ftn.json", validate_ftn(json.dumps(data)))
+
+    def netadmin_settings(self, network: str = "", open: Any = False, host: str = "") -> Dict[str, Any]:
+        from . import netadmin
+        data = netadmin.raw_config(self.base)
+        entry = netadmin.network(data, network)["entry"]
+        host = str(host).strip()
+        if host and not netadmin.HOST_RE.match(host):
+            raise ValueError("Rechnername: nur Buchstaben, Ziffern, Punkt und Bindestrich.")
+        entry["join_open"], entry["public_host"] = bool(open), host
+        self._net_save(data)
+        self._audit("netadmin settings %s: open=%s" % (network or "main", bool(open)))
+        return {"ok": True, "message": "Gespeichert."}
+
+    def _application(self, db, app_id: Any) -> Dict[str, Any]:
+        app = next((a for a in db.applications() if a["id"] == int(app_id)), None)
+        if app is None or app["status"] != "open":
+            raise ValueError("Diesen offenen Antrag gibt es nicht.")
+        return app
+
+    def netadmin_accept(self, id: int = 0) -> Dict[str, Any]:
+        from . import netadmin
+        sysop = self._config().sysop_name
+        with self._db() as db:
+            app = self._application(db, id)
+            data = netadmin.raw_config(self.base)
+            link = netadmin.add_member(data, app["network"], app["bbs_name"], app["host"])
+            text = netadmin.infopack(data, app["network"], link, sysop)
+            self._net_save(data)
+            db.set_application(app["id"], "ok", link["address"])
+            boss = db.get_user_by_handle(sysop)
+            db.send_mail((boss or {"id": app["user_id"]})["id"], app["user_id"], "Netz-Aufnahme %s" % link["address"], text)
+        self._audit("netadmin accept %s as %s" % (app["bbs_name"][:40], link["address"]))
+        return {"ok": True, "infopack": text, "message": "Aufgenommen als %s. Das Infopaket ging als private Nachricht an %s. "
+                "Zum Übernehmen die BBS neu starten." % (link["address"], app["handle"])}
+
+    def netadmin_reject(self, id: int = 0, reason: str = "") -> Dict[str, Any]:
+        sysop = self._config().sysop_name
+        with self._db() as db:
+            app = self._application(db, id)
+            db.set_application(app["id"], "no")
+            boss = db.get_user_by_handle(sysop)
+            db.send_mail((boss or {"id": app["user_id"]})["id"], app["user_id"], "Netz-Antrag abgelehnt",
+                         "Dein Antrag für „%s“ wurde nicht angenommen. %s" % (app["bbs_name"], str(reason)[:500]))
+        self._audit("netadmin reject %s" % app["bbs_name"][:40])
+        return {"ok": True, "message": "Abgelehnt."}
+
+    def netadmin_nodelist(self, network: str = "") -> Dict[str, Any]:
+        from . import netadmin
+        data = netadmin.raw_config(self.base)
+        with self._db() as db:
+            details = {a["address"]: {"bbs_name": a["bbs_name"], "location": a["location"],
+                                      "sysop": a["real_name"] or a["handle"] or ""}
+                       for a in db.applications() if a["status"] == "ok" and a["network"] == network}
+        text = netadmin.nodelist(data, network, self._config().sysop_name, details)
+        folder = self.base / "data" / "netz"
+        folder.mkdir(parents=True, exist_ok=True)
+        name = "%s.%03d" % (network or "nodelist", time.localtime().tm_yday)
+        (folder / name).write_bytes(text.encode("latin-1", "replace"))
+        return {"ok": True, "text": text, "file": "data/netz/" + name, "message": "Nodelist erzeugt: data/netz/" + name}
 
     # -- AreaFix-Anfrage an einen Uplink
     def areafix(self, address: str = "", add: Any = None, remove: Any = None, query: str = "", robot: str = "AreaFix",

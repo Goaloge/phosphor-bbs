@@ -1,5 +1,13 @@
 # Changes by version
 
+## 0.77.0 (2026-12-20)
+
+- Info texts at login: text or ANSI file, on/off, frequency, minimum level, date range, menu command infotexts.
+
+## 0.76.0 (2026-12-20)
+
+- Own network administration: application (netjoin), address and password assignment, info pack, nodelist.
+
 ## 0.75.0 (2026-12-20)
 
 - New users can be put into groups automatically.

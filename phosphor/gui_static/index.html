@@ -228,10 +228,10 @@ let logName = "bbs", logTimer = null;
 
 const NAV = [                         // [Gruppe, [[Reiter-Kennung, Beschriftung], …]]
   [null, [["start","Übersicht"]]],
-  ["Benutzer & Bereiche", [["users","Benutzer"],["groups","Gruppen"],["levels","Stufen"],["areas","Bereiche"],["polls","Umfragen"],["bbs","BBS-Liste"]]],
+  ["Benutzer & Bereiche", [["users","Benutzer"],["groups","Gruppen"],["levels","Stufen"],["areas","Bereiche"],["infotexts","Info-Texte"],["polls","Umfragen"],["bbs","BBS-Liste"]]],
   ["Aussehen", [["menus","Menüs"],["ansi","ANSI-Editor"],["texts","Texte"],["themes","Themes und Sprachen"],["homepage","Homepage"]]],
   ["Erweiterungen", [["plugins","Plugins"]]],
-  ["Netzwerk", [["ftnserver","Netze und Uplinks"],["echomail","Bretter (Echomail)"],["ftnfiles","Dateien (TIC, FREQ)"]]],
+  ["Netzwerk", [["ftnserver","Netze und Uplinks"],["netadmin","Eigenes Netz"],["echomail","Bretter (Echomail)"],["ftnfiles","Dateien (TIC, FREQ)"]]],
   ["System", [["config","Einstellungen"],["doors","Doors"],["log","Protokoll"],["tools","Werkzeuge"]]],
   ["Hilfe", [["manual","Handbuch"]]],
 ];
@@ -308,7 +308,7 @@ function render() {
   document.title = "Phosphor BBS – " + (!S.initialised ? "Einrichtung" : (cur ? cur[1] : "Steuerung"));
   const m = document.getElementById("main");
   if (!S.initialised) return m.replaceChildren(viewSetup());
-  const v = {start: viewStart, users: viewUsers, groups: viewGroups, levels: viewLevels, areas: viewAreas, menus: viewMenus, ansi: viewAnsi, texts: viewTexts, themes: viewThemes, homepage: viewHomepage, plugins: viewPlugins, polls: viewPolls, bbs: viewBbs, config: viewConfig, ftnserver: () => viewFtn("server"), echomail: () => viewFtn("echo"), ftnfiles: () => viewFtn("files"), ftn: () => viewFile("ftn", "FidoNet (ftn.json)", "Verbindungen, Echos, Hub, TIC, FREQ und Nodelist. Beispiele und alle Felder stehen im README, Abschnitt FidoNet."),
+  const v = {start: viewStart, users: viewUsers, groups: viewGroups, levels: viewLevels, areas: viewAreas, menus: viewMenus, ansi: viewAnsi, texts: viewTexts, themes: viewThemes, homepage: viewHomepage, plugins: viewPlugins, polls: viewPolls, netadmin: viewNetadmin, infotexts: viewInfotexts, bbs: viewBbs, config: viewConfig, ftnserver: () => viewFtn("server"), echomail: () => viewFtn("echo"), ftnfiles: () => viewFtn("files"), ftn: () => viewFile("ftn", "FidoNet (ftn.json)", "Verbindungen, Echos, Hub, TIC, FREQ und Nodelist. Beispiele und alle Felder stehen im README, Abschnitt FidoNet."),
              doors: viewDoors, doorsraw: () => viewFile("doors", "Doors (doors.json)", "Nur zum Reparieren einer unlesbaren Datei."),
              log: viewLog, tools: viewTools, manual: viewManual}[tab];
   m.replaceChildren(...[].concat(v()).filter(x => x != null && x !== false));      // null würde als Text „null“ erscheinen
@@ -2386,6 +2386,74 @@ function viewPlugins() {
     el("div", {class:"tools"}, el("button", {class:"b", onclick: () => file.click()}, "+ Aus ZIP installieren"), file), box);
 }
 
+function viewInfotexts() {
+  const list = el("div");
+  let items = [], files = [];
+  const move = (i, d) => { const j = i + d; if (j < 0 || j >= items.length) return; [items[i], items[j]] = [items[j], items[i]]; draw(); };
+  const bind = (it, key, node) => { node.value = it[key] == null ? "" : it[key]; node.addEventListener("input", () => { it[key] = node.value; }); return node; };
+  function draw() {
+    list.replaceChildren(...items.map((it, i) => {
+      const on = el("input", {type:"checkbox", onchange: e => { it.active = e.target.checked; }}); on.checked = !!it.active;
+      const show = el("div");
+      const art = el("select", {}, el("option", {value:""}, "– nur der Text unten –"), files.map(f => el("option", {value:f}, f)));
+      const when = el("select", {}, [["always","bei jedem Anruf"],["daily","einmal am Tag"],["once","einmal, bis ich ihn ändere"]].map(([v, t]) => el("option", {value:v}, t)));
+      const text = el("textarea", {rows:8, spellcheck:"false", style:"width:100%;font-family:ui-monospace,Menlo,monospace", placeholder:"Text eintippen, Farben wie |15 oder |12 gehen"});
+      const preview = el("button", {class:"b sec", onclick: async () => { try { const r = await api("/api/op/infotexts_preview", {text:it.text || "", art:it.art || ""}); show.replaceChildren(termView(r.lines)); } catch (e) { toast(e.message, true); } }}, "Vorschau");
+      return el("div", {class:"card"},
+        el("label", {}, on, " beim Login anzeigen"),
+        el("div", {class:"grid"}, field("Titel", bind(it, "title", el("input", {type:"text", maxlength:60}))), field("ANSI-Datei", bind(it, "art", art), "Aus den Anzeigedateien (ANSI-Editor). Der Text erscheint danach."),
+          field("Wie oft", bind(it, "when", when)), field("Ab Stufe", bind(it, "min_level", numInput(it.min_level, 0, 255, "0")), "0 = alle"),
+          field("Von", bind(it, "from", el("input", {type:"date"}))), field("Bis", bind(it, "to", el("input", {type:"date"})), "Leer = unbegrenzt")),
+        field("Text", bind(it, "text", text)),
+        el("div", {class:"tools"}, preview, el("button", {class:"b sec", onclick: () => move(i, -1)}, "▲ nach oben"), el("button", {class:"b sec", onclick: () => move(i, 1)}, "▼ nach unten"),
+          el("button", {class:"b sec", onclick: async () => { if (await askConfirm("„" + (it.title || "Ohne Titel") + "“ entfernen?", {ok:"Entfernen"})) { items.splice(i, 1); draw(); } }}, "Entfernen")), show);
+    }));
+    if (!items.length) list.append(el("p", {class:"sub"}, "Noch keine Info-Texte."));
+  }
+  (async () => { try { const d = await api("/api/q/infotexts"); items = d.items; files = d.files; draw(); } catch (e) { toast(e.message, true); } })();
+  const save = el("button", {class:"b", onclick: async () => { try { const r = await api("/api/op/infotexts_save", {items}); items = r.items; draw(); toast(r.message); } catch (e) { toast(e.message, true); } }}, "Speichern");
+  return el("div", {class:"card"}, el("h2", {}, "Info-Texte"),
+    el("p", {class:"sub"}, "Mitteilungen, die nach dem Login nacheinander erscheinen. Anrufer können sie mit dem Menübefehl „infotexts“ nachlesen. Änderungen wirken erst nach „Speichern“."),
+    el("div", {class:"tools"}, el("button", {class:"b", onclick: () => { items.push({title:"", text:"", art:"", active:true, when:"once", min_level:0, from:"", to:""}); draw(); }}, "+ Neuer Info-Text"), save), list);
+}
+function rejectDialog(a, done) {
+  const why = el("input", {type:"text", maxlength:200});
+  const ok = el("button", {class:"b danger", type:"button", onclick: async () => {
+    try { const r = await api("/api/op/netadmin_reject", {id:a.id, reason:why.value}); m.close(); toast(r.message); done(); } catch (e) { toast(e.message, true); }
+  }}, "Ablehnen");
+  const m = modal("Antrag von „" + a.bbs_name + "“ ablehnen", field("Begründung", why, "Geht als private Nachricht an den Antragsteller."), [{node: ok}], null, "Abbrechen");
+  why.focus();
+}
+function viewNetadmin() {
+  const box = el("div"), out = el("textarea", {rows:14, readonly:"", style:"width:100%;display:none;font-family:monospace"});
+  const show = text => { out.value = text; out.style.display = ""; };
+  async function load() {
+    try {
+      const d = await api("/api/q/netadmin");
+      const nets = d.networks.map(n => {
+        const open = el("input", {type:"checkbox"}), host = el("input", {type:"text", value:n.host, placeholder:"meine-bbs.ddns.net"});
+        open.checked = n.open;
+        const save = el("button", {class:"b", onclick: async () => { await act(save, () => api("/api/op/netadmin_settings", {network:n.name, open:open.checked, host:host.value})); load(); }}, "Speichern");
+        const list = el("button", {class:"b sec", onclick: async () => { try { const r = await api("/api/op/netadmin_nodelist", {network:n.name}); toast(r.message); show(r.text); } catch (e) { toast(e.message, true); } }}, "Nodelist erzeugen");
+        return el("div", {class:"card"}, el("h3", {}, n.title + " · " + n.address + " · " + n.members + " Gegenstellen · " + n.echoes + " Echos"),
+          el("label", {}, open, " Aufnahmeanträge annehmen (Menübefehl „netjoin“)"),
+          field("Öffentlicher Rechnername", host, "Steht im Infopaket und in der Nodelist."), el("div", {class:"tools"}, save, list));
+      });
+      const rows = d.applications.map(a => {
+        const yes = el("button", {class:"b", onclick: async () => { yes.disabled = true; try { const r = await api("/api/op/netadmin_accept", {id:a.id}); toast(r.message); show(r.infopack); await load(); } catch (e) { toast(e.message, true); yes.disabled = false; } }}, "Annehmen");
+        const no = el("button", {class:"b sec", onclick: () => rejectDialog(a, load)}, "Ablehnen");
+        return el("tr", {}, el("td", {}, a.bbs_name), el("td", {}, a.handle || "-"), el("td", {}, a.network || "Hauptnetz"), el("td", {}, [a.location, a.host, a.note].filter(Boolean).join(" · ")),
+          el("td", {}, a.status === "open" ? [yes, " ", no] : a.status === "ok" ? "aufgenommen " + a.address : "abgelehnt"));
+      });
+      box.replaceChildren(...(nets.length ? nets : [el("p", {class:"sub"}, "Noch kein Netz mit Adresse. Lege es unter „Netze und Uplinks“ an.")]),
+        el("h3", {}, "Anträge"), rows.length ? el("table", {}, el("thead", {}, el("tr", {}, ["BBS","Benutzer","Netz","Angaben",""].map(h => el("th", {}, h)))), el("tbody", {}, rows)) : el("p", {class:"sub"}, "Noch keine Anträge."), out);
+    } catch (e) { toast(e.message, true); }
+  }
+  load();
+  return el("div", {class:"card"}, el("h2", {}, "Eigenes Netz"),
+    el("p", {class:"sub"}, "Du bist die Zentrale: Anrufer beantragen mit „netjoin“ eine Adresse. Beim Annehmen vergibt die BBS die nächste freie Adresse und Passwörter, trägt die Gegenstelle ein, schaltet den Hub ein und schickt das Infopaket als private Nachricht. Danach die BBS neu starten."),
+    box);
+}
 function viewPolls() {
   const tbody = el("tbody");
   let data;

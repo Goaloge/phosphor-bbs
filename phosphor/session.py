@@ -12,7 +12,7 @@ import time
 from typing import Any, Dict, List, Optional
 
 from . import actions, admin, chat, doors, extras, files, ftn, gallery, mailgw, messages, outbound, promote, qwk, userstats, verify  # noqa: F401  (registrieren die Menüaktionen)
-from . import access, auth, levels, localtickets, points, profile
+from . import access, auth, infotexts, levels, localtickets, netadmin, points, profile
 from .menus import LogoutRequest, run_menu, run_flow, allowed
 from .telnet import IdleTimeout, TelnetStream
 from .terminal import Terminal, clean_text, esc
@@ -702,6 +702,7 @@ class Session:
             await self.say("poll.summary", n=new_polls)
         if user["level"] >= 200 and db.count_bbs("pending"):
             await self.say("bbs.summary", n=db.count_bbs("pending"))
+        await infotexts.show_due(self)
         await self._event_screens(previous)
         await self.show("news")
         await self.pause()

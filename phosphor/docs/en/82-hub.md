@@ -33,3 +33,14 @@ Instead of allowing every echo on its own, group them. The group is set on the e
 - The partner sends AreaFix `+@NAME` to order all allowed echoes of the group and `-@NAME` to drop them. Echoes added to the group later are **not** subscribed by themselves.
 - `%LIST` shows the group after each echo, the reply to `+@NAME` names every changed echo.
 - Case does not matter. In the panel the field "Gruppe" is on the board under Echomail.
+
+## Running your own network (from 0.76.0)
+
+Create the network under **Netzwerk → Netze und Uplinks** (a zone no known network uses, e.g. `99:1/1`) and its boards under Echomail. Then under **Netzwerk → Eigenes Netz**:
+
+1. Tick "accept applications", enter your public host name, save.
+2. Put the menu command **netjoin** on a menu item. Callers give the BBS name, location, host name and a note.
+3. **Accept:** the BBS assigns the next free address and two passwords, adds the link with all echoes of the network, switches hub mode on and sends the info pack as private mail. Restart the BBS afterwards.
+4. **Create nodelist:** the file is written to `data/netz/` and shown for copying. Distribution is up to you.
+
+BinkP port 24554 must be reachable from the internet. Tested between Phosphor BBSes, not yet with other mailer software.

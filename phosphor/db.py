@@ -399,6 +399,31 @@ MIGRATIONS = [
     ALTER TABLE users ADD COLUMN points_today INTEGER NOT NULL DEFAULT 0;
     ALTER TABLE users ADD COLUMN points_marks TEXT NOT NULL DEFAULT '';
     """,
+    # 33: Aufnahmeanträge für ein eigenes Netz
+    """
+    CREATE TABLE net_applications (
+        id INTEGER PRIMARY KEY,
+        user_id INTEGER NOT NULL,
+        network TEXT NOT NULL DEFAULT '',
+        bbs_name TEXT NOT NULL,
+        location TEXT NOT NULL DEFAULT '',
+        host TEXT NOT NULL DEFAULT '',
+        note TEXT NOT NULL DEFAULT '',
+        status TEXT NOT NULL DEFAULT 'open',
+        address TEXT NOT NULL DEFAULT '',
+        created INTEGER NOT NULL
+    );
+    """,
+    # 34: welche Info-Texte jemand schon gesehen hat
+    """
+    CREATE TABLE info_seen (
+        user_id INTEGER NOT NULL,
+        text_id INTEGER NOT NULL,
+        stamp TEXT NOT NULL,
+        day TEXT NOT NULL,
+        PRIMARY KEY (user_id, text_id)
+    );
+    """,
 ]
 
 def _statements(script: str):
@@ -1152,6 +1177,32 @@ class Database:
                           (amount, day, today + amount, ",".join(marks), user_id))
         return amount
 
+    def info_seen(self, user_id: int) -> Dict[int, tuple]:
+        return {r["text_id"]: (r["stamp"], r["day"]) for r in
+                self.conn.execute("SELECT * FROM info_seen WHERE user_id=?", (user_id,))}
+
+    def mark_info(self, user_id: int, text_id: int, stamp: str, day: str) -> None:
+        self.conn.execute("INSERT OR REPLACE INTO info_seen (user_id,text_id,stamp,day) VALUES (?,?,?,?)",
+                          (user_id, text_id, stamp, day))
+
+    def add_application(self, user_id: int, network: str, bbs_name: str, location: str, host: str, note: str) -> int:
+        return self.conn.execute("INSERT INTO net_applications (user_id,network,bbs_name,location,host,note,created) "
+                                 "VALUES (?,?,?,?,?,?,?)", (user_id, network, bbs_name, location, host, note,
+                                                            int(time.time()))).lastrowid
+
+    def application_of(self, user_id: int, network: str, status: str) -> Optional[Dict[str, Any]]:
+        row = self.conn.execute("SELECT * FROM net_applications WHERE user_id=? AND network=? AND status=?",
+                                (user_id, network, status)).fetchone()
+        return dict(row) if row else None
+
+    def applications(self) -> List[Dict[str, Any]]:
+        return [dict(r) for r in self.conn.execute(
+            "SELECT a.*, u.handle, u.real_name FROM net_applications a LEFT JOIN users u ON u.id=a.user_id "
+            "ORDER BY a.status='open' DESC, a.id DESC LIMIT 200")]
+
+    def set_application(self, app_id: int, status: str, address: str = "") -> None:
+        self.conn.execute("UPDATE net_applications SET status=?, address=? WHERE id=?", (status, address, app_id))
+
     def list_groups(self) -> List[Dict[str, Any]]:
         rows = self.conn.execute(
             "SELECT g.*, (SELECT COUNT(*) FROM user_groups ug WHERE ug.group_id=g.id) AS members "
@@ -1249,6 +1300,8 @@ class Database:
 
     def anonymize_user(self, user_id: int) -> None:
         """'Löschen': Konto sperren und alle persönlichen Daten entfernen; Beiträge bleiben erhalten."""
+        self.conn.execute("DELETE FROM net_applications WHERE user_id=?", (user_id,))
+        self.conn.execute("DELETE FROM info_seen WHERE user_id=?", (user_id,))
         self.conn.execute(
             "UPDATE users SET handle='deleted_'||id, pw_hash='!', real_name='', email='', "
             "location='', address='', phone='', answers='', birthdate='', gender='', note='', signature='', invisible=0, "
