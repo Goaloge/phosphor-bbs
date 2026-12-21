@@ -54,3 +54,13 @@ sudo apt install lrzsz 7zip dosbox-x python3-asyncssh
 ```
 
 Then restart the BBS (`sudo systemctl restart phosphor-bbs`). On older systems the 7-Zip package is called `p7zip-full`.
+
+## The “Backup” page
+
+Under **System → Backup** everything is in one place: when the last backup ran, warnings, the schedule and the existing backups with a **download** button. Some app windows do not start downloads; open the panel in a browser then.
+
+**Second target** (recommended, as `data/backups` is on the same drive): a folder on a USB stick, external disk, mounted network drive (NFS, SMB) or a folder a cloud program syncs. On saving the BBS puts the file `.phosphor-backup` there. If it is missing later (stick removed, drive not mounted) nothing is written and the page says so. The target receives the archives (same number as locally) and, if switched on, the file areas under `files/` and `files-extern/`: only new and changed files, nothing is ever deleted there.
+
+**Command after the backup:** runs without a shell, `{file}` is replaced by the archive, for example `rclone copy {file} cloud:bbs` or `scp {file} user@server:backup/`. It gets no input, so password prompts do not work.
+
+Archives are **not encrypted** and contain passwords and user data. To restore: stop the BBS, `python3 -m phosphor restore FILE`; copy mirrored file areas back to `data/files`.

@@ -39,6 +39,7 @@ Eine **Mailbox (BBS) für Telnet, SSH und Browser** in reinem Python, inspiriert
 
 - **Steuer-Oberfläche auf Deutsch und Englisch**
 - **Bretter abonnieren** direkt in der Brettliste
+- **Sicherung** mit zweitem Ziel (USB, Netzlaufwerk, Cloud-Ordner) im Steuer-Fenster
 - **Dateibeschreibungen aus Audio-Metadaten**, auch für ZIP
 - **Info-Texte** beim Login, als Text oder ANSI, in der Oberfläche gepflegt
 - **Eigenes Netz:** Aufnahmeanträge, Adressvergabe, Infopaket und Nodelist

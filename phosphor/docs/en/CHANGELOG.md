@@ -1,5 +1,13 @@
 # Changes by version
 
+## 0.84.0 (2026-12-21)
+
+- New “Backup” page in the control panel: state and warnings, schedule, second target (USB stick, network drive, cloud folder) with file mirroring, own command, download.
+
+## 0.83.1 (2026-12-21)
+
+- Backups (`data/backups`) are now created readable by the owner only (folder 700, files 600).
+
 ## 0.83.0 (2026-12-21)
 
 - Network boards: when the BBS creates a board or file area without a description, it asks the hub for its list itself (%LIST to AreaFix or FileFix, at most once a week) and fills in the descriptions.

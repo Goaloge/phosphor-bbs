@@ -46,3 +46,13 @@ sudo apt install lrzsz 7zip dosbox-x python3-asyncssh
 ```
 
 Danach die BBS neu starten (`sudo systemctl restart phosphor-bbs`). Auf älteren Systemen heißt das Paket für 7-Zip `p7zip-full`.
+
+## Der Bereich „Sicherung“
+
+Unter **System → Sicherung** steht alles beisammen: wann zuletzt gesichert wurde, Warnungen, Zeitplan und die vorhandenen Sicherungen mit Knopf zum **Herunterladen**. In manchen App-Fenstern startet der Download nicht, dann die Oberfläche im Browser öffnen.
+
+**Zweites Ziel** (empfohlen, denn `data/backups` liegt auf demselben Datenträger): ein Ordner auf USB-Stick, externer Platte, eingebundenem Netzlaufwerk (NFS, SMB) oder ein Ordner, den ein Cloud-Programm abgleicht. Beim Speichern legt die BBS dort die Datei `.phosphor-backup` ab. Fehlt sie später (Stick abgezogen, Laufwerk nicht eingehängt), wird nichts geschrieben und der Bereich meldet es. Ins Ziel kommen die Archive (gleiche Anzahl wie lokal) und, wenn eingeschaltet, die Dateibereiche unter `files/` und `files-extern/`: nur Neues und Geändertes, gelöscht wird dort nie etwas.
+
+**Befehl nach der Sicherung:** läuft ohne Shell, `{file}` wird durch das Archiv ersetzt, zum Beispiel `rclone copy {file} cloud:bbs` oder `scp {file} user@server:sicherung/`. Er bekommt keine Eingabe, Passwortabfragen gehen also nicht.
+
+Archive sind **nicht verschlüsselt** und enthalten Passwörter und Benutzerdaten. Wiederherstellen: BBS stoppen, `python3 -m phosphor restore DATEI`; abgeglichene Dateibereiche kopierst du einfach zurück nach `data/files`.

@@ -126,7 +126,11 @@ def cmd_backup(args) -> int:
     storage = Storage(base, db, cfg.file_roots)
     legacy = storage.legacy.resolve()
     outside = [a["name"] for a in db.all_areas("f") if a["path"] and legacy not in storage.area_dir(a).resolve().parents]
+    areas = [(a["tag"], storage.area_dir(a)) for a in db.all_areas("f")]
     db.close()
+    status = backup.finish(base, path, cfg, backup.mirror_sources(base, areas))
+    for text in backup.problems(status):
+        print("Achtung: %s" % text)
     if outside and cfg.backup_files:
         print("Hinweis: nicht in der Sicherung (Ordner außerhalb von data/files): %s" % ", ".join(outside))
     print("Sicherung erstellt: %s" % path)

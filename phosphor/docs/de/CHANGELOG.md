@@ -1,5 +1,13 @@
 # Änderungen nach Version
 
+## 0.84.0 (2026-12-21)
+
+- Neuer Bereich „Sicherung“ im Steuer-Fenster: Stand und Warnungen, Zeitplan, zweites Ziel (USB-Stick, Netzlaufwerk, Cloud-Ordner) mit Dateiabgleich, eigener Befehl, Herunterladen.
+
+## 0.83.1 (2026-12-21)
+
+- Sicherungen (`data/backups`) werden nur noch für den Besitzer lesbar angelegt (Ordner 700, Dateien 600).
+
 ## 0.83.0 (2026-12-21)
 
 - Netzbretter: Legt die BBS ein Brett oder einen Dateibereich ohne Beschreibung an, bestellt sie beim Hub selbst die Liste (%LIST an AreaFix bzw. FileFix, höchstens einmal pro Woche) und trägt die Beschreibungen ein.

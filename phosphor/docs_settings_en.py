@@ -116,6 +116,9 @@ backup_time|Daily backup at|HH:MM, empty = off.
 cleanup_time|Daily maintenance at|HH:MM, empty = off.
 backup_keep|Backups to keep|
 backup_files|Include file areas|Makes backups larger.
+backup_target|Second backup target|Folder on a USB stick, external disk, network drive or cloud folder. Best chosen on the “Backup” page. Empty = none.
+backup_mirror|Mirror file areas to the second target|Copies only new and changed files, deletes nothing there.
+backup_command|Command after the backup|No shell; {file} is replaced by the archive, e.g. rclone copy {file} cloud:bbs. Empty = none.
 keep_calls_days|Keep call log (days)|
 files_by_name|Sort file lists by name|Otherwise in the order of arrival.
 massupload_time|Daily mass upload at|Registers new files from area folders. HH:MM, empty = off.

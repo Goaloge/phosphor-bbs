@@ -30,6 +30,7 @@ from typing import Any, Dict, List, Optional, Tuple
 from urllib.parse import parse_qs, urlparse
 
 from . import __version__, localtickets, service, updatecheck
+from . import backup
 from .config import Config
 from .db import Database
 from .gui_admin import Data
@@ -161,6 +162,9 @@ GROUPS: List[Tuple[str, List[Tuple[str, str, str, str, int, int]]]] = [
         ("cleanup_time", "time", "Tägliche Wartung um", "HH:MM, leer = aus.", 0, 0),
         ("backup_keep", "int", "Sicherungen behalten", "", 1, 1000),
         ("backup_files", "bool", "Dateibereiche mitsichern", "Macht die Sicherung größer.", 0, 0),
+        ("backup_target", "str", "Zweites Sicherungsziel", "Ordner auf USB-Stick, externer Platte, Netzlaufwerk oder Cloud-Ordner. Am besten im Bereich „Sicherung“ auswählen. Leer = keins.", 0, 400),
+        ("backup_mirror", "bool", "Dateibereiche ins zweite Ziel abgleichen", "Kopiert nur neue und geänderte Dateien, löscht dort nichts.", 0, 0),
+        ("backup_command", "str", "Befehl nach der Sicherung", "Ohne Shell; {file} wird durch das Archiv ersetzt, z. B. rclone copy {file} cloud:bbs. Leer = keiner.", 0, 400),
         ("keep_calls_days", "int", "Anrufprotokoll behalten (Tage)", "", 1, 36500),
         ("files_by_name", "bool", "Dateilisten nach Namen sortieren", "Sonst in der Reihenfolge des Eingangs.", 0, 0),
         ("massupload_time", "time", "Mass-Upload täglich um", "Neue Dateien aus den Bereichsordnern eintragen. HH:MM, leer = aus.", 0, 0),
@@ -856,6 +860,10 @@ def make_handler(state: GuiState):
                         self._json({"id": page_id, "html": manual.to_html(manual.page(page_id, lang))})
                     else:
                         self._json({"pages": manual.search(query, lang) if query else manual.pages(lang)})
+                elif path == "/api/backupinfo":
+                    self._json(self.api_backupinfo())
+                elif path == "/api/backup/download":
+                    self._download((q.get("name") or [""])[0])
                 elif path == "/api/loglist":
                     self._json(self.api_loglist())
                 elif path == "/api/log":
@@ -888,7 +896,7 @@ def make_handler(state: GuiState):
                     return
                 handler = {"/api/start": self.api_start, "/api/stop": self.api_stop, "/api/restart": self.api_restart,
                            "/api/config": self.api_config, "/api/file": self.api_file_put, "/api/init": self.api_init,
-                           "/api/backup": self.api_backup, "/api/purge": self.api_purge, "/api/passwd": self.api_passwd,
+                           "/api/backup": self.api_backup, "/api/backuptarget": self.api_backup_target, "/api/purge": self.api_purge, "/api/passwd": self.api_passwd,
                            "/api/cert": self.api_cert, "/api/local_login": self.api_local_login, "/api/lang": self.api_lang}.get(path)
                 if handler is None:
                     self._json({"error": "Nicht gefunden"}, 404)
@@ -936,6 +944,48 @@ def make_handler(state: GuiState):
             p = state.base / "config" / fn
             exists = p.exists()
             return {"name": name, "file": fn, "exists": exists, "text": p.read_text(encoding="utf-8") if exists else default}
+
+        def api_backupinfo(self) -> Dict[str, Any]:
+            cfg = state.load_config()
+            items = [{"name": p.name, "size": p.stat().st_size, "time": int(p.stat().st_mtime)}
+                     for p in reversed(backup.list_backups(state.base))]
+            target = cfg.backup_target
+            return {"list": items, "status": backup.read_status(state.base), "time": cfg.backup_time, "keep": cfg.backup_keep,
+                    "files": cfg.backup_files, "target": target, "mirror": cfg.backup_mirror, "command": cfg.backup_command,
+                    "reachable": bool(target) and (Path(target) / backup.MARKER).is_file()}
+
+        def api_backup_target(self, data: Dict[str, Any]) -> Dict[str, Any]:
+            if not state.initialised():
+                raise ValueError("Die Instanz ist noch nicht eingerichtet.")
+            values = {k: data[k] for k in ("backup_time", "backup_keep", "backup_files", "backup_target", "backup_mirror", "backup_command") if k in data}
+            with state.lock:
+                if "backup_target" in values:
+                    try:
+                        values["backup_target"] = backup.set_target(state.base, values["backup_target"])
+                    except backup.BackupError as exc:
+                        raise ValueError(str(exc))
+                validate_config(values, state.load_config(), state.base).save(state.cfg_path)
+            running = state.bbs.status()["running"]
+            return {"ok": True, "message": "Gespeichert." + (" Zum Übernehmen die BBS neu starten." if running else "")}
+
+        def _download(self, name: str) -> None:
+            path = next((p for p in backup.list_backups(state.base) if p.name == name), None)
+            if path is None:
+                self._json({"error": "Nicht gefunden"}, 404)
+                return
+            self.send_response(200)
+            self.send_header("Content-Type", "application/gzip")
+            self.send_header("Content-Length", str(path.stat().st_size))
+            self.send_header("Content-Disposition", 'attachment; filename="%s"' % path.name)
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.end_headers()
+            with open(path, "rb") as f:
+                while True:
+                    chunk = f.read(1 << 16)
+                    if not chunk:
+                        break
+                    self.wfile.write(chunk)
 
         def api_loglist(self) -> Dict[str, Any]:
             out = []

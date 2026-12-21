@@ -29,9 +29,15 @@ async def job_backup(server) -> str:
         loop = asyncio.get_running_loop()
         path = await loop.run_in_executor(
             None, backup.pack, server.base_dir, snap, cfg.backup_files, cfg.backup_keep)
+        areas = [(a["tag"], server.storage.area_dir(a)) for a in server.db.all_areas("f")]
+        status = await loop.run_in_executor(          # zweites Ziel und Befehl dürfen dauern: nicht im Hauptthread
+            None, backup.finish, server.base_dir, path, cfg, backup.mirror_sources(server.base_dir, areas))
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
     result = "backup: %s (%.1f MB)" % (path.name, path.stat().st_size / 1048576)
+    for problem in backup.problems(status):
+        log.warning("Sicherung: %s", problem)
+        result += " - " + problem
     running |= set(getattr(server, "busy_doors", ()))
     if running:
         note = "door running during backup, save games may be incomplete: %s" % ", ".join(sorted(map(str, running)))

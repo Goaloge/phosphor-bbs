@@ -27,6 +27,7 @@ A **bulletin board system for telnet, SSH and the browser**, written in pure Pyt
 
 - **Control panel in German and English**
 - **Subscribing to boards** right in the board list
+- **Backups** with a second target (USB, network drive, cloud folder) in the control panel
 - **File descriptions from audio metadata**, also for ZIP
 - **Info texts** at login, as text or ANSI, managed in the control panel
 - **Your own network:** applications, address assignment, info pack and nodelist

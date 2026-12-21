@@ -298,7 +298,7 @@ const NAV = [                         // [Gruppe, [[Reiter-Kennung, Beschriftung
   ["Aussehen", [["menus","Menüs"],["ansi","ANSI-Editor"],["texts","Texte"],["themes","Themes und Sprachen"],["homepage","Homepage"]]],
   ["Erweiterungen", [["plugins","Plugins"]]],
   ["Netzwerk", [["ftnserver","Netze und Uplinks"],["netadmin","Eigenes Netz"],["echomail","Bretter (Echomail)"],["ftnfiles","Dateien (TIC, FREQ)"]]],
-  ["System", [["config","Einstellungen"],["doors","Doors"],["log","Protokoll"],["tools","Werkzeuge"]]],
+  ["System", [["config","Einstellungen"],["doors","Doors"],["log","Protokoll"],["backup","Sicherung"],["tools","Werkzeuge"]]],
   ["Hilfe", [["manual","Handbuch"]]],
 ];
 const TABS = NAV.flatMap(g => g[1]);
@@ -380,7 +380,7 @@ function render() {
   if (!S.initialised) return m.replaceChildren(viewSetup());
   const v = {start: viewStart, users: viewUsers, groups: viewGroups, levels: viewLevels, areas: viewAreas, menus: viewMenus, ansi: viewAnsi, texts: viewTexts, themes: viewThemes, homepage: viewHomepage, plugins: viewPlugins, polls: viewPolls, netadmin: viewNetadmin, infotexts: viewInfotexts, bbs: viewBbs, config: viewConfig, ftnserver: () => viewFtn("server"), echomail: () => viewFtn("echo"), ftnfiles: () => viewFtn("files"), ftn: () => viewFile("ftn", "FidoNet (ftn.json)", "Verbindungen, Echos, Hub, TIC, FREQ und Nodelist. Beispiele und alle Felder stehen im README, Abschnitt FidoNet."),
              doors: viewDoors, doorsraw: () => viewFile("doors", "Doors (doors.json)", "Nur zum Reparieren einer unlesbaren Datei."),
-             log: viewLog, tools: viewTools, manual: viewManual}[tab];
+             log: viewLog, backup: viewBackup, tools: viewTools, manual: viewManual}[tab];
   m.replaceChildren(...[].concat(v()).filter(x => x != null && x !== false));      // null würde als Text „null“ erscheinen
 }
 
@@ -1318,14 +1318,59 @@ function viewLog() {
   return el("div", {class:"card"}, el("div", {class:"row", style:"margin-bottom:10px;flex-wrap:wrap;gap:8px"}, el("h2", {style:"margin:0"}, "Protokoll"), sel, old, lines, q, pause, info), pre);
 }
 
+// --- Sicherung ------------------------------------------------------------------------------------------------
+function viewBackup() {
+  const root = el("div", {}, el("div", {class:"card"}, "Lade …"));
+  const mb = n => n < 1048576 ? Math.max(1, Math.round(n / 1024)) + " KB" : n < 1073741824 ? (n / 1048576).toFixed(1) + " MB" : (n / 1073741824).toFixed(1) + " GB";
+  const when = t => new Date(t * 1000).toLocaleString(UI_LANG);
+  const save = async (btn, body) => { const r = await act(btn, () => api("/api/backuptarget", body)); if (r) load(); };
+  async function load() {
+    let d; try { d = await api("/api/backupinfo"); } catch (e) { return root.replaceChildren(el("div", {class:"card"}, e.message)); }
+    const st = d.status || {}, tg = st.target, cm = st.command;
+    const note = (text, bad) => el("div", {class:"note", style: bad ? "border-color:var(--bad);background:#f8717114" : ""}, text);
+    const overview = el("div", {class:"card"}, el("h2", {}, "Stand"));
+    overview.append(el("p", {class:"sub"}, d.list.length ? "Letzte Sicherung: " + when(d.list[0].time) : "Es gibt noch keine Sicherung."));
+    if (!d.target && !d.command) overview.append(note("Die Sicherungen liegen nur auf demselben Datenträger wie die BBS. Fällt er aus, sind sie mit weg. Lade sie herunter oder richte ein zweites Ziel ein."));
+    if (d.target && !d.reachable) overview.append(note("Das zweite Ziel ist gerade nicht erreichbar. Ist der Stick oder das Netzlaufwerk eingehängt?", true));
+    if (tg && !tg.ok) overview.append(note(el("span", {}, el("b", {}, "Letzter Abgleich fehlgeschlagen:"), " " + tg.error), true));
+    else if (tg) overview.append(el("p", {class:"h"}, "Zweites Ziel: " + tg.copied + " Dateien kopiert, " + tg.unchanged + " unverändert."));
+    if (cm && !cm.ok) overview.append(note(el("span", {}, el("b", {}, "Befehl fehlgeschlagen:"), " " + cm.error), true));
+    const now = el("button", {class:"b", onclick: async () => { const r = await act(now, () => api("/api/backup", {})); if (r) load(); }}, "Jetzt sichern");
+    overview.append(now);
+
+    const time = el("input", {type:"text", value: d.time, placeholder:"03:30", maxlength:5, style:"width:90px"}),
+          keep = numInput(d.keep, 1, 1000), files = el("input", {type:"checkbox"});
+    files.checked = d.files;
+    const s1 = el("button", {class:"b", onclick: () => save(s1, {backup_time: time.value, backup_keep: keep.value, backup_files: files.checked})}, "Speichern");
+    const plan = el("div", {class:"card"}, el("h2", {}, "Zeitplan"),
+      el("div", {class:"grid"}, field("Tägliche Sicherung um", time, "HH:MM, leer = aus."), field("Sicherungen behalten", keep), checkRow(files, "Dateibereiche mit ins Archiv packen")),
+      el("p", {class:"h"}, "Bei großen Dateibereichen besser aus lassen und stattdessen unten ins zweite Ziel abgleichen."), s1);
+
+    const dir = el("input", {type:"text", value: d.target, maxlength:400, placeholder:"z. B. /media/usb/bbs"}), mirror = el("input", {type:"checkbox"}),
+          cmd = el("input", {type:"text", value: d.command, maxlength:400, placeholder:"z. B. rclone copy {file} cloud:bbs"});
+    mirror.checked = d.mirror;
+    const s2 = el("button", {class:"b", onclick: () => save(s2, {backup_target: dir.value, backup_mirror: mirror.checked, backup_command: cmd.value})}, "Speichern");
+    const second = el("div", {class:"card"}, el("h2", {}, "Zweites Ziel"),
+      el("p", {class:"sub"}, "Ein Ordner außerhalb der BBS: USB-Stick, externe Platte, eingebundenes Netzlaufwerk oder ein Ordner, den ein Cloud-Programm abgleicht."),
+      note("Sicherungen sind nicht verschlüsselt und enthalten Passwörter und Benutzerdaten."),
+      el("div", {class:"grid"}, field("Ordner", pickable(dir, "dir", false), "Leer = kein zweites Ziel."), checkRow(mirror, "Dateibereiche abgleichen (nur Neues und Geändertes, es wird nichts gelöscht)"),
+        field("Befehl nach der Sicherung (für Fortgeschrittene)", cmd, "Ohne Shell; {file} wird durch das Archiv ersetzt.")), s2);
+
+    const list = el("div", {class:"card"}, el("h2", {}, "Vorhandene Sicherungen"),
+      el("table", {}, el("thead", {}, el("tr", {}, ["Datei","Größe","Zeit",""].map(h => el("th", {}, h)))),
+        el("tbody", {}, d.list.map(b => el("tr", {}, el("td", {}, b.name), el("td", {}, mb(b.size)), el("td", {}, when(b.time)),
+          el("td", {style:"text-align:right"}, el("a", {class:"b sec", style:"padding:2px 10px;text-decoration:none", download: b.name, href:"/api/backup/download?name=" + encodeURIComponent(b.name) + "&t=" + encodeURIComponent(TOKEN)}, "Herunterladen")))))),
+      el("h3", {}, "Wiederherstellen"),
+      el("p", {class:"h"}, "Die BBS zuerst stoppen, dann in der Kommandozeile: python3 -m phosphor restore DATEI. Dabei wird der jetzige Stand überschrieben."));
+    root.replaceChildren(overview, plan, second, list);
+  }
+  load();
+  return root;
+}
+
 // --- Werkzeuge ------------------------------------------------------------------------------------------------
 function viewTools() {
   const out = [];
-  const bk = el("button", {class:"b", onclick: () => act(bk, () => api("/api/backup", {}))}, "Jetzt sichern");
-  out.push(el("div", {class:"card"}, el("h2", {}, "Sicherung"),
-    el("p", {class:"sub"}, "Datenbank, Konfiguration, Themes und (je nach Einstellung) Dateien als .tar.gz in data/backups. Die tägliche Sicherung läuft automatisch. Wiederherstellen: python3 -m phosphor restore DATEI (BBS vorher stoppen)."),
-    bk, el("table", {style:"margin-top:12px"}, el("tr", {}, el("th", {}, "Datei"), el("th", {}, "Größe"), el("th", {}, "Zeit")),
-      S.backups.map(b => el("tr", {}, el("td", {}, b.name), el("td", {}, b.mb + " MB"), el("td", {}, new Date(b.time * 1000).toLocaleString(UI_LANG)))))));
   const pg = el("button", {class:"b sec", onclick: async () => { if (await askConfirm("Jetzt bereinigen?\n\nLöscht Nachrichten nach den Aufbewahrungsregeln, entfernt Konten ohne Anruf (nach Einstellung) und stuft abgelaufene Konten herab. Das lässt sich nicht rückgängig machen. Eine Sicherung vorher ist empfehlenswert.", {ok:"Bereinigen"})) act(pg, () => api("/api/purge", {})); }}, "Jetzt bereinigen");
   out.push(el("div", {class:"card"}, el("h2", {}, "Bereinigung"),
     el("p", {class:"sub"}, "Läuft täglich zur eingestellten Uhrzeit (Einstellungen → Sicherung & Wartung). Dort legst du fest, wie viele Nachrichten bleiben, wann inaktive Konten verschwinden und wie lange Probekonten gelten. Hier kannst du sie sofort ausführen."), pg));

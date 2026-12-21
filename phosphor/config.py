@@ -30,6 +30,9 @@ class Config:
     conn_ban_window: int = 120
     login_timeout: int = 0           # Sekunden bis zur Anmeldung (mit Registrierung); danach wird aufgelegt (0 = aus)
     block_countries: str = ""        # Länderkürzel, aus denen nichts angenommen wird („RU, CN“); Listen in config/countries/
+    backup_target: str = ""          # zweites Ziel der Sicherung (Ordner: USB-Stick, Netzlaufwerk, Cloud-Ordner)
+    backup_mirror: bool = True       # Dateibereiche dorthin abgleichen (nur Neues und Geändertes, nie löschen)
+    backup_command: str = ""         # Befehl nach jeder Sicherung, ohne Shell; {file} = Archiv
     ban_command: str = ""            # Programm bei jeder IP-Sperre, z. B. für die Firewall; {ip} wird ersetzt (kein Shell)
     bbs_location: str = ""           # Ort der BBS, als Bildschirmvariable |BL (z. B. "Berlin")
     log_level: str = "info"          # Protokoll: warning (nur Wichtiges), info oder debug
