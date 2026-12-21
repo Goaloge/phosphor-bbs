@@ -1,5 +1,9 @@
 # Änderungen nach Version
 
+## 0.83.0 (2026-12-21)
+
+- Netzbretter: Legt die BBS ein Brett oder einen Dateibereich ohne Beschreibung an, bestellt sie beim Hub selbst die Liste (%LIST an AreaFix bzw. FileFix, höchstens einmal pro Woche) und trägt die Beschreibungen ein.
+
 ## 0.82.2 (2026-12-21)
 
 - Brettliste: Rückfrage und Suchwort stehen in einer eigenen Zeile statt hinter der Tastenzeile.

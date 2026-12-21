@@ -71,6 +71,16 @@ class DescriptionTests(unittest.IsolatedAsyncioTestCase):
         sub._learn_list(SimpleNamespace(frm="FileFix", body=["GAMES    Games and demos"]))
         self.assertEqual(self.desc(s, "file_areas", local2), "Games and demos")
 
+    async def test_a_new_board_asks_the_hub_for_its_list_once(self):
+        s, sub = await self.boot()
+        link = sub.cfg.links[0]
+        link.netmail, link.uplink_password = True, "geheim"
+        s.db.create_user("sysop", "x", level=255)
+        sub._auto_board(link, "RTN_ADM")
+        sub._auto_board(link, "RTN_AMIGA")
+        sent = [(m["to_name"], m["body"]) for m in s.db.pending_netmail()]
+        self.assertEqual(sent, [("AreaFix", "%LIST")])
+
     async def test_descriptions_survive_a_restart(self):
         s, sub = await self.boot()
         sub._learn_list(SimpleNamespace(frm="AreaFix", body=["RTN_ADM   RetroNet administration"]))

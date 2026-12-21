@@ -586,7 +586,8 @@ class FtnManager:
             self._auto_desc = {k: {str(t).upper(): str(d)[:80] for t, d in (descs.get(k) or {}).items()} for k in ("m", "f")}
             self._auto = {"areas": {str(k).upper(): str(v) for k, v in (data.get("areas") or {}).items()},
                           "files": {str(k).upper(): str(v) for k, v in (data.get("files") or {}).items()},
-                          "day": str(data.get("day", "")), "count": int(data.get("count", 0))}
+                          "day": str(data.get("day", "")), "count": int(data.get("count", 0)),
+                          "asked": {str(k): int(v) for k, v in (data.get("asked") or {}).items()}}
         except (OSError, ValueError, AttributeError, TypeError):
             log.error("FTN: %s ist unlesbar, automatisch angelegte Bretter werden ignoriert", self.auto_file)
         for tag, local in self._auto["areas"].items():
@@ -653,6 +654,25 @@ class FtnManager:
                 n += 1
         if n:
             log.info("FTN: %d Beschreibungen aus der Liste von %s gemerkt", n, m.frm)
+
+    LIST_PAUSE = 7 * 86400                                   # höchstens einmal pro Woche und Gegenstelle nachfragen
+
+    def _ask_list(self, link: Link, robot: str = "AreaFix") -> bool:
+        """Die Bretterliste (%LIST) beim Hub bestellen: nur sie liefert die Beschreibungen. Geht beim nächsten Abruf raus."""
+        if not (link.netmail and link.uplink_password):
+            return False
+        asked = self._auto.setdefault("asked", {})
+        key = "%s %s" % (robot, link.address)
+        if time.time() - asked.get(key, 0) < self.LIST_PAUSE:
+            return False
+        user = self.server.db.get_user_by_handle(self.server.config.sysop_name)
+        if user is None:
+            return False
+        self.server.db.add_netmail_out(user["id"], robot, str(link.address), link.uplink_password[:71], "%LIST")
+        asked[key] = int(time.time())
+        self._save_auto()
+        log.info("FTN: Bretterliste bei %s (%s) bestellt, wegen der Beschreibungen", link.address, robot)
+        return True
 
     def _auto_local(self, tag: str, files: bool = False) -> str:
         """Ein freies Kürzel für das neue Brett (oder den Dateibereich): höchstens 20 Zeichen aus a-z, 0-9, _ und -."""
@@ -751,6 +771,8 @@ class FtnManager:
             self._auto["count"] += 1
             self._auto_dirty = True
             log.info("FTN: neuer Dateibereich %s (%s) von %s angelegt", local, tag, link.address)
+            if not desc and not self._auto_desc["f"].get(tag):
+                self._ask_list(link, "FileFix")
         if not link.receives(tag):
             link.tic_add.append(tag)
             self._subs_dirty.add(link.key)
@@ -779,6 +801,8 @@ class FtnManager:
                 self._auto["count"] += 1
                 self._auto_dirty = True
                 log.info("FTN: neues Brett %s (%s) von %s angelegt", local, tag, link.address)
+                if not self._auto_desc["m"].get(tag):
+                    self._ask_list(link)                     # Beschreibungen beim Hub holen
             if self.name and getattr(self.server, "ftn", None) is not None:
                 self.server.ftn.foreign_tags.add(tag)        # gehört diesem Netz, nicht dem Hauptnetz
         if tag not in link.areas:
@@ -902,6 +926,18 @@ class FtnManager:
             wanted = self._wanted_desc("m", tag)
             if area["description"] != wanted and self.name and self._is_default_desc("m", tag, area["description"]):
                 db.update_area("m", area["id"], description=wanted[:80])
+        self._ask_for_missing()
+
+    def _ask_for_missing(self) -> None:
+        if not self.cfg.auto_boards:
+            return
+        db = self.server.db
+        for link in self.cfg.links:
+            for tag in link.areas:
+                row = db.area_by_echotag(tag)
+                if row and not self._auto_desc["m"].get(tag) and self._is_default_desc("m", tag, row["description"]):
+                    self._ask_list(link)
+                    break
 
     def _rename_folder(self, old: str, new: str) -> None:
         db = self.server.db

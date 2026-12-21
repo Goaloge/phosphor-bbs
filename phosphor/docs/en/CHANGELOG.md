@@ -1,5 +1,9 @@
 # Changes by version
 
+## 0.83.0 (2026-12-21)
+
+- Network boards: when the BBS creates a board or file area without a description, it asks the hub for its list itself (%LIST to AreaFix or FileFix, at most once a week) and fills in the descriptions.
+
 ## 0.82.2 (2026-12-21)
 
 - Board list: the question and the search word are on a line of their own instead of after the key line.
