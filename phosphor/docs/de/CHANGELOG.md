@@ -1,5 +1,10 @@
 # Änderungen nach Version
 
+## 0.82.2 (2026-12-21)
+
+- Brettliste: Rückfrage und Suchwort stehen in einer eigenen Zeile statt hinter der Tastenzeile.
+- Bretter und Dateibereiche anderer Netze heißen in der Beschreibung nicht mehr „FidoNet“, sondern tragen den Netznamen.
+
 ## 0.82.1 (2026-12-21)
 
 - Die Konfiguration `bbs.json` (mit Relay- und Uplink-Passwörtern) wird nur noch für den Besitzer lesbar geschrieben (Rechte 600).

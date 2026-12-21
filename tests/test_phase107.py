@@ -41,7 +41,7 @@ class DescriptionTests(unittest.IsolatedAsyncioTestCase):
         link = sub.cfg.links[0]
         sub._auto_board(link, "RTN_ADM")
         tag = sub.cfg.areas["RTN_ADM"]["area"]
-        self.assertEqual(self.desc(s, "msg_areas", tag), "FidoNet echo RTN_ADM")
+        self.assertEqual(self.desc(s, "msg_areas", tag), "%s echo RTN_ADM" % sub.name)
         msg = SimpleNamespace(frm="AreaFix", body=["Available areas:", "", "RTN_ADM      - RetroNet administration", "RTN_AMIGA    Commodore Amiga", "Zeilen ohne Namen", "OK"])
         sub._learn_list(msg)
         self.assertEqual(self.desc(s, "msg_areas", tag), "RetroNet administration")
@@ -67,7 +67,7 @@ class DescriptionTests(unittest.IsolatedAsyncioTestCase):
         local = sub.auto_file_area(link, "UTIL_WIN", "Windows utilities")
         self.assertEqual(self.desc(s, "file_areas", local), "Windows utilities")
         local2 = sub.auto_file_area(link, "GAMES")
-        self.assertEqual(self.desc(s, "file_areas", local2), "FidoNet file area GAMES")
+        self.assertEqual(self.desc(s, "file_areas", local2), "%s file area GAMES" % sub.name)
         sub._learn_list(SimpleNamespace(frm="FileFix", body=["GAMES    Games and demos"]))
         self.assertEqual(self.desc(s, "file_areas", local2), "Games and demos")
 

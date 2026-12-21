@@ -1,5 +1,10 @@
 # Changes by version
 
+## 0.82.2 (2026-12-21)
+
+- Board list: the question and the search word are on a line of their own instead of after the key line.
+- Boards and file areas of other networks no longer say “FidoNet” in their description but carry the network name.
+
 ## 0.82.1 (2026-12-21)
 
 - The configuration `bbs.json` (with relay and uplink passwords) is now written readable by the owner only (mode 600).

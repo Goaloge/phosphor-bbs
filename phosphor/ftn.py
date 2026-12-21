@@ -603,9 +603,14 @@ class FtnManager:
     # --- Beschreibungen der Bretter und Dateibereiche ---
     _DESC_LINE = re.compile(r"^\s*([A-Z0-9][A-Z0-9_.\-]{2,39})\s*[-:=]*\s+(\S.{2,}?)\s*$")
 
-    @staticmethod
-    def _default_desc(kind: str, tag: str) -> str:
-        return ("FidoNet echo %s" if kind == "m" else "FidoNet file area %s") % tag
+    def _default_desc(self, kind: str, tag: str) -> str:
+        """Standardzeile mit dem Namen des Netzes (ohne eigenen Namen: das Hauptnetz FidoNet)."""
+        return ("%s echo %s" if kind == "m" else "%s file area %s") % (self.name or "FidoNet", tag)
+
+    def _is_default_desc(self, kind: str, tag: str, text: str) -> bool:
+        # auch die frühere Zeile mit „FidoNet“ bei anderen Netzen zählt noch als Standard
+        old = ("FidoNet echo %s" if kind == "m" else "FidoNet file area %s") % tag
+        return text in ("", old, self._default_desc(kind, tag))
 
     def _wanted_desc(self, kind: str, tag: str) -> str:
         return self._auto_desc[kind].get(tag.upper(), "") or self._default_desc(kind, tag.upper())
@@ -622,7 +627,7 @@ class FtnManager:
         row = self._area_row(kind, tag)
         if row is None or not text:
             return False
-        if row["description"] not in ("", self._default_desc(kind, tag.upper())):
+        if not self._is_default_desc(kind, tag.upper(), row["description"]):
             return False                                      # vom Sysop geschrieben: nicht überschreiben
         self.server.db.update_area(kind, row["id"], description=text[:80])
         return True
@@ -890,10 +895,13 @@ class FtnManager:
                 continue
             area = db.area_by_tag(local)
             if area is None:
-                db.create_area(local, str(spec.get("name") or tag), "FidoNet echo %s" % tag)
+                db.create_area(local, str(spec.get("name") or tag), self._default_desc("m", tag))
                 area = db.area_by_tag(local)
             if area["echotag"].upper() != tag:
                 db.set_echotag(area["id"], tag)
+            wanted = self._wanted_desc("m", tag)
+            if area["description"] != wanted and self.name and self._is_default_desc("m", tag, area["description"]):
+                db.update_area("m", area["id"], description=wanted[:80])
 
     def _rename_folder(self, old: str, new: str) -> None:
         db = self.server.db

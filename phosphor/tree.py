@@ -83,6 +83,8 @@ async def _subscribe_keys(s, ev: str, rows, at: int, areas, by_id, cur, off, onl
         return
     targets = [a for a in areas if _inside(by_id, a, cur) and (not word or _matches(a, word))]
     targets = [a for a in targets if (a["id"] in off) == (ev == "A")]          # nur, was sich ändern würde
+    if targets and listview.enabled(s):
+        await s.term.send("\r\x1b[K")                                  # die Frage ersetzt die Tastenzeile
     if targets and await s.confirm("tree.sub.all.ask" if ev == "A" else "tree.sub.none.ask", ev == "A", n=len(targets)):
         db.set_newscan_many(uid, [a["id"] for a in targets], ev == "A")
 
@@ -156,6 +158,7 @@ async def browse(s, kind: str, open_area: OpenArea, title_key: str, header_key: 
                 only, last[cur] = not only, 0
                 continue
             if ev == "/":
+                await s.term.send("\r\x1b[K")
                 word, last[cur] = (await s.prompt("tree.sub.search", 30)).strip().lower(), 0
                 continue
             if ev == "enter":
