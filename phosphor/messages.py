@@ -463,7 +463,7 @@ async def msg_scan_areas(s, arg: str) -> None:
         off = db.newscan_off(uid)
         pages = (len(areas) + size - 1) // size
         page %= pages
-        await s.say("scan.areas.title", page=page + 1, pages=pages)
+        await s.head("head_scan", "scan.areas.title", keep=True, clear=True, page=page + 1, pages=pages)
         for n, a in list(enumerate(areas, 1))[page * size:(page + 1) * size]:
             await s.term.send("|14%3d %s|07 %s\n" % (n, "|08[ ]" if a["id"] in off else "|10[x]", esc(a["name"])))
         await s.say("scan.areas.prompt", nl=False)
@@ -568,7 +568,7 @@ async def msg_quickscan(s, arg: str) -> None:
         if not hits:
             await s.say("msg.scan.none")
             return await s.pause()
-        await s.say("quick.title", n=len(hits), more=s.t("search.more") if more else "")
+        await s.head("head_scan", "quick.title", keep=True, clear=True, n=len(hits), more=s.t("search.more") if more else "")
         await s.say("search.header")
         rows = ["|07%3d |13%s|15%s|11%s|08%s" % (n, _col(areas[h["area_id"]]["tag"], 14), _col(h["from_handle"], 16),
                                                  _col(h["subject"], 26), _ts(h["created"])) for n, h in enumerate(hits, 1)]
@@ -701,7 +701,7 @@ async def mail(s, arg: str) -> None:
     s.activity = "mail"
     while True:
         box = db.inbox(s.user["id"])
-        await s.say("mail.title")
+        await s.head("head_mail", "mail.title")
         if box:
             await s.say("mail.header")
             from . import ftn
@@ -774,7 +774,7 @@ async def sent_mail(s) -> None:
     db, uid = s.server.db, s.user["id"]
     while True:
         box = db.sent_mail(uid)[:100]
-        await s.say("sent.title")
+        await s.head("head_mail", "sent.title", keep=True)
         if not box:
             await s.say("sent.empty")
             return await s.pause()
@@ -874,7 +874,7 @@ async def msg_search(s, arg: str) -> None:
 async def oneliners(s, arg: str) -> None:
     db = s.server.db
     s.activity = "oneliners"
-    await s.say("one.title")
+    await s.head("head_oneliners", "one.title")
     rows = db.recent_oneliners(12)
     if not rows:
         await s.say("one.empty")

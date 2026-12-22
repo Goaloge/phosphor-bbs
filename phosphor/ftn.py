@@ -2086,7 +2086,7 @@ async def nodelist_search(s, arg: str) -> None:
     if nl is None:
         await s.say("nodelist.off")
         return await s.pause()
-    await s.say("nodelist.title", title=esc(nl.title or nl.path), n=len(nl))
+    await s.head("head_nodelist", "nodelist.title", keep=True, title=esc(nl.title or nl.path), n=len(nl))
     text = (await s.prompt("nodelist.search", 40)).strip()
     if not text:
         return
@@ -2108,7 +2108,7 @@ def _install_admin() -> None:
     async def adm_ftn(s, arg: str) -> None:
         mgr = getattr(s.server, "ftn", None)
         while True:
-            await s.say("adm.ftn.title")
+            await s.head("head_sysop", "adm.ftn.title", keep=True, clear=True)
             if mgr is None or not mgr.cfg.enabled:
                 await s.say("adm.ftn.off")
                 return await s.pause()

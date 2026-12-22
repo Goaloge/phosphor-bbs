@@ -290,7 +290,7 @@ async def qwk_areas(s, arg: str) -> None:
     chosen = db.qwk_selection(s.user["id"])
     on = {a["id"] for a in areas} if chosen is None else set(chosen)
     while True:
-        await s.say("qwk.areas.title")
+        await s.head("head_scan", "qwk.areas.title", keep=True, clear=True)
         for n, a in enumerate(areas, 1):
             await s.term.send("|14%3d |%s%s|07 %s\n" % (n, "10[x]" if a["id"] in on else "08[ ]", "", esc(a["name"])))
         await s.say("qwk.areas.prompt", nl=False)

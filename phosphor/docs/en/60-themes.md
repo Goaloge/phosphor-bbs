@@ -37,6 +37,34 @@ Name: `name[.language][.w<width>][.v<nr>].ans`
 
 Colour codes and placeholders are listed in the reference "configuration files and codes". Files are UTF-8 and are sent as UTF-8, CP437 or ASCII depending on the terminal.
 
+## Page headers
+Simple pages have a header screen (two lines) that can be changed in the ANSI editor. With ANSI it replaces the title line; without ANSI or without the screen the title line stays. The default theme and Gehirn ship all of them:
+
+| Screen | Page |
+| --- | --- |
+| `head_toplists` | Hall of fame |
+| `head_who` | Who is online |
+| `head_callers` | Last callers |
+| `head_userlist` | User list |
+| `head_oneliners` | One-liners |
+| `head_poll` | Polls |
+| `head_profile` | My profile (view) |
+| `head_nodelist` | Nodelist (the title line with the node count stays below) |
+| `head_mail` | Private mail |
+| `head_stats` | Statistics (days, messages, usage, year; the title line with the numbers stays below) |
+| `head_sysinfo` | System information |
+| `head_timebank` | Time bank |
+| `head_help` | Manual |
+| `head_gallery` | ANSI gallery (the page line stays below) |
+| `head_sysop` | all pages in the sysop area (users, groups, areas, settings, nodes, statistics, backup, IP lists, plugins, FidoNet; the title line stays below) |
+| `head_chat` | Chat |
+| `head_doors` | Doors and games |
+| `head_ranks` | Ranks and levels |
+| `head_scan` | search for new messages (area choice, quick scan, QWK areas) |
+| `head_messages`, `head_files`, `head_bbslist` | message, file and BBS lists (above the frame) |
+
+There are also `bbs_detail` (card of a BBS entry) and `sysopchat_ring` and `sysopchat_split` (see Chat).
+
 ## Menu timers
 
 A menu can act on its own when nobody presses a key for a while. On the menu in `menus.json`:

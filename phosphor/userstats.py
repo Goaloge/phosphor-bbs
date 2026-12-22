@@ -43,7 +43,7 @@ async def usage(s, arg: str) -> None:
     hours = [0] * 24
     for (at,) in s.server.db.conn.execute("SELECT at FROM calls WHERE at>=?", (int(time.time()) - days * 86400,)):
         hours[time.localtime(at).tm_hour] += 1
-    await s.say("stats.usage", n=days)
+    await s.head("head_stats", "stats.usage", clear=True, keep=True, n=days)
     await _bars(s, [("%02d:00" % h, v) for h, v in enumerate(hours)])
     await s.pause()
 
@@ -52,7 +52,7 @@ async def usage(s, arg: str) -> None:
 async def daystats(s, arg: str) -> None:
     """Anrufe, Nachrichten und neue Benutzer je Tag (Vorgabe 14 Tage)."""
     days = _num(arg, 14, 1, 60)
-    await s.say("stats.days", n=days)
+    await s.head("head_stats", "stats.days", clear=True, keep=True, n=days)
     now = time.localtime()
     ids = [a["id"] for a in _visible_areas(s)] or [0]
     marks = ",".join("?" * len(ids))
@@ -75,7 +75,7 @@ async def msgstats(s, arg: str) -> None:
     rows = [(a["name"], _count(s, "SELECT COUNT(*) FROM messages WHERE deleted=0 AND created>=? AND area_id=?", since, a["id"]))
             for a in _visible_areas(s)]
     rows = sorted((r for r in rows if r[1]), key=lambda r: (-r[1], r[0].casefold()))
-    await s.say("stats.msgs", n=days, total=sum(v for _, v in rows))
+    await s.head("head_stats", "stats.msgs", clear=True, keep=True, n=days, total=sum(v for _, v in rows))
     await _bars(s, [(esc(n), v) for n, v in rows[:15]])
     if not rows:
         await s.say("stats.none")
@@ -93,7 +93,7 @@ async def sysinfo(s, arg: str) -> None:
             ("sys.calls", _count(s, "SELECT COUNT(*) FROM calls")),
             ("sys.msgs", _count(s, "SELECT COUNT(*) FROM messages WHERE deleted=0")),
             ("sys.files", _count(s, "SELECT COUNT(*) FROM files WHERE status='ok'"))]
-    await s.say("sys.title")
+    await s.head("head_sysinfo", "sys.title", clear=True)
     for key, value in rows:
         await s.term.send("|11%-18s|15%s|07\n" % (s.t(key), value))
     await s.pause()
@@ -104,7 +104,7 @@ async def levels_overview(s, arg: str) -> None:
     """Die Stufen aus dem Stufen-Editor mit ihren Grenzen; die eigene ist markiert."""
     table = s.server.config.levels
     mine = table.row(s.level).get("level")          # row() liest die Datei bei Bedarf neu
-    await s.say("levels.title", level=s.level)
+    await s.head("head_ranks", "levels.title", keep=True, clear=True, level=s.level)
     if not table.rows:
         await s.say("levels.none")
     for row in table.rows:
@@ -128,7 +128,7 @@ async def yearstats(s, arg: str) -> None:
         calls.append(("%02d/%d" % (month, year), _count(s, "SELECT COUNT(*) FROM calls WHERE at>=? AND at<?", lo, hi)))
         msgs.append(("%02d/%d" % (month, year), _count(s, "SELECT COUNT(*) FROM messages WHERE deleted=0 AND created>=? "
                                                           "AND created<? AND area_id IN (%s)" % marks, lo, hi, *ids)))
-    await s.say("stats.year.calls", year=year, total=sum(v for _, v in calls))
+    await s.head("head_stats", "stats.year.calls", clear=True, keep=True, year=year, total=sum(v for _, v in calls))
     await _bars(s, calls)
     await s.pause()
     await s.say("stats.year.msgs", year=year, total=sum(v for _, v in msgs))

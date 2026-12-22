@@ -1,5 +1,9 @@
 # Änderungen nach Version
 
+## 0.88.0 (2026-12-22)
+
+- Kopfbilder für die einfachen Seiten: Ruhmeshalle, Wer ist online, Letzte Anrufer, Benutzerliste, One-Liner, Umfragen, Meine Akte, Nodelist, Private Post, Statistiken, Systeminformation, Zeitbank, Handbuch, ANSI-Galerie, Sysop-Bereich, Chat, Türen und Ränge. Mit ANSI ersetzen sie die Titelzeile; sie sind Bilder des Themes (`head_toplists`, `head_who` …) und im ANSI-Editor änderbar. Standard-Theme und Gehirn bringen eigene mit.
+
 ## 0.87.0 (2026-12-22)
 
 - Sysop-Chat: Wer den Sysop ruft, sieht zuerst ein Ruf-Fenster („Der Sysop wird gerufen“, mit laufender Anzeige, Wartezeit und Esc zum Abbrechen). Erst wenn der Sysop annimmt, wird daraus der geteilte Bildschirm.

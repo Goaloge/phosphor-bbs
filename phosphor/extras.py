@@ -115,7 +115,7 @@ async def poll(s, arg: str) -> None:
     s.activity = "voting booth"
     while True:
         polls = db.list_polls(s.level, s.user["id"])
-        await s.say("poll.title")
+        await s.head("head_poll", "poll.title")
         if not polls:
             await s.say("poll.none")
             await s.pause()
@@ -164,7 +164,7 @@ async def adm_polls(s, arg: str) -> None:
     s.activity = "polls admin"
     while True:
         polls = db.list_polls(255, s.user["id"])
-        await s.say("poll.adm.title")
+        await s.head("head_poll", "poll.adm.title", keep=True)
         for n, p in enumerate(polls[:99], 1):
             state = s.t("poll.closed" if p["closed"] else "poll.open")
             if p["required"]:
@@ -335,7 +335,7 @@ async def adm_bbslist(s, arg: str) -> None:
     status = "pending"
     while True:
         rows = db.list_bbs(status)[:99]
-        await s.say("bbs.adm.title", state=s.t("bbs.adm." + status), n=len(rows))
+        await s.head("head_bbslist", "bbs.adm.title", keep=True, state=s.t("bbs.adm." + status), n=len(rows))
         if not rows:
             await s.say("bbs.none")
         for n, b in enumerate(rows, 1):
@@ -410,7 +410,7 @@ async def toplists(s, arg: str) -> None:
     only = TOP_NAMES.get(arg.strip().lower())
     if only:
         lists = [(k, r) for k, r in lists if k == only]
-    await s.say("top.title")
+    await s.head("head_toplists", "top.title", clear=True)
     for key, rows in lists:
         if not rows and not only:
             continue

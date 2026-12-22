@@ -55,7 +55,7 @@ async def node_msg(s, arg: str) -> None:
 
 @action("who")
 async def who(s, arg: str) -> None:
-    await s.say("who.title")
+    await s.head("head_who", "who.title")
     await s.say("who.header")
     for node, sess in sorted(s.server.nodes.items()):
         hidden = bool(sess.user and sess.user.get("invisible"))
@@ -72,7 +72,7 @@ async def who(s, arg: str) -> None:
 
 @action("callers")
 async def callers(s, arg: str) -> None:
-    await s.say("callers.title")
+    await s.head("head_callers", "callers.title")
     count = min(99, max(1, int(arg))) if arg.strip().isdigit() else 10
     for row in s.server.db.recent_calls(count):
         await s.term.send("|15%-22s|07%-20s|08%s|07\n" % (
@@ -83,7 +83,7 @@ async def callers(s, arg: str) -> None:
 @action("profile_info")
 async def profile_info(s, arg: str) -> None:
     u = s.user
-    await s.say("profile.title")
+    await s.head("head_profile", "profile.title")
     for key, value in (("profile.handle", u["handle"]), ("profile.realname", u["real_name"] or "-"),
                        ("profile.email", u["email"] or "-"), ("profile.location", u["location"] or "-"),
                        ("profile.level", u["level"]), ("profile.calls", u["call_count"]),
@@ -140,7 +140,7 @@ async def help_manual(s, arg: str) -> None:
     sections = list(dict.fromkeys(p["section"] for p in pages))
     section = None if len(sections) > 1 else sections[0]
     while True:
-        await s.say("help.title", version=__version__)
+        await s.head("head_help", "help.title", clear=True, keep=True, version=__version__)
         listed = sections if section is None else [p for p in pages if p["section"] == section]
         for n, entry in enumerate(listed, 1):
             await s.term.send("|14%3d|07 %s\n" % (n, esc(entry if section is None else entry["title"])))
@@ -176,7 +176,7 @@ async def twit_list(s, arg: str) -> None:
     db, uid = s.server.db, s.user["id"]
     while True:
         names = db.twits(uid)
-        await s.say("twit.title")
+        await s.head("head_profile", "twit.title", keep=True)
         if not names:
             await s.say("twit.empty")
         for name in names:
@@ -391,7 +391,7 @@ async def edit_signature(s, arg: str) -> None:
         return await s.pause()
     db = s.server.db
     current = (db.get_user(s.user["id"])["signature"] or "").strip("\n")
-    await s.say("sig.title", n=n)
+    await s.head("head_profile", "sig.title", keep=True, n=n)
     if current:
         for line in current.split("\n"):
             await s.term.send("|08> |07%s\n" % esc(line))
@@ -425,7 +425,7 @@ async def timebank(s, arg: str) -> None:
     while True:
         bank = db.get_user(uid)["bank_minutes"]
         left = s.time_left()
-        await s.say("tb.title")
+        await s.head("head_timebank", "tb.title")
         await s.say("tb.status", bank=bank, cap=cap)
         if left is None:
             await s.say("tb.unlimited")
@@ -464,7 +464,7 @@ async def _ask_minutes(s, key: str, top: int) -> int:
 
 @action("userlist")
 async def userlist(s, arg: str) -> None:
-    await s.say("sysop.users.title")
+    await s.head("head_userlist", "sysop.users.title")
     for u in s.server.db.list_users():
         flag = "|12L" if u["locked"] else " "
         await s.term.send("|15%-22s|07%-5s%-18s%s %s|07\n" % (

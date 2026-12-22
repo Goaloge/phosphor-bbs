@@ -1,5 +1,9 @@
 # Changes by version
 
+## 0.88.0 (2026-12-22)
+
+- Header screens for the simple pages: hall of fame, who is online, last callers, user list, one-liners, polls, my profile, nodelist, private mail, statistics, system information, time bank, manual, ANSI gallery, sysop area, chat, doors and ranks. With ANSI they replace the title line; they are screens of the theme (`head_toplists`, `head_who` …) and editable in the ANSI editor. The default theme and Gehirn ship their own.
+
 ## 0.87.0 (2026-12-22)
 
 - Sysop chat: whoever pages the sysop first sees a calling window (“Calling the sysop”, with a moving bar, the waiting time and Esc to cancel). Only when the sysop answers does it become the split screen.

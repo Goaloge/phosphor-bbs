@@ -567,7 +567,7 @@ async def doors_menu(s, arg: str) -> None:
         bar = choice.enabled(s)
         drawn = bool(doors) and await _door_screen(s, doors, sel if bar else -1)
         if not drawn:
-            await s.say("doors.title")
+            await s.head("head_doors", "doors.title", clear=True)
         if not doors:
             await s.say("doors.none")
             await s.pause()

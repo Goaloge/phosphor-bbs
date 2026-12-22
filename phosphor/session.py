@@ -141,6 +141,17 @@ class Session:
     async def say(self, key: str, nl: bool = True, **kw: Any) -> None:
         await self.term.send(self.t(key, **kw) + ("|07\n" if nl else ""), self.ctx())
 
+    async def head(self, screen: str, key: str, clear: bool = False, keep: bool = False, **kw: Any) -> None:
+        """Kopf einer Seite: das Bild `screen` des Themes (nur mit ANSI), sonst die Titelzeile `key`. Mit `keep` steht die Titelzeile
+        auch unter dem Bild (wenn sie Zahlen enthält), mit `clear` wird der Bildschirm vorher gelöscht."""
+        text = self.theme.screen(screen, self.lang, self.term.columns) if self.term.ansi else None
+        if text is None:
+            await self.say(key, **kw)
+            return
+        await self.term.send(("|CL" if clear else "\n") + text.rstrip("\n") + "|07\n", self.ctx())
+        if keep:                                                   # die Titelzeile ohne ihr eigenes „Bildschirm löschen“
+            await self.term.send(self.t(key, **kw).replace("|CL", "").lstrip("\n") + "|07\n", self.ctx())
+
     async def show(self, screen: str) -> bool:
         text = None
         if not self.term.ansi:                                 # Terminal ohne ANSI: schlichte Variante `<name>_plain`, falls es sie gibt

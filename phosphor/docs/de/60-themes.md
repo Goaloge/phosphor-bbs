@@ -37,6 +37,34 @@ Farben: `|00`–`|15` Vordergrund, `|16`–`|23` Hintergrund, `|CL` löschen, `|
 Platzhalter: `|UN` Handle, `|BN` BBS-Name, `|BL` Ort der BBS (Einstellung `bbs_location`), `|SY` Sysop, `|ND` Node, `|OL` online, `|UC` Mitglieder, `|DT` `|TM` Datum/Zeit, `|SL` Stufe.
 Dateien sind UTF-8; sie werden je nach Terminal als UTF-8, CP437 oder ASCII ausgegeben.
 
+## Kopfbilder der Seiten
+Einfache Seiten haben ein Kopfbild (zwei Zeilen), das im ANSI-Editor änderbar ist. Mit ANSI ersetzt es die Titelzeile, ohne ANSI oder ohne Bild bleibt die Titelzeile. Das Standard-Theme und Gehirn bringen alle mit:
+
+| Bild | Seite |
+| --- | --- |
+| `head_toplists` | Ruhmeshalle |
+| `head_who` | Wer ist online |
+| `head_callers` | Letzte Anrufer |
+| `head_userlist` | Benutzerliste |
+| `head_oneliners` | One-Liner |
+| `head_poll` | Umfragen |
+| `head_profile` | Meine Akte (Profil ansehen) |
+| `head_nodelist` | Nodelist (die Titelzeile mit der Zahl der Knoten bleibt darunter) |
+| `head_mail` | Private Post |
+| `head_stats` | Statistiken (Tage, Nachrichten, Nutzung, Jahr; die Titelzeile mit den Zahlen bleibt darunter) |
+| `head_sysinfo` | Systeminformation |
+| `head_timebank` | Zeitbank |
+| `head_help` | Handbuch |
+| `head_gallery` | ANSI-Galerie (die Seitenzeile bleibt darunter) |
+| `head_sysop` | alle Seiten im Sysop-Bereich (Benutzer, Gruppen, Bereiche, Einstellungen, Knoten, Statistik, Sicherung, IP-Listen, Plugins, FidoNet; die Titelzeile bleibt darunter) |
+| `head_chat` | Chat |
+| `head_doors` | Türen und Spiele |
+| `head_ranks` | Ränge und Stufen |
+| `head_scan` | Suche nach neuen Nachrichten (Bereichsauswahl, Schnellsuche, QWK-Bereiche) |
+| `head_messages`, `head_files`, `head_bbslist` | Nachrichten-, Datei- und BBS-Liste (über dem Rahmen) |
+
+Dazu kommen die Bilder `bbs_detail` (Karte eines BBS-Eintrags) sowie `sysopchat_ring` und `sysopchat_split` (siehe Chat).
+
 ## Menü-Timer
 
 Ein Menü kann selbst etwas tun, wenn eine Weile niemand eine Taste drückt. In `menus.json` beim Menü:

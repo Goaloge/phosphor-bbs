@@ -76,7 +76,7 @@ async def adm_users(s, arg: str) -> None:
     db = s.server.db
     while True:
         users = db.list_users()
-        await s.say("adm.users.title")
+        await s.head("head_sysop", "adm.users.title", keep=True)
         await s.say("adm.users.header")
         rows = []
         for n, u in enumerate(users, 1):
@@ -249,7 +249,7 @@ async def adm_groups(s, arg: str) -> None:
     db = s.server.db
     while True:
         groups = db.list_groups()
-        await s.say("adm.groups.title")
+        await s.head("head_sysop", "adm.groups.title", keep=True)
         if not groups:
             await s.say("adm.groups.none")
         for n, g in enumerate(groups, 1):
@@ -352,7 +352,7 @@ async def adm_areas(s, arg: str) -> None:
         up = lambda f: f["parent_id"] if f["parent_id"] in by_id else None
         subs = [f for f in folders if up(f) == cur]
         here = [a for a in db.all_areas(kind) if (a["folder_id"] if a["folder_id"] in by_id else None) == cur]
-        await s.say("adm.areas.title" + kind)
+        await s.head("head_sysop", "adm.areas.title" + kind, keep=True)
         if cur is not None:
             await s.say("adm.tree.path", path=esc(" / ".join(tree.breadcrumb(by_id, cur))))
         rows = [("folder", f) for f in subs] + [("area", a) for a in here]
@@ -589,7 +589,7 @@ EDITABLE = [("bbs_name", "str", 0, 0), ("allow_new_users", "bool", 0, 0), ("new_
 async def adm_config(s, arg: str) -> None:
     cfg = s.server.config
     while True:
-        await s.say("adm.config.title")
+        await s.head("head_sysop", "adm.config.title", keep=True)
         for n, (key, typ, lo, hi) in enumerate(EDITABLE, 1):
             val = getattr(cfg, key)
             shown = ("on" if val else "off") if typ == "bool" else (str(val) if str(val) else "-")
@@ -736,7 +736,7 @@ async def _spy(s, node: int, target) -> None:
 async def adm_nodes(s, arg: str) -> None:
     server = s.server
     while True:
-        await s.say("adm.nodes.title")
+        await s.head("head_sysop", "adm.nodes.title", keep=True)
         await s.say("adm.nodes.header")
         for node, sess in sorted(server.nodes.items()):
             who = sess.user["handle"] if sess.user else s.t("who.login")
@@ -802,7 +802,7 @@ async def adm_stats(s, arg: str) -> None:
                                                       st["pending"], s.t("adm.stats.pending"))),
             ("adm.stats.downloads", st["downloads"]),
             ("adm.stats.dbsize", human(db_file.stat().st_size if db_file.exists() else 0))]
-    await s.say("adm.stats.title")
+    await s.head("head_sysop", "adm.stats.title", keep=True)
     for key, value in rows:
         await s.term.send("|11%-22s|15%s|07\n" % (s.t(key), esc(str(value))))
     days = db.calls_per_day(7)
@@ -846,7 +846,7 @@ async def adm_log(s, arg: str) -> None:
 async def adm_system(s, arg: str) -> None:
     server = s.server
     while True:
-        await s.say("adm.sys.title")
+        await s.head("head_sysop", "adm.sys.title", keep=True)
         files = backup.list_backups(server.base_dir)
         if not files:
             await s.say("adm.sys.nobackups")
@@ -874,7 +874,7 @@ async def adm_iplists(s, arg: str) -> None:
     names = {"B": "black", "W": "white"}
     while True:
         counts = lists.summary()
-        await s.say("adm.ip.title", b=counts["blacklist"], w=counts["whitelist"])
+        await s.head("head_sysop", "adm.ip.title", keep=True, b=counts["blacklist"], w=counts["whitelist"])
         for label, which in (("adm.ip.black", "black"), ("adm.ip.white", "white")):
             entries = lists.entries(which)
             await s.say(label, n=len(entries), items=esc(", ".join(entries[:6]) + (" ..." if len(entries) > 6 else "") or "-"))
@@ -917,7 +917,7 @@ async def adm_iplists(s, arg: str) -> None:
 @admin("adm_plugins")
 async def adm_plugins(s, arg: str) -> None:
     pm = s.server.plugins
-    await s.say("adm.plugins.title")
+    await s.head("head_sysop", "adm.plugins.title", keep=True)
     if not pm.loaded and not pm.errors:
         await s.say("adm.plugins.none")
     for name, api in sorted(pm.loaded.items()):

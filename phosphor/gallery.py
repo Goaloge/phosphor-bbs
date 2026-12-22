@@ -68,7 +68,7 @@ async def gallery(s, arg: str) -> None:
     while True:
         pages = (len(found) - 1) // size + 1
         await s.term.send("|CL")
-        await s.say("gallery.title", page=page + 1, pages=pages)
+        await s.head("head_gallery", "gallery.title", keep=True, page=page + 1, pages=pages)
         for n, p in enumerate(found[page * size:(page + 1) * size], page * size + 1):
             by = " / ".join(x for x in (p.get("author"), p.get("group")) if x)
             await s.term.send("|11%3d |15%s |08%s|07\n" % (n, esc(p["title"][:35].ljust(35)), esc(by[:34])))

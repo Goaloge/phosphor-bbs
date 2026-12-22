@@ -164,7 +164,7 @@ async def chat(s, arg: str) -> None:
     server = s.server
     s.activity = "chat"
     hub.join(s, DEFAULT_ROOM)
-    await s.say("chat.title")
+    await s.head("head_chat", "chat.title", keep=True, clear=True)
     await s.say("chat.help")
     await s.term.send("|08>|07 |15")
     buf: List[str] = []

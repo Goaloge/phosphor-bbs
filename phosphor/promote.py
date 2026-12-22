@@ -114,7 +114,7 @@ async def ranks(s, arg: str) -> None:
             await s.say("rank.none")
         return await s.pause()
     have = stats(s.server.db, s.server.db.get_user(s.user["id"]))
-    await s.say("rank.title")
+    await s.head("head_ranks", "rank.title", keep=True)
     await s.say("rank.you", level=s.level, calls=have["calls"], posts=have["posts"], uploads=have["uploads"], points=have["points"], days=have["days"])
     await s.say("rank.header")
     used = 6
