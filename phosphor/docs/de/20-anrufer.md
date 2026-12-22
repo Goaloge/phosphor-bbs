@@ -23,7 +23,7 @@ Nach der Anmeldung zeigt die BBS neue Nachrichten, Post, Dateien und Umfragen an
 - `P` dein Profil, `Q` auflegen
 
 ## Nachrichten
-- `A` Bereiche durchgehen. Beim Lesen kannst du blättern, antworten, neu schreiben, die Liste zeigen (`L`), zu einer Nummer springen (`J`) und eigene Beiträge löschen (`D`).
+- `A` Bereiche durchgehen. Beim Lesen kannst du blättern, antworten, neu schreiben, die Liste zeigen (`L`), zu einer Nummer springen (`J`) und eigene Beiträge löschen (`D`). Antworten hängen zusammen: Über der Nachricht steht, worauf sie antwortet; `O` springt zur Vorlage, `E` zur ersten Antwort darauf und `X` zur nächsten Antwort auf dieselbe Vorlage.
 - `N` liest alle neuen Nachrichten Bereich für Bereich.
 - `K` Kurzübersicht: alle neuen Nachrichten als Liste. Nummer liest, `M` markiert alles als gelesen. Liest du eine neuere vor einer älteren, bleibt sie als neu markiert.
 - `B` wählt, welche Bereiche durchsucht werden. Neue Bereiche sind automatisch dabei.

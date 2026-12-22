@@ -4,6 +4,8 @@ Das Ziel steht nur im Menü, das der Sysop schreibt; Anrufer können keine Adres
 from __future__ import annotations
 
 import asyncio
+import ipaddress
+import socket
 import time
 from typing import Tuple
 
@@ -65,20 +67,49 @@ class TelnetClient:
         return bytes(out), bytes(reply)
 
 
+async def public_address(host: str, port: int) -> Tuple[str, str]:
+    """Löst `host` auf und prüft, ob jede Adresse im öffentlichen Internet liegt.
+
+    Rückgabe `(Ergebnis, Adresse)`: `ok` mit der Adresse, zu der verbunden wird (so kann der Name zwischen Prüfung und
+    Verbindung nicht auf eine interne Adresse umspringen), `private` für interne, Loopback-, Link-Local- und reservierte
+    Adressen, `unresolved` wenn der Name sich nicht auflösen lässt."""
+    try:
+        infos = await asyncio.wait_for(asyncio.get_running_loop().getaddrinfo(host, port, type=socket.SOCK_STREAM), 8)
+    except (OSError, asyncio.TimeoutError, UnicodeError):
+        return "unresolved", ""
+    found = []
+    for info in infos:
+        try:
+            ip = ipaddress.ip_address(info[4][0].split("%")[0])
+        except ValueError:
+            continue
+        if isinstance(ip, ipaddress.IPv6Address) and ip.ipv4_mapped:
+            ip = ip.ipv4_mapped
+        if not ip.is_global or ip.is_multicast:
+            return "private", ""
+        found.append(str(ip))
+    return ("ok", found[0]) if found else ("unresolved", "")
+
+
 @action("telnet")
 async def outbound_telnet(s, arg: str) -> None:
-    from .doors import _Transcoder, _closing
     try:
         host, port, charset = parse_target(arg)
     except ValueError:
         return await s.say("outbound.bad")
+    await dial(s, host, port, charset)
+
+
+async def dial(s, host: str, port: int, charset: str = "cp437", connect_to: str = "", source: str = "menu") -> None:
+    """Schaltet den Anrufer zu `host:port` durch (verbunden wird mit `connect_to`, wenn angegeben)."""
+    from .doors import _Transcoder, _closing
     await s.say("outbound.connect", host=esc(host))
     try:
-        reader, writer = await asyncio.wait_for(asyncio.open_connection(host, port), 15)
+        reader, writer = await asyncio.wait_for(asyncio.open_connection(connect_to or host, port), 15)
     except (OSError, asyncio.TimeoutError, UnicodeError):
         await s.say("outbound.failed", host=esc(host))
         return await s.pause()
-    s.server.audit("outbound telnet %s:%d by %s on node %d" % (host, port, s.user["handle"], s.node))
+    s.server.audit("outbound telnet %s:%d by %s on node %d (%s)" % (host, port, s.user["handle"], s.node, source))
     stream, client = s.stream, TelnetClient()
     show = _Transcoder(charset, s.term.mode)
     mine = "utf-8" if s.term.mode == "utf8" else "cp437"

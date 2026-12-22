@@ -1,5 +1,10 @@
 # Änderungen nach Version
 
+## 0.89.0 (2026-12-22)
+
+- Antwortverfolgung im Nachrichtenleser: Über einer Antwort steht, worauf sie antwortet. `O` springt zur Vorlage, `E` zur ersten Antwort, `X` zur nächsten Antwort auf dieselbe Vorlage. Bei Netzbrettern kommt die Verknüpfung aus der `REPLY`-Zeile.
+- BBS-Liste: Mit `D` eine andere BBS per Telnet anwählen. Einstellungen `bbslist_dial` (Standard: aus) und `bbslist_dial_level`; nur öffentliche Adressen, interne sind gesperrt.
+
 ## 0.88.0 (2026-12-22)
 
 - Kopfbilder für die einfachen Seiten: Ruhmeshalle, Wer ist online, Letzte Anrufer, Benutzerliste, One-Liner, Umfragen, Meine Akte, Nodelist, Private Post, Statistiken, Systeminformation, Zeitbank, Handbuch, ANSI-Galerie, Sysop-Bereich, Chat, Türen und Ränge. Mit ANSI ersetzen sie die Titelzeile; sie sind Bilder des Themes (`head_toplists`, `head_who` …) und im ANSI-Editor änderbar. Standard-Theme und Gehirn bringen eigene mit.

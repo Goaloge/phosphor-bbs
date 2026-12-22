@@ -123,6 +123,8 @@ GROUPS: List[Tuple[str, List[Tuple[str, str, str, str, int, int]]]] = [
         ("daily_messages", "int", "Nachrichten pro Tag", "0 = unbegrenzt.", 0, 100000),
         ("timebank_max_minutes", "int", "Time Bank: größtes Guthaben (Minuten)", "Benutzer zahlen ungenutzte Tagesminuten ein und heben sie später ab. 0 = Time Bank aus.", 0, 10000),
         ("bbslist_level", "int", "BBS-Liste: Mindeststufe zum Vorschlagen", "Ab dieser Stufe dürfen Benutzer BBSen eintragen. 255 = nur Sysops.", 0, 255),
+        ("bbslist_dial", "bool", "BBS-Liste: Anwählen erlauben", "Benutzer können aus der Liste mit D eine andere BBS per Telnet anrufen. Nur öffentliche Adressen, interne (192.168.x.x, localhost …) sind gesperrt. Die Verbindung kommt von der Adresse deiner BBS.", 0, 0),
+        ("bbslist_dial_level", "int", "BBS-Liste: Mindeststufe zum Anwählen", "Ab dieser Stufe darf angewählt werden. 255 = nur Sysops.", 0, 255),
         ("bbslist_approval", "bool", "BBS-Liste: Vorschläge freigeben", "Neue Einträge von Benutzern erscheinen erst, wenn ein Sysop sie freigibt.", 0, 0),
         ("fse_enabled", "bool", "Vollbild-Editor", "Nachrichten und Post mit ANSI im Vollbild schreiben, mit Zitatfenster. Aus: immer der Zeileneditor.", 0, 0),
         ("signature_lines", "int", "Auto-Signatur: Zeilen", "Benutzer können eine Signatur mit so vielen Zeilen an Nachrichten und Post hängen. 0 = aus.", 0, 10),

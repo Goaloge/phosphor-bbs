@@ -268,6 +268,9 @@ Vom Sysop gewünscht (2026-12-15, Punkt 4 am 2026-12-16). Die ersten drei Vorhab
 
 5. **Ereignisse** ✅ (0.60.0 bis 0.62.0): Uhrzeit, Takt, stündlich, Signale; eingebaute Aktionen; Bedienung in der Oberfläche.
 
+### Stand 2026-12-22 (0.88.0)
+Gebaut seit der letzten Fassung: Sysop-Chat mit Ruf-Fenster (auch im Backend), Bretter abonnieren, Bereich Sicherung mit zweitem Ziel, BBS-Liste als Lightbar, bearbeitbare Kopfbilder für alle einfachen Seiten. Idee, noch nicht gebaut: eine andere BBS aus der BBS-Liste anwählen (Menüaktion `telnet:host:port` gibt es schon; es fehlt die Taste `D` mit Schalter, Mindeststufe und Sperre interner Adressen).
+
 ## Quellen
 
 - [Mystic BBS – Features](https://mysticbbs.com/features.html)

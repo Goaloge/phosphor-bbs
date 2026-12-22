@@ -137,6 +137,8 @@ class Config:
     fse_enabled: bool = True         # Vollbild-Editor für Nachrichten (nur mit ANSI; sonst Zeileneditor)
     signature_lines: int = 3         # Zeilen der Auto-Signatur (0 = Funktion aus)
     bbslist_level: int = 10          # ab dieser Stufe dürfen Benutzer BBSen für die Liste vorschlagen (0 = alle, 255+ = nur Sysops)
+    bbslist_dial: bool = False       # aus der BBS-Liste andere BBSen anwählen (Taste D): Telnet, nur öffentliche Adressen
+    bbslist_dial_level: int = 10     # ab dieser Stufe darf angewählt werden (255+ = nur Sysops)
     bbslist_approval: bool = True    # Vorschläge von Benutzern erst nach Freigabe durch den Sysop zeigen
     timebank_max_minutes: int = 120  # größtes Time-Bank-Guthaben pro Benutzer (0 = Time Bank aus)
     backup_time: str = "03:30"       # täglich, HH:MM; leer = aus

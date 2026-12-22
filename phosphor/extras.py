@@ -256,6 +256,25 @@ async def _add_bbs(s) -> None:
     await s.say("bbs.add.done" if status == "ok" else "bbs.add.pending")
 
 
+async def _dial(s, b: Dict[str, Any]) -> None:
+    """Die gewählte BBS per Telnet anrufen, wenn der Sysop es erlaubt (Schalter, Stufe, nur öffentliche Adressen)."""
+    from .outbound import dial, public_address
+    cfg = s.server.config
+    if not cfg.bbslist_dial:
+        await s.say("bbs.dial.off")
+        return await s.pause()
+    if s.level < cfg.bbslist_dial_level:
+        await s.say("bbs.dial.level")
+        return await s.pause()
+    if not await s.confirm("bbs.dial.ask", default=False, name=esc(b["name"]), host=esc(b["host"]), port=b["port"]):
+        return
+    state, address = await public_address(b["host"], b["port"])
+    if state != "ok":
+        await s.say("bbs.dial.private" if state == "private" else "bbs.dial.unresolved", host=esc(b["host"]))
+        return await s.pause()
+    await dial(s, b["host"], b["port"], "cp437", connect_to=address, source="bbslist")
+
+
 def _bar_line(n: int, b: Dict[str, Any]) -> str:
     return "|14%3d|07  |15%-28s|07 |11%s|08:%d" % (n + 1, esc(b["name"][:28]), esc(b["host"][:40]), b["port"])
 
@@ -275,7 +294,7 @@ async def _bbslist_bar(s) -> None:
         info = s.t("bbs.bar.info", n=len(rows)) + (s.t("bbs.bar.query", q=esc(query)) if query else "")
         layout = listview.Layout("head_bbslist", s.t("bbs.bar.title"), s.t("bbs.bar.columns"), (info,))
         event, i = await listview.pick(s, len(rows), lambda n: [_bar_line(n, rows[n])], header=s.t("bbs.title", n=len(rows), page=1, pages=1) + "\n",
-                                       hint=s.t("bbs.bar.hint"), keys="ASC", start=start, layout=layout)
+                                       hint=s.t("bbs.bar.hint") + (s.t("bbs.bar.hint.dial") if s.server.config.bbslist_dial else ""), keys="ASCD", start=start, layout=layout)
         start = i
         if event == "back":
             return
@@ -287,6 +306,8 @@ async def _bbslist_bar(s) -> None:
             start = 0
         elif event == "C":
             query, start = "", 0
+        elif event == "D":
+            await _dial(s, rows[i])
         elif event == "enter":
             await _bbs_details(s, rows[i])
 
@@ -322,6 +343,8 @@ async def bbslist(s, arg: str) -> None:
             page = 0
         elif key == "C":
             query, page = "", 0
+        elif key.startswith("D") and (pick := _pick(raw[1:], len(rows))) is not None:
+            await _dial(s, rows[pick])
         elif (pick := _pick(raw, len(rows))) is not None:
             await _bbs_details(s, rows[pick])
 

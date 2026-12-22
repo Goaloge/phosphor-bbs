@@ -2027,5 +2027,9 @@
 "Beenden": "End",
 "Senden": "Send",
 "💬 Sysop-Chat": "💬 Sysop chat",
-"(du)": "(you)"
+"(du)": "(you)",
+"BBS-Liste: Anwählen erlauben": "BBS list: allow dialling",
+"Benutzer können aus der Liste mit D eine andere BBS per Telnet anrufen. Nur öffentliche Adressen, interne (192.168.x.x, localhost …) sind gesperrt. Die Verbindung kommt von der Adresse deiner BBS.": "Users may call another BBS by telnet from the list with D. Public addresses only; internal ones (192.168.x.x, localhost …) are blocked. The connection comes from your BBS address.",
+"BBS-Liste: Mindeststufe zum Anwählen": "BBS list: level needed to dial",
+"Ab dieser Stufe darf angewählt werden. 255 = nur Sysops.": "From this level users may dial. 255 = sysops only."
 }

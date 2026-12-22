@@ -10,7 +10,7 @@ import random
 
 import re
 import time
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 from . import fsedit, listview, points, tree
 from .menus import action
@@ -188,12 +188,38 @@ async def _line_editor(s, original: Optional[str], lines: List[str], park=None, 
 
 
 # --- Nachrichtenbereiche -------------------------------------------------
-async def _show_message(s, head_key: str, title: str, m: Dict[str, Any], idx: int, total: int) -> None:
+def _thread(db, ids: List[int], msg: Dict[str, Any]) -> Tuple[Optional[int], List[int], Optional[int]]:
+    """Antwortkette einer Nachricht innerhalb der Liste `ids`: (Stelle der Vorlage, Stellen der Antworten, Stelle der
+    nächsten Antwort auf dieselbe Vorlage). Nicht sichtbare (gelöschte, ignorierte) Nachrichten zählen nicht."""
+    index = {mid: i for i, mid in enumerate(ids)}
+    parent = msg.get("reply_to")
+    up = index.get(parent) if parent else None
+    kids = [index[i] for i in db.reply_ids(msg["id"]) if i in index]
+    later = [index[i] for i in db.reply_ids(parent) if i in index and i > msg["id"]] if parent else []
+    return up, kids, (later[0] if later else None)
+
+
+def _thread_note(s, db, ids: List[int], msg: Dict[str, Any]) -> str:
+    up, kids, nxt = _thread(db, ids, msg)
+    parts = []
+    if up is not None:
+        parent = db.get_message(ids[up]) or {}
+        parts.append(s.t("msg.thread.to", n=up + 1, who=esc(str(parent.get("from_handle") or "?"))))
+    if kids:
+        parts.append(s.t("msg.thread.kids", k=len(kids)))
+    if nxt is not None:
+        parts.append(s.t("msg.thread.next"))
+    return "  ".join(parts)
+
+
+async def _show_message(s, head_key: str, title: str, m: Dict[str, Any], idx: int, total: int, note: str = "") -> None:
     rule = "─" * (s.term.width - 1)
     await s.term.send("|CL|09══[ |15%s|09 ]══ |07%d/%d\n" % (esc(title), idx, total))
     await s.term.send("|11%s: |15%s   |11%s: |15%s\n" % (
         s.t("msg.hdr.from"), esc(m["from_handle"]), s.t("msg.hdr.date"), _ts(m["created"])))
     await s.term.send("|11%s: |15%s\n|08%s|07\n" % (s.t("msg.hdr.subject"), esc(m["subject"]), rule))
+    if note:
+        await s.term.send(note + "|07\n")
     await _paged(s, m["body"].split("\n"), max(5, s.term.height - 9))
 
 
@@ -312,7 +338,7 @@ async def read_area(s, area: Dict[str, Any], scan: bool = False) -> None:
         if msg is None:
             ids.pop(pos)
             continue
-        await _show_message(s, "", area["name"], msg, pos + 1, len(ids))
+        await _show_message(s, "", area["name"], msg, pos + 1, len(ids), _thread_note(s, db, ids, msg))
         if msg["id"] > db.lastread(uid, area["id"]):           # nur Neues gibt Punkte, nicht das Wiederlesen
             points.award(s.server, uid, "read")
         db.set_lastread(uid, area["id"], msg["id"])
@@ -357,6 +383,14 @@ async def read_area(s, area: Dict[str, Any], scan: bool = False) -> None:
                 raw = (await s.prompt("msg.jump", 6)).strip()
                 if raw.isdigit() and 1 <= int(raw) <= len(ids):
                     pos = int(raw) - 1
+                    break
+            elif k in ("O", "E", "X"):                         # Antwortkette: Vorlage, erste Antwort, nächste Antwort
+                up, kids, nxt = _thread(db, ids, msg)
+                target = {"O": up, "E": kids[0] if kids else None, "X": nxt}[k]
+                if target is None:
+                    await s.say({"O": "msg.thread.noup", "E": "msg.thread.nokid", "X": "msg.thread.nonext"}[k])
+                else:
+                    pos = target
                     break
             elif k == "D":
                 if msg["from_id"] != uid and s.level < 200:

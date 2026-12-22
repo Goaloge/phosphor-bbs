@@ -84,6 +84,8 @@ daily_download_mb|Download MB per day|0 = unlimited.
 daily_messages|Messages per day|0 = unlimited.
 timebank_max_minutes|Time bank maximum (minutes)|Users deposit unused minutes and withdraw them later. 0 = off.
 bbslist_level|BBS list: level needed to suggest|From this level users may add entries. 255 = sysops only.
+bbslist_dial|BBS list: allow dialling|Users may call another BBS by telnet from the list with D. Public addresses only; internal ones (192.168.x.x, localhost …) are blocked. The connection comes from your BBS address.
+bbslist_dial_level|BBS list: level needed to dial|From this level users may dial. 255 = sysops only.
 bbslist_approval|BBS list: approve suggestions|New entries appear after a sysop approves them.
 fse_enabled|Full-screen editor|Write messages and mail full screen with ANSI, with a quote window. Off: always the line editor.
 signature_lines|Auto signature lines|Users may attach a signature with this many lines. 0 = off.

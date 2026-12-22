@@ -941,5 +941,17 @@
   "bbs.bar.info": "|08{n} entries",
   "bbs.bar.query": ", search: |15{q}",
   "bbs.bar.columns": "|08No.  Name                         Address",
-  "bbs.bar.hint": "Enter = details, A = add, S = search, C = clear search, Q = back"
+  "bbs.bar.hint": "Enter = details, A = add, S = search, C = clear search, Q = back",
+  "bbs.bar.hint.dial": ", D = dial",
+  "bbs.dial.off": "|12Dialling other BBSes is not switched on here.",
+  "bbs.dial.level": "|12You do not have the level for that.",
+  "bbs.dial.ask": "|11Call {name} ({host}:{port})? You leave this BBS; |15Ctrl-]|11 brings you back. [Y/N] ",
+  "bbs.dial.private": "|12{host} is not a public address, the target is blocked.",
+  "bbs.dial.unresolved": "|12{host} cannot be found.",
+  "msg.thread.to": "|08↳ Reply to no. |15{n}|08 from |15{who}|08 [O]",
+  "msg.thread.kids": "|08{k} replies [E] first",
+  "msg.thread.next": "|08[X] next reply",
+  "msg.thread.noup": "|14This is not a reply to a message in this area.",
+  "msg.thread.nokid": "|14There is no reply to this message.",
+  "msg.thread.nonext": "|14No further reply to the same message."
 }

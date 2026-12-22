@@ -621,6 +621,11 @@ class Database:
             args.append(reader)
         return [r[0] for r in self.conn.execute(sql + " ORDER BY m.id", args)]
 
+    def reply_ids(self, parent_id: int) -> List[int]:
+        """Nummern der (nicht gelöschten) Antworten auf eine Nachricht, älteste zuerst."""
+        return [r[0] for r in self.conn.execute(
+            "SELECT id FROM messages WHERE reply_to=? AND deleted=0 ORDER BY id", (parent_id,))]
+
     MAX_DRAFTS = 5
 
     def save_draft(self, user_id: int, subject: str, body: str, private: bool = True,

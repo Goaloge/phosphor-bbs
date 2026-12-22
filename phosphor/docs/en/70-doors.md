@@ -22,7 +22,7 @@ If the theme has `screens/doors_menu.ans` (also `.de`/`.en`), the BBS writes the
 
 ## On to other boards (outbound telnet)
 
-In the menu editor add an item with the action `telnet:host:port`, for example `telnet:bbs.example.org:23`. Append `,utf8` if the far side speaks UTF-8; CP437 is assumed otherwise.
+In the menu editor add an item with the action `telnet:host:port`, for example `telnet:bbs.example.org:23`. Append `,utf8` if the far side speaks UTF-8; CP437 is assumed otherwise. Targets from the BBS list can be dialled with `D` (see there); internal addresses are blocked for that, whereas in a menu you may enter any target.
 
 - The caller disconnects with Ctrl-] and is back on your board.
 - The BBS disconnects after 10 minutes without input or when the caller's online time ends.

@@ -4,6 +4,8 @@ Täglich automatisch (`backup_time` 03:30, `cleanup_time` 04:00, leer = aus): Di
 plus `config/`, `themes/`, `doors/` (ganze Door-Ordner samt Spielständen) und optional `data/files/` als `data/backups/phosphor-*.tar.gz` (die letzten `backup_keep` bleiben).
 Die Wartung entfernt alte Anrufprotokolle (`keep_calls_days`), alte Temp-Dateien und verwaiste Upload-Dateien.
 
+Im Backend gibt es dafür den Bereich **System → Sicherung** (Stand, Zeitplan, zweites Ziel auf USB-Stick oder Netzlaufwerk, Herunterladen); er ist unter „Die Oberfläche“ beschrieben.
+
 ## Befehle und Wiederherstellung
 
 ```bash

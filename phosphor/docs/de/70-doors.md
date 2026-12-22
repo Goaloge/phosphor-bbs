@@ -22,7 +22,7 @@ Liegt im Theme eine Datei `screens/doors_menu.ans` (auch `.de`/`.en`), schreibt 
 
 ## Weiter zu anderen BBSen (ausgehendes Telnet)
 
-Lege im Menü-Editor einen Punkt mit der Aktion `telnet:host:port` an, zum Beispiel `telnet:bbs.example.org:23`. Spricht die Gegenseite UTF-8, hänge `,utf8` an; sonst wird CP437 angenommen.
+Lege im Menü-Editor einen Punkt mit der Aktion `telnet:host:port` an, zum Beispiel `telnet:bbs.example.org:23`. Spricht die Gegenseite UTF-8, hänge `,utf8` an; sonst wird CP437 angenommen. Ziele aus der BBS-Liste lassen sich mit der Taste `D` anwählen (siehe dort); dafür gilt die Sperre interner Adressen, im Menü darfst du dagegen jedes Ziel eintragen.
 
 - Der Anrufer trennt mit Strg-] und landet wieder in deiner BBS.
 - Nach 10 Minuten ohne Eingabe oder am Ende seiner Online-Zeit trennt die BBS.

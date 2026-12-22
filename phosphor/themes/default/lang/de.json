@@ -941,5 +941,17 @@
   "bbs.bar.info": "|08{n} Einträge",
   "bbs.bar.query": ", Suche: |15{q}",
   "bbs.bar.columns": "|08 Nr  Name                         Adresse",
-  "bbs.bar.hint": "Enter = Details, A = vorschlagen, S = suchen, C = Suche löschen, Q = zurück"
+  "bbs.bar.hint": "Enter = Details, A = vorschlagen, S = suchen, C = Suche löschen, Q = zurück",
+  "bbs.bar.hint.dial": ", D = anwählen",
+  "bbs.dial.off": "|12Das Anwählen anderer BBSen ist hier nicht eingeschaltet.",
+  "bbs.dial.level": "|12Dafür fehlt dir die nötige Stufe.",
+  "bbs.dial.ask": "|11{name} ({host}:{port}) anrufen? Du verlässt diese BBS; |15Strg-]|11 bringt dich zurück. [J/N] ",
+  "bbs.dial.private": "|12{host} ist keine öffentliche Adresse, das Ziel ist gesperrt.",
+  "bbs.dial.unresolved": "|12{host} lässt sich nicht finden.",
+  "msg.thread.to": "|08↳ Antwort auf Nr. |15{n}|08 von |15{who}|08 [O]",
+  "msg.thread.kids": "|08{k} Antw. [E] erste",
+  "msg.thread.next": "|08[X] nächste Antwort",
+  "msg.thread.noup": "|14Das ist keine Antwort auf eine Nachricht dieses Bretts.",
+  "msg.thread.nokid": "|14Auf diese Nachricht gibt es keine Antwort.",
+  "msg.thread.nonext": "|14Keine weitere Antwort auf dieselbe Nachricht."
 }

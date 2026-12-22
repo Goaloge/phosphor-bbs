@@ -1,5 +1,10 @@
 # Changes by version
 
+## 0.89.0 (2026-12-22)
+
+- Reply tracking in the message reader: above a reply it says what it answers. `O` jumps to the original, `E` to the first reply, `X` to the next reply to the same original. For network areas the link comes from the `REPLY` line.
+- BBS list: dial another BBS by telnet with `D`. Settings `bbslist_dial` (default: off) and `bbslist_dial_level`; public addresses only, internal ones are blocked.
+
 ## 0.88.0 (2026-12-22)
 
 - Header screens for the simple pages: hall of fame, who is online, last callers, user list, one-liners, polls, my profile, nodelist, private mail, statistics, system information, time bank, manual, ANSI gallery, sysop area, chat, doors and ranks. With ANSI they replace the title line; they are screens of the theme (`head_toplists`, `head_who` …) and editable in the ANSI editor. The default theme and Gehirn ship their own.

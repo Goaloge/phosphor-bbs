@@ -23,7 +23,7 @@ After login the BBS shows new messages, mail, files and polls. A **required poll
 - `P` your profile, `Q` log off
 
 ## Messages
-- `A` browse areas. While reading you can page, reply, write, list (`L`), jump to a number (`J`) and delete your own posts (`D`).
+- `A` browse areas. While reading you can page, reply, write, list (`L`), jump to a number (`J`) and delete your own posts (`D`). Replies are linked: above a message it says what it answers; `O` jumps to the original, `E` to the first reply to it and `X` to the next reply to the same original.
 - `N` reads all new messages area by area.
 - `K` quick scan: all new messages as a list. A number reads, `M` marks all read. If you read a newer one before an older one, it stays marked new.
 - `B` chooses which areas are scanned. New areas are included automatically.
