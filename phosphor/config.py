@@ -119,6 +119,8 @@ class Config:
     msg_max_messages: int = 0        # Standard-Höchstzahl Nachrichten pro Bereich (0 = unbegrenzt; Bereiche können eigene Werte haben)
     msg_max_age_days: int = 0        # Standard-Höchstalter in Tagen (0 = unbegrenzt)
     page_hours: str = ""             # Sysop-Ruf nur in diesem Zeitraum, "HH:MM-HH:MM"; leer = immer
+    page_bell: bool = True           # Glockenton beim Sysop-Ruf (zusätzlich zum Banner)
+    page_wait_minutes: int = 5       # so lange wartet der Anrufer auf den Sysop, dann gibt er den Ruf auf
     purge_time: str = "04:30"        # tägliche Bereinigung (Nachrichten, inaktive Konten, abgelaufene Konten); leer = aus
     purge_inactive_days: int = 0     # Konten ohne Anruf so lange löschen (0 = nie); Stufe 200+ nie
     purge_inactive_below_level: int = 100   # nur Konten unterhalb dieser Stufe werden bereinigt

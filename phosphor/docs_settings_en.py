@@ -19,6 +19,8 @@ update_check|Point out new versions|The control panel asks GitHub at most every 
 bar_color|Colour of the selection bar|Name (blue, cyan, green, red, magenta, brown, gray, black) or code like |17|15. Empty = theme default.
 detect_terminal|Detect the terminal|Only asks for the character set if the terminal does not answer.
 page_hours|Sysop paging hours|HH:MM-HH:MM, e.g. 18:00-23:00. Empty = always.
+page_bell|Bell when the sysop is paged|Adds a beep in the sysop's terminal to the banner.
+page_wait_minutes|How long a caller waits for the sysop (minutes)|After this the caller gives up the page.
 default_lang|Default language|Preselected in the language question.
 languages|Offered languages|At least one.
 allow_new_users|Allow new users|If off, nobody can register.

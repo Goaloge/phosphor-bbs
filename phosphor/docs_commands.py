@@ -96,6 +96,8 @@ GROUPS = [
     ("Gemeinschaft", "Community", {
         "chat": ("", "Mehrbenutzer-Chat mit Räumen. Befehle: `/who`, `/rooms`, `/join`, `/me`, `/msg`, `/page`, `/quit`, Sysop `/kick`.",
                  "Multi-user chat with rooms. Commands: `/who`, `/rooms`, `/join`, `/me`, `/msg`, `/page`, `/quit`, sysop `/kick`."),
+        "sysopchat": ("", "Sysop-Chat mit geteiltem Bildschirm. Anrufer rufen den Sysop (Banner und Ton bei ihm), Sysops nehmen den ältesten Ruf an. `Esc` beendet.",
+                      "Split-screen sysop chat. Callers page the sysop (banner and bell on their side), sysops answer the oldest page. `Esc` ends."),
         "node_msg": ("", "Kurze Nachricht (70 Zeichen) an jemanden, der gerade online ist. Sie erscheint beim Empfänger am nächsten Menü. Höchstens eine alle 10 Sekunden.",
                      "Short message (70 characters) to someone who is online. It appears at the recipient's next menu. At most one every 10 seconds."),
         "who": ("", "Wer ist gerade online, an welchem Node und wo.", "Who is online right now, on which node and where."),

@@ -1,5 +1,11 @@
 # Changes by version
 
+## 0.85.0 (2026-12-22)
+
+- New sysop chat: whoever pages the sysop (main menu `Y` or `/page` in the chat) gets a split-screen window; the sysop types at the top, the caller at the bottom, every key arrives at once. Without ANSI there is a simple line view.
+- The sysop is notified at once: a banner on the top screen line and a bell, repeated every 20 seconds (not during games and file transfers; there the notice waits for the next menu). New settings `page_bell` and `page_wait_minutes`.
+- The default and gehirn themes have their own header art (`head_sysopchat`).
+
 ## 0.84.0 (2026-12-21)
 
 - New “Backup” page in the control panel: state and warnings, schedule, second target (USB stick, network drive, cloud folder) with file mirroring, own command, download.

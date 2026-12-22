@@ -1,5 +1,11 @@
 # Änderungen nach Version
 
+## 0.85.0 (2026-12-22)
+
+- Neuer Sysop-Chat: Wer den Sysop ruft (Hauptmenü `Y` oder `/page` im Chat), landet in einem Fenster mit geteiltem Bildschirm; oben schreibt der Sysop, unten der Anrufer, jede Taste kommt sofort an. Ohne ANSI gibt es eine einfache Zeilenansicht.
+- Der Sysop wird sofort benachrichtigt: Banner in der obersten Bildschirmzeile und Glockenton, alle 20 Sekunden erneut (nicht in Spielen und Dateiübertragungen, dort bleibt die Durchsage fürs nächste Menü). Neue Einstellungen `page_bell` und `page_wait_minutes`.
+- Default- und Gehirn-Theme haben ein eigenes Kopfbild (`head_sysopchat`).
+
 ## 0.84.0 (2026-12-21)
 
 - Neuer Bereich „Sicherung“ im Steuer-Fenster: Stand und Warnungen, Zeitplan, zweites Ziel (USB-Stick, Netzlaufwerk, Cloud-Ordner) mit Dateiabgleich, eigener Befehl, Herunterladen.

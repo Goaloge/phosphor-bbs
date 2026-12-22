@@ -27,7 +27,7 @@ Eine **Mailbox (BBS) für Telnet, SSH und Browser** in reinem Python, inspiriert
 | Anrufer | Lightbar-Menüs und Hotkeys, Registrierung mit eigenen Fragen, Profil, Time Bank, Umfragen, One-Liner, BBS-Liste, Top-Listen |
 | Nachrichten | Bereiche, private Post, Vollbild-Editor mit Zitieren, Entwürfen und Rechtschreibprüfung, Suche, Offline-Mail (QWK/QWKE) |
 | Dateien | Xmodem, Ymodem, Zmodem, Warteschlange, `FILE_ID.DIZ`, Massupload, Archive ansehen und entpacken, ANSI-Galerie, Ordner auf externen Platten |
-| Chat | Räume, privat, Sysop-Ruf, Zusehen und Übernehmen durch den Sysop |
+| Chat | Räume, privat, Sysop-Chat mit geteiltem Bildschirm und Ruf-Banner, Zusehen und Übernehmen durch den Sysop |
 | Doors | Drop-Files, eigene Programme, DOS-Spiele über DOSBox-X; mitgeliefert: die Mehrspieler-Spiele **Funkstille** und **Spurlos** |
 | Netze | FidoNet (Echomail, Netmail, BinkP, Hub, AreaFix, FileFix, TIC, Nodelist), mehrere Netze nebeneinander, QWK-Netz |
 | Dienste | NNTP, POP3, SMTP-Empfang, FTP (auch anonym), ausgehendes Telnet, zeitgesteuerte Ereignisse |

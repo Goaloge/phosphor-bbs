@@ -19,7 +19,14 @@ Hauptmenü `[C]`: Chaträume im Speicher, kein Verlauf. Befehle: `/who`, `/rooms
 Räume müssen nicht angelegt werden: Wer `/join technik` tippt, ist dort. Der Chat hat keinen Verlauf und wird nicht gespeichert.
 
 ## Sysop-Ruf
-`/page` erreicht nur Sysops, die gerade online sind, höchstens alle 2 Minuten. Mit der Einstellung `page_hours` begrenzt du die Zeiten, zum Beispiel `18:00-23:00`; auch über Mitternacht (`22:00-02:00`). Leer heißt immer.
+Wer den Sysop sprechen will, drückt im Hauptmenü `Y` oder tippt im Chat `/page`. Es öffnet sich der **Sysop-Chat**: ein Fenster mit geteiltem Bildschirm, oben schreibt der Sysop, unten der Anrufer. Jede Taste kommt sofort bei der Gegenseite an, `Esc` beendet den Chat. Terminals ohne ANSI oder mit sehr kleinem Fenster bekommen eine einfache Zeilenansicht.
+
+**So erfährt der Sysop vom Ruf:**
+- Sofort erscheint ganz oben auf seinem Bildschirm ein farbiges Banner („alice ruft den Sysop: Hauptmenü, Taste Y“), dazu ein Glockenton. Das wiederholt sich alle 20 Sekunden, höchstens sechsmal. Der Ton lässt sich mit `page_bell` abschalten.
+- In einem Spiel oder bei einer Dateiübertragung wird nichts eingeblendet. Dort wartet die Durchsage bis zum nächsten Menü.
+- Der Sysop drückt im Hauptmenü `Y` und nimmt den ältesten Ruf an. Rufen mehrere, wählt er aus der Liste.
+
+Der Anrufer wartet höchstens `page_wait_minutes` (Vorgabe 5) und kann jederzeit mit `Esc` abbrechen. Gerufen werden kann nur, wenn ein Sysop online ist, und höchstens einmal pro Minute. Mit `page_hours` begrenzt du die Zeiten, zum Beispiel `18:00-23:00`; auch über Mitternacht (`22:00-02:00`). Leer heißt immer. In der Themes-Anpassung gibt es dafür das Kopfbild `head_sysopchat`.
 
 ## Node-Nachrichten
 

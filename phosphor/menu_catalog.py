@@ -53,6 +53,7 @@ CATALOG: Dict[str, tuple] = {
     "qwk_upload": (G_QWK, "Antworten (REP-Paket) hochladen.", "", ""),
     "qwk_areas": (G_QWK, "Bereiche für das QWK-Paket wählen.", "", ""),
     "chat": (G_ONLINE, "Chat mit anderen Anrufern und dem Sysop.", "", ""),
+    "sysopchat": (G_ONLINE, "Sysop-Chat: Anrufer rufen den Sysop, Sysops nehmen den Ruf an.", "", ""),
     "node_msg": (G_ONLINE, "Kurze Nachricht an jemanden, der gerade online ist.", "", ""),
     "who": (G_ONLINE, "Wer ist gerade online.", "", ""),
     "callers": (G_ONLINE, "Die letzten Anrufer; ohne Angabe 10, mit Zahl 1 bis 99.", "Anzahl", "text"),

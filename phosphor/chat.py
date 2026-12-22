@@ -143,22 +143,7 @@ async def _command(s, hub: ChatHub, line: str) -> Optional[str]:
             hub.put(other, "|13[%s -> %s]|07 %s" % (esc(me), esc(other.user["handle"]), esc(text)))
             await s.term.send("|13[%s -> %s]|07 %s\n" % (esc(me), esc(other.user["handle"]), esc(text)))
     elif cmd == "page":
-        sysops = [x for x in s.server.nodes.values() if x.user and x.level >= 200 and x is not s]
-        now = time.time()
-        hours = s.server.config.page_hours
-        if hours and s.level < 200 and not in_hours(hours, time.strftime("%H:%M")):
-            await s.say("chat.page.hours", hours=hours)
-        elif now - hub.last_page < PAGE_COOLDOWN:
-            await s.say("chat.page.wait")
-        elif not sysops:
-            await s.say("chat.page.none")
-        else:
-            hub.last_page = now
-            for x in sysops:
-                x.notices.append(x.t("chat.page.notice", user=me))
-                if x in hub.queues:
-                    hub.put(x, "|14*** %s ***|07" % esc(x.t("chat.page.notice", user=me)))
-            await s.say("chat.page.sent")
+        return "page" if s.level < 200 else None             # der Chat endet, dann öffnet sich das Sysop-Chat-Fenster
     elif cmd == "kick" and s.level >= 200:
         other = _find_online(s.server, rest)
         if other is None or other not in hub.queues:
@@ -183,6 +168,7 @@ async def chat(s, arg: str) -> None:
     await s.say("chat.help")
     await s.term.send("|08>|07 |15")
     buf: List[str] = []
+    paging = False
     stamps: List[float] = []
     queue = hub.queues[s]
     key_task = asyncio.ensure_future(s.term.read_key())
@@ -207,7 +193,11 @@ async def chat(s, arg: str) -> None:
                 else:
                     await s.term.send("|07\n")
                 if line.startswith("/"):
-                    if await _command(s, hub, line) == "quit":
+                    result = await _command(s, hub, line)
+                    if result == "quit":
+                        break
+                    if result == "page":
+                        paging = True
                         break
                 elif line:
                     now = time.time()
@@ -234,3 +224,6 @@ async def chat(s, arg: str) -> None:
         hub.drop(s)
         s.activity = "menu"
     await s.term.send("|07\n")
+    if paging:
+        from .sysopchat import call_sysop
+        await call_sysop(s)

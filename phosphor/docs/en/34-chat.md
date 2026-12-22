@@ -19,7 +19,14 @@ Main menu `C`: rooms in memory, no history. Commands: `/who`, `/rooms`, `/join <
 Rooms need not be created: `/join tech` takes you there. The chat keeps no history.
 
 ## Paging the sysop
-`/page` only reaches sysops who are online, at most every 2 minutes. `page_hours` restricts the times, e.g. `18:00-23:00`, also across midnight (`22:00-02:00`). Empty means always.
+To talk to the sysop, press `Y` in the main menu or type `/page` in the chat. The **sysop chat** opens: a split-screen window, the sysop types at the top, the caller at the bottom. Every key reaches the other side at once, `Esc` ends the chat. Terminals without ANSI or with a very small window get a simple line view.
+
+**How the sysop learns about the page:**
+- At once a coloured banner appears on the top line of the screen (“alice is paging the sysop: main menu, key Y”), with a bell. It repeats every 20 seconds, at most six times. `page_bell` turns the sound off.
+- Nothing is drawn during a game or a file transfer. There the notice waits for the next menu.
+- The sysop presses `Y` in the main menu and takes the oldest page. If several are waiting, a list asks which one.
+
+The caller waits at most `page_wait_minutes` (default 5) and can give up with `Esc` at any time. A page only works while a sysop is online, at most once a minute. `page_hours` restricts the times, e.g. `18:00-23:00`, also across midnight (`22:00-02:00`). Empty means always. Themes can ship their own header art `head_sysopchat`.
 
 ## Node messages
 

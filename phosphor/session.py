@@ -11,7 +11,7 @@ import re
 import time
 from typing import Any, Dict, List, Optional
 
-from . import actions, admin, chat, doors, extras, files, ftn, gallery, mailgw, messages, outbound, promote, qwk, userstats, verify  # noqa: F401  (registrieren die Menüaktionen)
+from . import actions, admin, chat, doors, extras, files, ftn, gallery, mailgw, messages, outbound, promote, qwk, sysopchat, userstats, verify  # noqa: F401  (registrieren die Menüaktionen)
 from . import access, auth, infotexts, levels, localtickets, netadmin, points, profile
 from .menus import LogoutRequest, run_menu, run_flow, allowed
 from .telnet import IdleTimeout, TelnetStream

@@ -28,6 +28,11 @@
         "action": "chat"
       },
       {
+        "key": "Y",
+        "text": "menu.main.sysopchat",
+        "action": "sysopchat"
+      },
+      {
         "key": "G",
         "text": "menu.main.doors",
         "action": "doors"

@@ -15,7 +15,7 @@ A **bulletin board system for telnet, SSH and the browser**, written in pure Pyt
 | Callers | Lightbar menus and hotkeys, registration with your own questions, profile, time bank, polls, oneliners, BBS list, top lists |
 | Messages | Areas, private mail, full-screen editor with quoting, drafts and spell check, search, offline mail (QWK/QWKE) |
 | Files | Xmodem, Ymodem, Zmodem, queue, `FILE_ID.DIZ`, mass upload, archive viewing and extraction, ANSI gallery, folders on external disks |
-| Chat | Rooms, private chat, sysop page, watching and taking over by the sysop |
+| Chat | Rooms, private chat, split-screen sysop chat with page banner, watching and taking over by the sysop |
 | Doors | Drop files, your own programs, DOS games via DOSBox-X; included: the multiplayer games **Funkstille** and **Spurlos** |
 | Networks | FidoNet (echomail, netmail, BinkP, hub, AreaFix, FileFix, TIC, nodelist), several networks side by side, QWK networking |
 | Services | NNTP, POP3, incoming SMTP, FTP (also anonymous), outgoing telnet, scheduled events |

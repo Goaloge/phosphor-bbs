@@ -2014,5 +2014,10 @@
 "Vorhandene Sicherungen": "Existing backups",
 "Herunterladen": "Download",
 "Wiederherstellen": "Restore",
-"Die BBS zuerst stoppen, dann in der Kommandozeile: python3 -m phosphor restore DATEI. Dabei wird der jetzige Stand überschrieben.": "Stop the BBS first, then on the command line: python3 -m phosphor restore FILE. This overwrites the current state."
+"Die BBS zuerst stoppen, dann in der Kommandozeile: python3 -m phosphor restore DATEI. Dabei wird der jetzige Stand überschrieben.": "Stop the BBS first, then on the command line: python3 -m phosphor restore FILE. This overwrites the current state.",
+"Beim Ruf kommt zusätzlich zum Banner ein Piepton im Terminal des Sysops.": "On a page the sysop's terminal also beeps, in addition to the banner.",
+"Wartezeit auf den Sysop (Minuten)": "How long a caller waits for the sysop (minutes)",
+"So lange wartet ein Anrufer im Sysop-Chat, dann gibt er den Ruf auf.": "A caller waits this long in the sysop chat, then gives up the page.",
+"Sysop-Chat: Anrufer rufen den Sysop, Sysops nehmen den Ruf an.": "Sysop chat: callers page the sysop, sysops answer the page.",
+"Glockenton beim Sysop-Ruf": "Bell when the sysop is paged"
 }
