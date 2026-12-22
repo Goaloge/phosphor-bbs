@@ -25,6 +25,9 @@ KICK_FILE = re.compile(r"^kick-[0-9a-f]{16}\.json$")
 MAX_REQUESTS = 50
 POLL_FILE = re.compile(r"^poll-[0-9a-f]{16}\.json$")
 EVENT_FILE = re.compile(r"^event-[0-9a-f]{16}\.json$")
+CHAT_FILE = re.compile(r"^chat-[0-9a-f]{16}\.json$")
+PANEL_MAX_AGE = 20.0             # so lange gilt das Backend als „offen“, nachdem es zuletzt nachgefragt hat
+CHAT_OPS = ("answer", "say", "end")
 POLL_MAX_AGE = 60.0              # ältere Abruf-Anfragen werden verworfen
 POLL_RUNNING_MAX = 600.0         # ein Anruf, der so lange „läuft“, gilt als hängen geblieben
 
@@ -84,12 +87,14 @@ class Publisher:
         self._at = 0.0
 
     def publish(self, now: Optional[float] = None) -> bool:
+        from . import sysopchat
         now = time.time() if now is None else now
         nodes = snapshot(self.server)
-        body = json.dumps(nodes, sort_keys=True)
+        calls = sysopchat.snapshot(self.server)
+        body = json.dumps([nodes, calls], sort_keys=True)
         if body == self._last and now - self._at < REPUBLISH_SECONDS:
             return False
-        _write(self.path, json.dumps({"pid": os.getpid(), "updated": now, "nodes": nodes}, ensure_ascii=False))
+        _write(self.path, json.dumps({"pid": os.getpid(), "updated": now, "nodes": nodes, "calls": calls}, ensure_ascii=False))
         self._last, self._at = body, now
         return True
 
@@ -243,10 +248,82 @@ async def process_polls(server, now: Optional[float] = None) -> int:
     return started
 
 
+def panel_path(base: Path) -> Path:
+    return control_dir(base) / "panel.json"
+
+
+def touch_panel(base: Path) -> None:
+    """Das Backend meldet: es ist offen (es fragt gerade nach Rufen). Damit lassen sich Sysop-Rufe auch annehmen, wenn niemand im Terminal ist."""
+    try:
+        _write(panel_path(base), json.dumps({"time": time.time()}))
+    except OSError:
+        pass
+
+
+def panel_alive(base: Path, now: Optional[float] = None) -> bool:
+    now = time.time() if now is None else now
+    try:
+        return 0 <= now - float(json.loads(panel_path(base).read_text(encoding="utf-8"))["time"]) <= PANEL_MAX_AGE
+    except (OSError, ValueError, KeyError, TypeError):
+        return False
+
+
+def process_chat(server, now: Optional[float] = None) -> int:
+    """Anfragen des Backends zum Sysop-Chat (annehmen, sprechen, beenden) abarbeiten."""
+    from . import sysopchat
+    folder = control_dir(server.base_dir)
+    now = time.time() if now is None else now
+    try:
+        names = sorted(p for p in os.listdir(str(folder)) if CHAT_FILE.match(p))[:MAX_REQUESTS]
+    except OSError:
+        return 0
+    done = 0
+    for fname in names:
+        path = folder / fname
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+            ok = (now - float(data.get("time", 0)) <= POLL_MAX_AGE and data.get("op") in CHAT_OPS
+                  and isinstance(data.get("id"), str) and isinstance(data.get("text", ""), str))
+        except (OSError, ValueError, TypeError, AttributeError):
+            ok, data = False, {}
+        try:
+            path.unlink()
+        except OSError:
+            pass
+        if ok:
+            sysopchat.web_request(server, data["op"], data["id"], data.get("text", ""))
+            done += 1
+    return done
+
+
+def read_calls(base: Path, now: Optional[float] = None) -> List[Dict[str, Any]]:
+    """Die Sysop-Rufe aus online.json (leer, wenn die BBS nicht läuft)."""
+    now = time.time() if now is None else now
+    try:
+        data = json.loads(online_path(base).read_text(encoding="utf-8"))
+        age = now - float(data["updated"])
+        calls = [c for c in data.get("calls", []) if isinstance(c, dict)]
+    except (OSError, ValueError, KeyError, TypeError):
+        return []
+    return calls if 0 <= age <= ONLINE_MAX_AGE and _alive(data.get("pid")) else []
+
+
+def request_chat(base: Path, op: Any, cid: Any, text: Any = "") -> str:
+    if op not in CHAT_OPS or not isinstance(cid, str) or not re.fullmatch(r"[0-9a-f]{8}", cid):
+        raise ValueError("Ungültige Anfrage.")
+    if not isinstance(text, str) or len(text) > 400:
+        raise ValueError("Der Text ist zu lang.")
+    if not read_online(base)["running"]:
+        raise ValueError("Die BBS läuft nicht.")
+    _write(control_dir(base) / ("chat-%s.json" % secrets.token_hex(8)), json.dumps({"op": op, "id": cid, "text": text, "time": time.time()}))
+    return "ok"
+
+
 async def process(server, now: Optional[float] = None) -> int:
     """Anfragen der Oberfläche abarbeiten: Anrufe starten, Anrufer trennen. Gibt die Zahl der getrennten Anrufer zurück."""
     await process_polls(server, now)
     process_events(server, now)
+    process_chat(server, now)
     folder = control_dir(server.base_dir)
     now = time.time() if now is None else now
     try:

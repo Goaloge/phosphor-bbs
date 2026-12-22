@@ -1,5 +1,9 @@
 # Änderungen nach Version
 
+## 0.86.0 (2026-12-22)
+
+- Der Sysop-Ruf erreicht dich auch im Backend: Solange es im Browser offen ist, kann man den Sysop rufen, auch wenn niemand im Terminal angemeldet ist. Unten rechts erscheint ein Banner „alice ruft den Sysop“ mit Ton (alle 20 Sekunden) und dem Knopf „Annehmen“; danach läuft der Chat als Fenster im Backend. Die Seite der Anrufer ist unverändert der geteilte Bildschirm.
+
 ## 0.85.0 (2026-12-22)
 
 - Neuer Sysop-Chat: Wer den Sysop ruft (Hauptmenü `Y` oder `/page` im Chat), landet in einem Fenster mit geteiltem Bildschirm; oben schreibt der Sysop, unten der Anrufer, jede Taste kommt sofort an. Ohne ANSI gibt es eine einfache Zeilenansicht.

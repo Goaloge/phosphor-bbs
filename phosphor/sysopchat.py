@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import asyncio
 import re
+import secrets
 import time
 from typing import Dict, List, Optional, Tuple
 
@@ -27,18 +28,44 @@ MIN_SIZE = (40, 14)                 # kleinere Fenster: einfache Zeilenansicht
 Event = Tuple
 
 
+class WebSysop:
+    """Der Sysop, der den Ruf im Backend (Browser) angenommen hat: kein Terminal, nur Name und Stufe."""
+    web = True
+    level = 255
+
+    def __init__(self, handle: str) -> None:
+        self.user = {"handle": handle}
+
+
 class Call:
-    """Ein Ruf: der Anrufer, der (später) antwortende Sysop und je eine Warteschlange mit den Ereignissen."""
+    """Ein Ruf: der Anrufer, der (später) antwortende Sysop und je eine Warteschlange mit den Ereignissen.
+    Außerdem führt der Ruf Protokoll (fertige Zeilen und die gerade getippten), damit das Backend ihn anzeigen kann."""
 
     def __init__(self, caller) -> None:
+        self.id = secrets.token_hex(4)
         self.caller = caller
         self.sysop = None
         self.started = time.time()
         self.ended = False
+        self.ended_at = 0.0
         self.queues: Dict[str, "asyncio.Queue[Event]"] = {"user": asyncio.Queue(), "sysop": asyncio.Queue()}
         self.alerts: Optional["asyncio.Future"] = None
+        self.log: List[List[str]] = []
+        self.partial = {"user": "", "sysop": ""}
 
     def emit(self, event: Event) -> None:
+        kind = event[0]
+        if kind in ("c", "b", "n"):
+            role = event[1]
+            if kind == "c":
+                self.partial[role] += event[2]
+            elif kind == "b":
+                self.partial[role] = self.partial[role][:-1]
+            else:
+                text, self.partial[role] = self.partial[role], ""
+                if text.strip():
+                    self.log.append([role, text])
+                    del self.log[:-200]
         for q in self.queues.values():
             q.put_nowait(event)
 
@@ -48,6 +75,49 @@ def _calls(server) -> Dict[object, Call]:
         server.sysopcalls = {}
         server.sysopcalls_last = {}
     return server.sysopcalls
+
+
+WEB_NAME_MAX = 40
+RECENT_SECONDS = 30.0                 # beendete Rufe bleiben so lange im Backend sichtbar
+
+
+def _recent(server) -> Dict[str, Call]:
+    if not hasattr(server, "sysopcalls_recent"):
+        server.sysopcalls_recent = {}
+    return server.sysopcalls_recent
+
+
+def snapshot(server) -> List[dict]:
+    """Die Rufe für das Backend (steht in online.json): wer ruft, wer antwortet, Verlauf und die gerade getippten Zeilen."""
+    now = time.time()
+    recent = _recent(server)
+    for cid in [i for i, c in recent.items() if c.ended and now - c.ended_at > RECENT_SECONDS]:
+        del recent[cid]
+    out = []
+    for c in sorted(recent.values(), key=lambda c: c.started):
+        sysop = c.sysop.user["handle"] if c.sysop is not None else None
+        out.append({"id": c.id, "caller": c.caller.user["handle"], "node": c.caller.node, "since": int(c.started),
+                    "sysop": sysop, "web": bool(getattr(c.sysop, "web", False)), "ended": c.ended,
+                    "log": c.log[-60:], "partial": dict(c.partial)})
+    return out
+
+
+def web_request(server, op: str, cid: str, text: str = "") -> None:
+    """Eine Anfrage aus dem Backend: annehmen, sprechen oder beenden."""
+    call = _recent(server).get(cid)
+    if call is None or call.ended:
+        return
+    if op == "answer" and call.sysop is None:
+        call.sysop = WebSysop((server.config.sysop_name or "Sysop")[:WEB_NAME_MAX])
+        server.audit("sysop chat answered in the control panel: %s" % call.caller.user["handle"])
+        call.emit(("sys", "joined"))
+    elif op == "say" and isinstance(call.sysop, WebSysop):
+        for ch in text[:MAX_LINE]:
+            if ch.isprintable():
+                call.emit(("c", "sysop", ch))
+        call.emit(("n", "sysop"))
+    elif op == "end" and isinstance(call.sysop, WebSysop):
+        call.emit(("end", "sysop"))
 
 
 def pending(server) -> List[Call]:
@@ -333,6 +403,7 @@ async def _finish(s, call: Call, role: str, reason: str) -> None:
     if reason != "other" and not call.ended:
         call.emit(("end", role))
     call.ended = True
+    call.ended_at = time.time()
     if call.alerts is not None:
         call.alerts.cancel()
     _calls(s.server).pop(call.caller, None)
@@ -358,9 +429,11 @@ async def call_sysop(s) -> None:
         return await s.say("chat.page.hours", hours=cfg.page_hours)
     if time.time() - server.sysopcalls_last.get(s.user["handle"].lower(), 0) < PAGE_PAUSE:
         return await s.say("chat.page.wait")
-    if not sysops_online(server, s):
+    from . import control
+    if not sysops_online(server, s) and not control.panel_alive(server.base_dir):
         return await s.say("chat.page.none")
     call = calls[s] = Call(s)
+    _recent(server)[call.id] = call
     call.alerts = asyncio.ensure_future(_alert_loop(call))
     server.audit("sysop page: %s" % s.user["handle"])
     s.activity = "sysopchat"

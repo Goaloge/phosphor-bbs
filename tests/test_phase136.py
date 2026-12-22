@@ -41,7 +41,6 @@ class SysopChatTests(Base):
         await a.expect("The other side ended the chat")
         await s.expect("Sysop chat ended")
         await a.expect("Main Menu")
-        self.assertNotIn(a, [])
         self.assertEqual(self.server.sysopcalls, {})
 
     async def test_banner_and_bell_reach_the_sysop(self):
@@ -92,6 +91,47 @@ class SysopChatTests(Base):
         await a.expect("Main Menu")
         s.send("y")
         await s.expect("Nobody is paging the sysop")
+
+
+    async def test_no_terminal_sysop_but_backend_open(self):
+        from phosphor import control
+        a = await self.login("alice", "3")
+        a.send("y")                                   # niemand zu rufen: weder Terminal-Sysop noch offenes Backend
+        await a.expect("No sysop is online")
+        control.touch_panel(self.server.base_dir)     # Backend ist offen
+        a.send("y")
+        await a.expect("Sysop has been paged")
+        self.server.control.publish()
+        calls = control.read_calls(self.server.base_dir)
+        self.assertEqual([c["caller"] for c in calls], ["alice"])
+        self.assertIsNone(calls[0]["sysop"])
+        cid = calls[0]["id"]
+        control.request_chat(self.server.base_dir, "answer", cid)
+        control.process_chat(self.server)
+        await a.expect("is here")
+        control.request_chat(self.server.base_dir, "say", cid, "hallo alice")
+        control.process_chat(self.server)
+        await a.expect("hallo alice")
+        a.send("hi sysop" + ENTER)
+        await asyncio.sleep(0.3)
+        self.server.control.publish()
+        call = control.read_calls(self.server.base_dir)[0]
+        self.assertTrue(call["web"])
+        self.assertEqual(call["log"], [["sysop", "hallo alice"], ["user", "hi sysop"]])
+        control.request_chat(self.server.base_dir, "end", cid)
+        control.process_chat(self.server)
+        await a.expect("The other side ended the chat")
+        await a.expect("Main Menu")
+        self.server.control.publish()
+        self.assertTrue(control.read_calls(self.server.base_dir)[0]["ended"])
+
+    async def test_bad_chat_requests_are_refused(self):
+        from phosphor import control
+        base = self.server.base_dir
+        self.server.control.publish()
+        for args in (("rm", "abcd1234"), ("say", "../etc"), ("say", "abcd1234", "x" * 500)):
+            with self.assertRaises(ValueError):
+                control.request_chat(base, *args)
 
 
 if __name__ == "__main__":

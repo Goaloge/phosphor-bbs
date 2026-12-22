@@ -26,6 +26,8 @@ Wer den Sysop sprechen will, drückt im Hauptmenü `Y` oder tippt im Chat `/page
 - In einem Spiel oder bei einer Dateiübertragung wird nichts eingeblendet. Dort wartet die Durchsage bis zum nächsten Menü.
 - Der Sysop drückt im Hauptmenü `Y` und nimmt den ältesten Ruf an. Rufen mehrere, wählt er aus der Liste.
 
+**Im Backend:** Ist das Backend im Browser offen, zählt das wie ein anwesender Sysop. Unten rechts erscheint ein rotes Banner mit dem Namen des Anrufers, der Ton wiederholt sich alle 20 Sekunden (der Browser spielt ihn erst, nachdem du einmal in die Seite geklickt hast) und der Seitentitel bekommt ein Telefon. „Annehmen“ öffnet das Chat-Fenster: du siehst den Verlauf und die Zeile, die der Anrufer gerade tippt, und schickst deine Antworten zeilenweise mit Enter. „Beenden“ schließt den Chat. Wer zuerst annimmt, bekommt den Ruf, im Terminal oder im Backend. Die Anzeige im Backend kommt mit etwa zwei Sekunden Verzögerung.
+
 Der Anrufer wartet höchstens `page_wait_minutes` (Vorgabe 5) und kann jederzeit mit `Esc` abbrechen. Gerufen werden kann nur, wenn ein Sysop online ist, und höchstens einmal pro Minute. Mit `page_hours` begrenzt du die Zeiten, zum Beispiel `18:00-23:00`; auch über Mitternacht (`22:00-02:00`). Leer heißt immer. In der Themes-Anpassung gibt es dafür das Kopfbild `head_sysopchat`.
 
 ## Node-Nachrichten

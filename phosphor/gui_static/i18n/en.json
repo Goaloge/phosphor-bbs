@@ -2019,5 +2019,11 @@
 "Wartezeit auf den Sysop (Minuten)": "How long a caller waits for the sysop (minutes)",
 "So lange wartet ein Anrufer im Sysop-Chat, dann gibt er den Ruf auf.": "A caller waits this long in the sysop chat, then gives up the page.",
 "Sysop-Chat: Anrufer rufen den Sysop, Sysops nehmen den Ruf an.": "Sysop chat: callers page the sysop, sysops answer the page.",
-"Glockenton beim Sysop-Ruf": "Bell when the sysop is paged"
+"Glockenton beim Sysop-Ruf": "Bell when the sysop is paged",
+"{} – Chat beendet": "{} – chat ended",
+"📞 {} ruft den Sysop": "📞 {} is paging the sysop",
+"Wartet seit {}.": "Waiting since {}.",
+"Antwort schreiben und Enter": "Type a reply and press Enter",
+"Beenden": "End",
+"Senden": "Send"
 }

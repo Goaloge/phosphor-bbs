@@ -26,6 +26,8 @@ To talk to the sysop, press `Y` in the main menu or type `/page` in the chat. Th
 - Nothing is drawn during a game or a file transfer. There the notice waits for the next menu.
 - The sysop presses `Y` in the main menu and takes the oldest page. If several are waiting, a list asks which one.
 
+**In the panel:** If the control panel is open in the browser it counts as a sysop being present. A red banner with the caller's name appears bottom right, the sound repeats every 20 seconds (the browser only plays it after you have clicked into the page once) and the page title gets a telephone. “Answer” opens the chat window: you see the history and the line the caller is typing right now, and send your replies line by line with Enter. “End” closes the chat. Whoever answers first gets the page, in the terminal or in the panel. The panel view lags by about two seconds.
+
 The caller waits at most `page_wait_minutes` (default 5) and can give up with `Esc` at any time. A page only works while a sysop is online, at most once a minute. `page_hours` restricts the times, e.g. `18:00-23:00`, also across midnight (`22:00-02:00`). Empty means always. Themes can ship their own header art `head_sysopchat`.
 
 ## Node messages

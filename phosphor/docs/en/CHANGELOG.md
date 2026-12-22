@@ -1,5 +1,9 @@
 # Changes by version
 
+## 0.86.0 (2026-12-22)
+
+- The sysop page now reaches you in the control panel too: while it is open in the browser, callers can page the sysop even if nobody is logged in at a terminal. A banner “alice is paging the sysop” appears bottom right with a sound (every 20 seconds) and an “Answer” button; the chat then runs as a window in the panel. The caller still sees the split screen.
+
 ## 0.85.0 (2026-12-22)
 
 - New sysop chat: whoever pages the sysop (main menu `Y` or `/page` in the chat) gets a split-screen window; the sysop types at the top, the caller at the bottom, every key arrives at once. Without ANSI there is a simple line view.

@@ -89,12 +89,12 @@ def _date(v: Any, label: str) -> Optional[int]:
 
 
 class Data:
-    READS = {"users", "user", "groups", "levels", "areas", "polls", "bbslist", "menus", "menu", "screens", "screen_get", "art_load", "texts", "overview", "online", "poll_state", "event_state", "poll_log", "held_state", "stats", "network", "events", "themes", "plugins", "homepage", "netadmin", "infotexts"}
+    READS = {"users", "user", "groups", "levels", "areas", "polls", "bbslist", "menus", "menu", "screens", "screen_get", "art_load", "texts", "overview", "online", "sysopchat", "poll_state", "event_state", "poll_log", "held_state", "stats", "network", "events", "themes", "plugins", "homepage", "netadmin", "infotexts"}
     WRITES = {"infotexts_save", "infotexts_preview", "netadmin_settings", "netadmin_accept", "netadmin_reject", "netadmin_nodelist", "user_create", "user_update", "user_password", "user_groups", "user_credits", "user_delete",
               "group_save", "group_delete", "group_members", "levels_save", "mass_upload", "mass_start", "area_save", "area_delete",
               "folder_save", "folder_delete", "reorder", "poll_create", "poll_close", "poll_delete",
               "bbs_save", "bbs_status", "bbs_delete", "menu_save", "menu_delete", "screen_save", "screen_delete", "art_save", "art_export",
-              "text_save", "text_reset", "text_preview", "kick", "areafix", "poll_now", "event_run", "door_install", "door_window", "browse", "make_dir", "arrange",
+              "text_save", "text_reset", "text_preview", "kick", "sysopchat_act", "areafix", "poll_now", "event_run", "door_install", "door_window", "browse", "make_dir", "arrange",
               "theme_create", "theme_delete", "theme_set", "language_create", "language_delete", "language_set",
               "plugin_enable", "plugin_settings", "plugin_install", "plugin_remove", "allow_root",
               "homepage_save", "homepage_look", "homepage_preview"}
@@ -180,6 +180,16 @@ class Data:
     def online(self) -> Dict[str, Any]:
         from . import control
         return control.read_online(self.base)
+
+    def sysopchat(self) -> Dict[str, Any]:
+        """Die Sysop-Rufe; wer das fragt, hat das Backend offen (die BBS lässt Rufe dann auch ohne Terminal-Sysop zu)."""
+        from . import control
+        control.touch_panel(self.base)
+        return {"calls": control.read_calls(self.base), "name": self._config().sysop_name or "Sysop"}
+
+    def sysopchat_act(self, op: Any = None, id: Any = None, text: Any = "") -> Dict[str, Any]:
+        from . import control
+        return {"ok": True, "message": control.request_chat(self.base, op, id, text)}
 
     def kick(self, node: Any = None, handle: Any = None) -> Dict[str, Any]:
         from . import control

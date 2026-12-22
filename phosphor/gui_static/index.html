@@ -193,6 +193,21 @@ button.sw:hover{outline:2px solid var(--acc)}
 .manbody pre{overflow:auto;padding:.6rem;border:1px solid currentColor}
 .manbody table{border-collapse:collapse}
 .manbody td,.manbody th{border:1px solid currentColor;padding:.2rem .5rem;text-align:left;vertical-align:top}
+#sc{position:fixed;right:16px;bottom:16px;width:min(430px,calc(100vw - 32px));z-index:60;background:var(--panel);border:2px solid var(--bad);border-radius:var(--r);box-shadow:0 8px 30px #0008;overflow:hidden}
+#sc.hide{display:none}
+#sc .sch{display:flex;align-items:center;gap:10px;padding:10px 12px;background:var(--bad);color:#fff;font-weight:650}
+#sc .sch span{flex:1}
+#sc.live{border-color:var(--acc)}
+#sc.live .sch{background:var(--acc2)}
+#sc .scl{max-height:260px;min-height:90px;overflow-y:auto;padding:8px 12px;font:13px/1.45 ui-monospace,Menlo,Consolas,monospace}
+#sc .scl div{padding:1px 0;overflow-wrap:anywhere}
+#sc .scl .u b{color:var(--warn)}
+#sc .scl .s b{color:var(--acc)}
+#sc .scl .p{opacity:.65;font-style:italic}
+#sc .scf{display:flex;gap:8px;padding:8px 12px;border-top:1px solid var(--line)}
+#sc .scf input{flex:1;min-width:0}
+@keyframes scpulse{50%{opacity:.55}}
+#sc:not(.live) .sch{animation:scpulse 1.2s ease-in-out infinite}
 </style>
 </head>
 <body>
@@ -2794,6 +2809,78 @@ setInterval(async () => {
     if (tab === "start" && JSON.stringify([S.status.running, S.status.pid]) !== was) render();
   } catch (e) { /* Verbindung später wieder */ }
 }, 5000);
+
+// --- Sysop-Ruf im Backend: Banner, Ton und Chat im Browser ----------------------------------------------------------
+const SC = {calls: [], beepAt: 0, ctx: null, shown: "", box: null, title: document.title};
+document.addEventListener("click", () => { try { SC.ctx = SC.ctx || new (window.AudioContext || window.webkitAudioContext)(); SC.ctx.resume(); } catch (e) {} });
+function scBeep() {
+  try {
+    const c = SC.ctx; if (!c) return;
+    [880, 660, 880].forEach((hz, i) => {
+      const o = c.createOscillator(), g = c.createGain(), t = c.currentTime + i * 0.28;
+      o.frequency.value = hz; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.25, t + 0.03); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.24);
+      o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + 0.26);
+    });
+  } catch (e) { /* kein Ton möglich */ }
+}
+async function scAct(opName, c, text) {
+  try { await op("sysopchat_act", {op: opName, id: c.id, text: text || ""}); setTimeout(scPoll, 900); } catch (e) { toast(e.message, true); }
+}
+function scBox() {
+  if (!SC.box) { SC.box = el("div", {id:"sc", class:"hide", role:"alert"}); document.body.appendChild(SC.box); }
+  return SC.box;
+}
+function scDraw(c) {
+  const box = scBox(), live = !!c.sysop && c.web && !c.ended;
+  const key = c.id + (c.sysop ? "w" : "p") + (c.ended ? "e" : "");
+  let list = box.querySelector(".scl");
+  if (SC.shown !== key || !list) {                       // Aufbau nur bei einer Änderung des Zustands, so bleibt die Eingabe erhalten
+    SC.shown = key;
+    box.className = live ? "live" : "";
+    box.replaceChildren();
+    if (c.ended) {
+      box.append(el("div", {class:"sch"}, el("span", {}, c.caller + " – Chat beendet"), el("button", {class:"b sm sec", type:"button", onclick: () => { SC.hidden = c.id; SC.shown = ""; box.classList.add("hide"); }}, "Schließen")),
+        el("div", {class:"scl"}));
+    } else if (!c.sysop) {
+      box.append(el("div", {class:"sch"}, el("span", {}, "📞 " + c.caller + " ruft den Sysop"), el("button", {class:"b sm", type:"button", onclick: () => scAct("answer", c)}, "Annehmen")),
+        el("div", {class:"scl"}, el("div", {class:"p"}, "Wartet seit " + new Date(c.since * 1000).toLocaleTimeString() + ".")));
+    } else {
+      const inp = el("input", {type:"text", maxlength:300, placeholder:"Antwort schreiben und Enter", autocomplete:"off"});
+      const send = () => { const t = inp.value.trim(); if (t) { inp.value = ""; scAct("say", c, t); } };
+      inp.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); send(); } });
+      box.append(el("div", {class:"sch"}, el("span", {}, "💬 " + c.caller), el("button", {class:"b danger sm", type:"button", onclick: () => scAct("end", c)}, "Beenden")),
+        el("div", {class:"scl"}), el("div", {class:"scf"}, inp, el("button", {class:"b sm", type:"button", onclick: send}, "Senden")));
+      setTimeout(() => inp.focus(), 50);
+    }
+    list = box.querySelector(".scl");
+  }
+  if (c.sysop || c.ended) {                              // Verlauf neu zeichnen, wenn er sich geändert hat
+    const rows = c.log.map(r => [r[0], r[1]]);
+    if (c.partial && c.partial.user) rows.push(["u", c.partial.user, true]);
+    const sig = JSON.stringify(rows);
+    if (list.dataset.sig !== sig) {
+      list.dataset.sig = sig;
+      const stick = list.scrollTop + list.clientHeight >= list.scrollHeight - 30;
+      list.replaceChildren(...rows.map(r => el("div", {class: (r[0] === "user" || r[0] === "u" ? "u" : "s") + (r[2] ? " p" : "")},
+        el("b", {}, (r[0] === "user" || r[0] === "u" ? c.caller : c.sysop) + ": "), r[1])));
+      if (stick) list.scrollTop = list.scrollHeight;
+    }
+  }
+  box.classList.remove("hide");
+}
+async function scPoll() {
+  if (!S.initialised) return;
+  let r;
+  try { r = await api("/api/q/sysopchat"); } catch (e) { return; }
+  const mine = (r.calls || []).filter(c => (!c.sysop || c.web) && c.id !== SC.hidden);
+  const c = mine.find(x => !x.sysop && !x.ended) || mine.find(x => x.web && !x.ended) || mine.find(x => x.ended);
+  if (!c) { if (SC.box) SC.box.classList.add("hide"); SC.shown = ""; document.title = SC.title; return; }
+  const waiting = !c.sysop && !c.ended;
+  document.title = (waiting ? "📞 " : "") + SC.title.replace(/^📞 /, "");
+  if (waiting && Date.now() - SC.beepAt > 20000) { SC.beepAt = Date.now(); scBeep(); }
+  scDraw(c);
+}
+setInterval(scPoll, 2000);
 
 // --- ANSI-Editor ----------------------------------------------------------------------------------------------------
 const CW = 9, CH = 18;
