@@ -1,5 +1,12 @@
 # Changes by version
 
+## 0.87.0 (2026-12-22)
+
+- Sysop chat: whoever pages the sysop first sees a calling window (“Calling the sysop”, with a moving bar, the waiting time and Esc to cancel). Only when the sysop answers does it become the split screen.
+- BBS list with ANSI: lightbar in a frame with a header (`head_bbslist`) and a card per entry (`bbs_detail`), both screens of the theme and editable in the ANSI editor; default and Gehirn ship their own.
+- Both windows (`sysopchat_ring`, `sysopchat_split`) are screens of the theme and can be changed in the ANSI editor; default and Gehirn ship their own.
+- In the control panel the chat is now a split screen too: the sysop at the top with the input line, the caller below, whose half-typed line you can read live.
+
 ## 0.86.0 (2026-12-22)
 
 - The sysop page now reaches you in the control panel too: while it is open in the browser, callers can page the sysop even if nobody is logged in at a terminal. A banner “alice is paging the sysop” appears bottom right with a sound (every 20 seconds) and an “Answer” button; the chat then runs as a window in the panel. The caller still sees the split screen.

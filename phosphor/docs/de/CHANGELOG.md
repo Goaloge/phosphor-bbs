@@ -1,5 +1,12 @@
 # Änderungen nach Version
 
+## 0.87.0 (2026-12-22)
+
+- Sysop-Chat: Wer den Sysop ruft, sieht zuerst ein Ruf-Fenster („Der Sysop wird gerufen“, mit laufender Anzeige, Wartezeit und Esc zum Abbrechen). Erst wenn der Sysop annimmt, wird daraus der geteilte Bildschirm.
+- BBS-Liste mit ANSI: Lightbar im Rahmen mit Kopfbild (`head_bbslist`) und Karte je Eintrag (`bbs_detail`), beides Bilder des Themes und im ANSI-Editor änderbar; Standard und Gehirn bringen eigene mit.
+- Beide Fenster (`sysopchat_ring`, `sysopchat_split`) sind Bilder des Themes und lassen sich im ANSI-Editor ändern; Standard und Gehirn bringen eigene mit.
+- Im Backend läuft der Chat jetzt auch als geteilter Bildschirm: oben der Sysop mit der Eingabezeile, unten der Anrufer, dessen halbfertige Zeile man live mitlesen kann.
+
 ## 0.86.0 (2026-12-22)
 
 - Der Sysop-Ruf erreicht dich auch im Backend: Solange es im Browser offen ist, kann man den Sysop rufen, auch wenn niemand im Terminal angemeldet ist. Unten rechts erscheint ein Banner „alice ruft den Sysop“ mit Ton (alle 20 Sekunden) und dem Knopf „Annehmen“; danach läuft der Chat als Fenster im Backend. Die Seite der Anrufer ist unverändert der geteilte Bildschirm.

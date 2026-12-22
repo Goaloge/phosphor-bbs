@@ -48,8 +48,12 @@ class SysopChatTests(Base):
         a.send("y")
         await s.expect("\x07")
         await s.expect("alice is paging the sysop: main menu, key Y")
+        await a.expect("Calling the sysop")           # erst das Ruf-Fenster ...
+        await a.expect("Esc cancels the call")
+        a.send("zzz")                                 # ... Tastendrücke dort zählen nicht
         s.send("y")
-        await a.expect("sysop")
+        await a.expect("Esc ends the chat")           # ... dann der geteilte Bildschirm
+        await s.expect("Esc ends the chat")
         a.send("abc")
         await s.expect("abc")
         s.send("\x1b")
@@ -132,6 +136,36 @@ class SysopChatTests(Base):
         for args in (("rm", "abcd1234"), ("say", "../etc"), ("say", "abcd1234", "x" * 500)):
             with self.assertRaises(ValueError):
                 control.request_chat(base, *args)
+
+    def test_theme_screens_are_parsed(self):
+        from phosphor.sysopchat import parse_art
+        art = parse_art("|09ab|S1cd\n|12ef|S2g|ST\n")
+        self.assertEqual(art.text, "|09abcd\n|12efg\n")
+        self.assertEqual(art.marks["S1"][:2], (3, 1))
+        self.assertEqual(art.marks["S2"][:2], (3, 2))
+        self.assertEqual(art.marks["ST"][:2], (4, 2))
+        self.assertIn("|12", art.marks["S2"][2])
+        self.assertEqual((art.rows, art.cols), (2, 4))
+
+    async def test_ansi_windows_come_from_the_theme_files(self):
+        a, s = await self.login("alice", "1"), await self.login("sysop", "1")
+        a.send("y")
+        await a.expect("Calling the sysop")
+        await a.expect("Waiting for")                 # Text aus sysopchat_ring.en.ans
+        s.send("y")
+        await a.expect("Esc ends the chat")           # Hinweiszeile aus sysopchat_split.en.ans
+        await s.expect("Esc ends the chat")
+
+    async def test_broken_screen_falls_back_to_the_built_in_one(self):
+        d = self.base / "themes" / "default" / "screens"
+        d.mkdir(parents=True)
+        (d / "sysopchat_split.ans").write_text("no markers here\n", encoding="utf-8")
+        (d / "sysopchat_split.en.ans").write_text("no markers here\n", encoding="utf-8")
+        a, s = await self.login("alice", "1"), await self.login("sysop", "1")
+        a.send("y")
+        await a.expect("Calling the sysop")
+        s.send("y")
+        await a.expect("alice (you)")                 # die eingebaute Ansicht
 
 
 if __name__ == "__main__":

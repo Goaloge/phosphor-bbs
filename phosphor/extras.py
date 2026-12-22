@@ -14,7 +14,7 @@ import ipaddress
 import re
 from typing import Any, Dict, List, Optional, Tuple
 
-from . import points
+from . import listview, points
 from .menus import action
 from .terminal import clean_text, esc
 
@@ -202,6 +202,13 @@ def _bbs_line(n: int, b: Dict[str, Any]) -> str:
 
 
 async def _bbs_details(s, b: Dict[str, Any]) -> None:
+    art = s.theme.screen("bbs_detail", s.lang, s.term.columns) if s.term.ansi else None
+    if art:                                  # das Bild des Themes; |XN Name, |XH Adresse, |XP Port, |XS Sysop, |XW Software, |XD Info, |XA Eingetragen von
+        fields = {"XN": b["name"], "XH": b["host"], "XP": b["port"], "XS": b["sysop"] or "-", "XW": b["software"] or "-",
+                  "XD": b["description"] or "-", "XA": b.get("adder") or "-"}
+        await s.term.send("|CL" + art + "|07", {**s.ctx(), **fields})
+        await s.pause()
+        return
     await s.say("bbs.detail", name=esc(b["name"]), host=esc(b["host"]), port=b["port"], sysop=esc(b["sysop"] or "-"),
                 software=esc(b["software"] or "-"), desc=esc(b["description"] or "-"), adder=esc(b.get("adder") or "-"))
     await s.pause()
@@ -249,10 +256,47 @@ async def _add_bbs(s) -> None:
     await s.say("bbs.add.done" if status == "ok" else "bbs.add.pending")
 
 
+def _bar_line(n: int, b: Dict[str, Any]) -> str:
+    return "|14%3d|07  |15%-28s|07 |11%s|08:%d" % (n + 1, esc(b["name"][:28]), esc(b["host"][:40]), b["port"])
+
+
+async def _bbslist_bar(s) -> None:
+    """Die Liste als Lightbar im Rahmen: Enter = Details, A = vorschlagen, S = suchen, C = Suche löschen, Q = zurück."""
+    db = s.server.db
+    query, start = "", 0
+    while True:
+        rows = db.list_bbs("ok", query)
+        if not rows:
+            await s.say("bbs.none")
+            if query:
+                query = ""
+                continue
+            return
+        info = s.t("bbs.bar.info", n=len(rows)) + (s.t("bbs.bar.query", q=esc(query)) if query else "")
+        layout = listview.Layout("head_bbslist", s.t("bbs.bar.title"), s.t("bbs.bar.columns"), (info,))
+        event, i = await listview.pick(s, len(rows), lambda n: [_bar_line(n, rows[n])], header=s.t("bbs.title", n=len(rows), page=1, pages=1) + "\n",
+                                       hint=s.t("bbs.bar.hint"), keys="ASC", start=start, layout=layout)
+        start = i
+        if event == "back":
+            return
+        if event == "A":
+            await _add_bbs(s)
+        elif event == "S":
+            await s.term.send("|CL")
+            query = clean_text(await s.prompt("bbs.search", 40))
+            start = 0
+        elif event == "C":
+            query, start = "", 0
+        elif event == "enter":
+            await _bbs_details(s, rows[i])
+
+
 @action("bbslist")
 async def bbslist(s, arg: str) -> None:
     db = s.server.db
     s.activity = "bbs list"
+    if listview.enabled(s) and db.list_bbs("ok", ""):
+        return await _bbslist_bar(s)
     query, page = "", 0
     while True:
         rows = db.list_bbs("ok", query)

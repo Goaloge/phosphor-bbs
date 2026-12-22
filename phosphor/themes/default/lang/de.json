@@ -932,5 +932,14 @@
   "sysopchat.which": "|11Welchen Anruf annehmen? |15",
   "sysopchat.end.me": "|07Sysop-Chat beendet.",
   "sysopchat.end.other": "|14Die Gegenseite hat den Chat beendet.",
-  "sysopchat.end.timeout": "|14Der Sysop hat sich nicht gemeldet. Schreib ihm eine Mail."
+  "sysopchat.end.timeout": "|14Der Sysop hat sich nicht gemeldet. Schreib ihm eine Mail.",
+  "sysopchat.ring.title": "Der Sysop wird gerufen",
+  "sysopchat.ring.who": "  |15{user}|07, der Sysop wurde gerufen. Einen Moment bitte.",
+  "sysopchat.ring.time": "  Wartet seit |15{t}|07, gibt nach |15{left}|07 auf.",
+  "sysopchat.ring.hint": "Esc bricht den Ruf ab",
+  "bbs.bar.title": "BBS-Liste",
+  "bbs.bar.info": "|08{n} Einträge",
+  "bbs.bar.query": ", Suche: |15{q}",
+  "bbs.bar.columns": "|08 Nr  Name                         Adresse",
+  "bbs.bar.hint": "Enter = Details, A = vorschlagen, S = suchen, C = Suche löschen, Q = zurück"
 }

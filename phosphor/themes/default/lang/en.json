@@ -932,5 +932,14 @@
   "sysopchat.which": "|11Answer which page? |15",
   "sysopchat.end.me": "|07Sysop chat ended.",
   "sysopchat.end.other": "|14The other side ended the chat.",
-  "sysopchat.end.timeout": "|14The sysop did not answer. Leave a mail instead."
+  "sysopchat.end.timeout": "|14The sysop did not answer. Leave a mail instead.",
+  "sysopchat.ring.title": "Calling the sysop",
+  "sysopchat.ring.who": "  |15{user}|07, the sysop has been paged. One moment please.",
+  "sysopchat.ring.time": "  Waiting for |15{t}|07, giving up in |15{left}|07.",
+  "sysopchat.ring.hint": "Esc cancels the call",
+  "bbs.bar.title": "BBS list",
+  "bbs.bar.info": "|08{n} entries",
+  "bbs.bar.query": ", search: |15{q}",
+  "bbs.bar.columns": "|08No.  Name                         Address",
+  "bbs.bar.hint": "Enter = details, A = add, S = search, C = clear search, Q = back"
 }

@@ -12,7 +12,7 @@ import asyncio
 import re
 import secrets
 import time
-from typing import Dict, List, Optional, Tuple
+from typing import Dict, List, NamedTuple, Optional, Tuple
 
 from . import listview
 from .chat import in_hours
@@ -168,6 +168,53 @@ async def _alert_loop(call: Call) -> None:
             return
 
 
+# --- Bilder aus dem Theme ----------------------------------------------------------------------------------------
+# Beide Fenster sind Anzeigedateien des Themes (`sysopchat_ring`, `sysopchat_split`) und lassen sich im ANSI-Editor ändern.
+# Zeichen mit Sonderbedeutung (`|S1` usw.) nehmen keinen Platz ein; sie markieren nur die Stelle, an der die BBS etwas einsetzt.
+FIELDS = {"S1": 0, "S2": 0, "U1": 0, "U2": 0,                      # Ecken der beiden Textbereiche (erste und letzte Zelle)
+          "ST": 40, "SN": 20, "CN": 20, "WT": 5, "WL": 5, "BA": 30}  # Felder mit fester Breite
+_TOKEN = re.compile(r"\|(?:[0-9]{2}|[A-Z][A-Z0-9])|\x1b\[[0-9;?]*[A-Za-z]|\r|\n|.", re.S)
+
+
+class Art(NamedTuple):
+    text: str                          # das Bild ohne die Marken
+    marks: Dict[str, Tuple[int, int, str]]   # Name -> (Spalte, Zeile, Farbe an dieser Stelle)
+    rows: int
+    cols: int
+
+
+def parse_art(text: str) -> Art:
+    out: List[str] = []
+    marks: Dict[str, Tuple[int, int, str]] = {}
+    x = y = 1
+    cols = 0
+    state: List[str] = []
+    for tok in _TOKEN.findall(text):
+        if tok == "\n" or tok == "|CR":
+            out.append(tok)
+            x, y = 1, y + 1
+        elif tok.startswith("|") and len(tok) == 3 and tok != "|PI":
+            if tok[1:] in FIELDS:
+                marks[tok[1:]] = (x, y, "".join(state))
+                continue
+            out.append(tok)
+            if tok in ("|07", "|RS"):
+                state = [tok]
+            elif tok[1:].isdigit():
+                state = (state + [tok])[-6:]
+        elif tok.startswith("\x1b["):
+            out.append(tok)
+            if tok.endswith("m"):
+                state = [] if tok[2:-1] in ("", "0") else (state + [tok])[-6:]
+        elif tok == "\r":
+            out.append(tok)
+        else:
+            out.append(tok)
+            x += 1
+            cols = max(cols, x - 1)
+    return Art("".join(out), marks, y if x > 1 else y - 1, cols)
+
+
 # --- Bildschirm --------------------------------------------------------------------------------------------------
 
 class Pane:
@@ -213,6 +260,7 @@ class View:
         self.w = max(20, term.width)
         self.inner = self.w - 4
         self.status = ""
+        self.mode = "split"                                         # "ring": Ruf-Fenster, solange noch niemand angenommen hat
         self.partial = {"sysop": "", "user": ""}                    # nur einfache Ansicht
         art: List[str] = listview.art_lines(s, "head_sysopchat", self.w) if self.ansi else []
         if term.height - len(art) < 14:
@@ -224,6 +272,38 @@ class View:
         self.frame = s.t("list.frame")
         self.accent = s.t("list.title")
         self.color = {"sysop": s.t("sysopchat.color.sysop"), "user": s.t("sysopchat.color.user")}
+        self.fl = self.rl = None                                    # Bilder aus dem Theme; ohne sie (oder bei zu kleinem Fenster) zeichnet die BBS selbst
+        self.rect: Dict[str, Tuple[int, int, int, int]] = {}
+        if self.ansi:
+            self.fl = self._art("sysopchat_split", ("S1", "S2", "U1", "U2"))
+            self.rl = self._art("sysopchat_ring", ())
+        if self.fl is not None:
+            m = self.fl.marks
+            for role, (a, b) in (("sysop", ("S1", "S2")), ("user", ("U1", "U2"))):
+                (x1, y1, _), (x2, y2, _) = m[a], m[b]
+                if x2 < x1 or y2 < y1:
+                    self.fl = None
+                    break
+                self.rect[role] = (x1, y1, x2 - x1 + 1, y2 - y1 + 1)
+        if self.fl is not None:
+            self.panes = {r: Pane(h, w) for r, (_, _, w, h) in self.rect.items()}
+
+    def _art(self, name: str, need: Tuple[str, ...]) -> Optional[Art]:
+        s = self.s
+        text = s.theme.screen(name, s.lang, s.term.columns)
+        if not text:
+            return None
+        art = parse_art(text)
+        if art.rows > s.term.height or art.cols > s.term.columns or not all(k in art.marks for k in need):
+            return None
+        return art
+
+    def _field(self, art: Art, name: str, text: str) -> str:
+        m = art.marks.get(name)
+        if m is None:
+            return ""
+        width = max(1, min(FIELDS[name], art.cols - m[0] + 1))
+        return self.s.term.goto(m[0], m[1]) + m[2] + listview.pad(text, width) + "|07"
 
     # -- Namen und Beschriftung
     def name(self, role: str) -> str:
@@ -249,7 +329,7 @@ class View:
     def _divider(self, role: str) -> str:
         c, w = self.frame, self.w
         label = " %s " % listview.clip(self._label(role), w - 8)
-        return c + "╟─╴" + self.color[role] + label + c + "╶" + "─" * max(0, w - 5 - listview.visible_len(label)) + "╢|07"
+        return c + "╟─╡" + self.color[role] + label + c + "╞" + "─" * max(0, w - 5 - listview.visible_len(label)) + "╢|07"
 
     def _bottom(self) -> str:
         return self.frame + "╚" + "═" * (self.w - 2) + "╝|07"
@@ -272,15 +352,29 @@ class View:
 
     def _cursor(self) -> str:
         pane = self.panes[self.role]
+        if self.fl is not None:
+            x, y, w, _ = self.rect[self.role]
+            return self.s.term.goto(x + min(len(pane.cur), w - 1), y + pane.cur_row())
         return self.s.term.goto(3 + min(len(pane.cur), self.inner - 1) , self._where(self.role) + pane.cur_row())
 
     def _pane_out(self, role: str, only_current: bool = False) -> str:
         goto, top, pane = self.s.term.goto, self._where(role), self.panes[role]
         rows = [pane.cur_row()] if only_current else range(pane.height)
+        if self.fl is not None:
+            x, y, w, _ = self.rect[role]
+            shown = pane.shown()
+            return "".join(goto(x, y + i) + self.color[role] + listview.pad(esc(shown[i] if i < len(shown) else ""), w) + "|07" for i in rows)
         return "".join(goto(1, top + i) + self._row(role, i) for i in rows)
+
+    def _fields(self) -> str:
+        art = self.fl
+        return (self._field(art, "SN", esc(self.name("sysop"))) + self._field(art, "CN", esc(self.name("user")))
+                + self._field(art, "ST", "|14" + esc(self.status)))
 
     def _all(self) -> str:
         goto = self.s.term.goto
+        if self.fl is not None:
+            return "|CL" + self.fl.text + self._fields() + self._pane_out("sysop") + self._pane_out("user") + self._cursor()
         out = ["|CL"] + [line + "|16|07\n" for line in self.art]
         out.append(goto(1, self.y0) + self._top())
         out.append(goto(1, self.y0 + 1) + self._divider("sysop") + self._pane_out("sysop"))
@@ -289,8 +383,40 @@ class View:
         out.append(goto(1, self.s.term.height) + self._hint())
         return "".join(out) + self._cursor()
 
+    # -- Ruf-Fenster (der Anrufer wartet, noch kein geteilter Bildschirm)
+    def _ring(self) -> str:
+        s, w, goto = self.s, self.w, self.s.term.goto
+        now = time.time()
+        elapsed = int(now - self.call.started)
+        left = max(0, int(s.server.config.page_wait_minutes * 60 - elapsed))
+        track = 30
+        pos = int(now * 6) % (2 * track - 2)
+        pos = pos if pos < track else 2 * track - 2 - pos
+        bar = "|08" + "░" * pos + "|12█|08" + "░" * (track - 1 - pos)
+        if self.rl is not None:                                     # das Bild des Themes: nur die Felder neu schreiben
+            art = self.rl
+            return (self._field(art, "CN", esc(self.name("user"))) + self._field(art, "BA", bar)
+                    + self._field(art, "WT", "%d:%02d" % divmod(elapsed, 60)) + self._field(art, "WL", "%d:%02d" % divmod(left, 60))
+                    + goto(1, min(s.term.height, art.rows)))
+        c, inner = self.frame, w - 4
+        row = lambda text: "%s║|07 %s|07 %s║|07" % (c, listview.pad(text, inner), c)
+        title = " %s " % listview.clip(s.t("sysopchat.ring.title"), w - 8)
+        lines = [c + "╔═╡" + self.accent + title + c + "╞" + "═" * max(0, w - 5 - listview.visible_len(title)) + "╗|07",
+                 row(""), row(s.t("sysopchat.ring.who", user=esc(self.name("user")))), row(""), row("  " + bar + "|07"), row(""),
+                 row(s.t("sysopchat.ring.time", t="%d:%02d" % divmod(elapsed, 60), left="%d:%02d" % divmod(left, 60))), row(""),
+                 c + "╚" + "═" * (w - 2) + "╝|07"]
+        out = "".join(goto(1, self.y0 + n) + line for n, line in enumerate(lines))
+        return out + goto(1, s.term.height) + "|08" + listview.clip(s.t("sysopchat.ring.hint"), w) + "|07\x1b[K" + goto(1, s.term.height)
+
+    async def ring_tick(self) -> None:
+        await self.s.term.send(self._ring(), self.s.ctx())
+
     async def start(self) -> None:
-        if self.ansi:
+        if self.ansi and self.mode == "ring" and self.rl is not None:
+            await self.s.term.send("|CL" + self.rl.text + self._ring(), self.s.ctx())
+        elif self.ansi and self.mode == "ring":
+            await self.s.term.send("|CL" + "".join(line + "|16|07\n" for line in self.art) + self._ring(), self.s.ctx())
+        elif self.ansi:
             await self.s.term.send(self._all(), self.s.ctx())
         else:
             await self.s.term.send("\n|11=== %s ===|07\n" % self.s.t("sysopchat.title.plain"), self.s.ctx())
@@ -298,7 +424,9 @@ class View:
     async def note(self, text: str) -> None:
         """Meldung (Ruf läuft, Sysop ist da, Gegenüber ist gegangen) in die Hinweiszeile."""
         self.status = text
-        if self.ansi:
+        if self.ansi and self.fl is not None:
+            await self.s.term.send(self._field(self.fl, "ST", "|14" + esc(text)) + self._cursor(), self.s.ctx())
+        elif self.ansi:
             top = self.s.term.goto(1, self.y0) + self._top()
             await self.s.term.send(top + self.s.term.goto(1, self.s.term.height) + self._hint() + self._cursor(), self.s.ctx())
         else:
@@ -352,14 +480,19 @@ async def _loop(s, call: Call, role: str) -> str:
     view = View(s, call, role)
     cfg = s.server.config
     q = call.queues[role]
+    waiting = role == "user" and call.sysop is None
+    if waiting and view.ansi:
+        view.mode = "ring"
     await view.start()
-    await view.note(_text(s, "msg.waiting") if role == "user" and call.sysop is None else _text(s, "msg.joined.you"))
+    if view.mode != "ring":
+        await view.note(_text(s, "msg.waiting") if waiting else _text(s, "msg.joined.you"))
     typed = ""
     key_task = asyncio.ensure_future(s.term.read_key())
     q_task = asyncio.ensure_future(q.get())
     try:
         while True:
-            done, _ = await asyncio.wait({key_task, q_task}, timeout=15.0, return_when=asyncio.FIRST_COMPLETED)
+            done, _ = await asyncio.wait({key_task, q_task}, timeout=1.0 if view.mode == "ring" else 15.0,
+                                         return_when=asyncio.FIRST_COMPLETED)
             if role == "user" and call.sysop is None and time.time() - call.started > cfg.page_wait_minutes * 60:
                 return "timeout"
             if q_task in done:
@@ -368,9 +501,15 @@ async def _loop(s, call: Call, role: str) -> str:
                 if event[0] == "end":
                     return "other" if event[1] != role else "me"
                 if event[0] == "sys":
+                    if view.mode == "ring":                     # jemand hat angenommen: jetzt der geteilte Bildschirm
+                        view.mode = "split"
+                        await view.start()
                     await view.note(_text(s, "msg." + event[1], name=esc(view.name("sysop" if event[1] == "joined" else "user"))))
                     continue
                 await view.apply(event)
+            if view.mode == "ring" and not done:
+                await view.ring_tick()
+                continue
             if key_task not in done:
                 continue
             key = key_task.result()
@@ -378,6 +517,8 @@ async def _loop(s, call: Call, role: str) -> str:
             pane = view.panes[role]
             if key == "ESC":
                 return "me"
+            if view.mode == "ring":                             # im Ruf-Fenster zählt nur Esc
+                continue
             if key == "ENTER":
                 typed = ""
                 call.emit(("n", role))
