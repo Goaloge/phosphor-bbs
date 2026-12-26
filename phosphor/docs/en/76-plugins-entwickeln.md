@@ -42,6 +42,8 @@ weather/
 - `settings`: types `text`, `number`, `bool`, `choice` (with `choices`), `secret`. The control panel builds a form from them.
 - `uses` is a self-declaration for the sysop and is not enforced. `requires` installs nothing.
 
+Show pictures from `screens/` with `call.screen("name")`. The sysop can edit them in the ANSI editor (since 0.96.0): there they are called `<plugin>-<name>.ans`; the changed copy lives in the theme, takes precedence and survives plugin updates. Deleting it restores the original.
+
 ## Example
 ```python
 import urllib.request

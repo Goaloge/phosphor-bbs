@@ -421,7 +421,8 @@ class MenuStore:
                 if SCREEN_FILE.match(p.name) and p.is_file() and not p.is_symlink():
                     own.append({"name": p.name, "size": p.stat().st_size})
         builtin = sorted({p.name for d in self._effective().dirs if d != self._dir() for p in (d / "screens").glob("*.ans")})
-        return {"screens": own, "builtin": builtin}
+        plugin = [n for n in pluginpkg.screens(self.base) if SCREEN_FILE.match(n)]
+        return {"screens": own, "builtin": sorted(set(builtin) | set(plugin))}
 
     def _screen_path(self, name: str) -> Path:
         if not isinstance(name, str) or not SCREEN_FILE.match(name):
@@ -443,6 +444,7 @@ class MenuStore:
         if not path.is_file() or path.is_symlink():
             path = next((d / "screens" / name for d in self._effective().dirs
                          if d != self._dir() and (d / "screens" / name).is_file()), None)
+            path = path or pluginpkg.screens(self.base).get(name)
             source = "builtin"
         if path is None:
             raise ValueError("Die Datei gibt es nicht.")

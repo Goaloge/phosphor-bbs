@@ -42,6 +42,8 @@ weather/
 - `settings`: Typen `text`, `number`, `bool`, `choice` (mit `choices`), `secret`. Die Oberfläche baut daraus ein Formular.
 - `uses` ist eine Selbstauskunft für den Sysop und wird nicht erzwungen. `requires` installiert nichts.
 
+Bilder aus `screens/` zeigst du mit `call.screen("name")`. Der Sysop kann sie im ANSI-Editor ändern (ab 0.96.0): Dort heißen sie `<plugin>-<name>.ans`, die geänderte Fassung liegt im Theme, hat Vorrang und übersteht Plugin-Updates. Löschen stellt das Original wieder her.
+
 ## Beispiel
 ```python
 import urllib.request

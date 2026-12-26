@@ -9,7 +9,9 @@ from pathlib import Path
 
 from phosphor.db import Database
 from phosphor.gui_admin import Data
-from phosphor import listview
+from phosphor import listview, pluginpkg
+from phosphor.pluginapi import Call
+from types import SimpleNamespace
 from phosphor.telnet import TelnetStream
 from test_phase5a import Base, ENTER
 from test_phosphor import Client
@@ -92,6 +94,30 @@ class PeekTests(unittest.TestCase):
         self.assertEqual(listview.peek(2, win, 20, lines), [(1, 11)])
         self.assertEqual(listview.peek(2, win, 10, lines), [])
         self.assertEqual(listview.peek(1, win, 20, lines), [])
+
+
+class PluginScreenTests(unittest.IsolatedAsyncioTestCase):
+    async def test_theme_copy_of_a_plugin_picture_wins(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp) / "plugins" / "demo"
+            (folder / "screens").mkdir(parents=True)
+            (folder / "plugin.json").write_text(json.dumps({"name": "demo", "api": 1}))
+            (folder / "screens" / "head.ans").write_bytes(b"ORIGINAL")
+            self.assertEqual(pluginpkg.screens(Path(tmp))["demo-head.ans"], folder / "screens" / "head.ans")
+            sent, edited = [], {}
+
+            async def send(text, ctx=None):
+                sent.append(text)
+
+            theme = SimpleNamespace(screen=lambda name, lang, width=80: edited.get(name), fallback=lambda lang: "en")
+            session = SimpleNamespace(theme=theme, lang="de", term=SimpleNamespace(send=send, columns=80, width=80, ansi=True),
+                                      ctx=lambda: {})
+            call = Call(session, SimpleNamespace(name="demo", path=folder))
+            self.assertTrue(await call.screen("head"))
+            edited["demo-head"] = "GEAENDERT"
+            self.assertTrue(await call.screen("head"))
+            self.assertIn("ORIGINAL", sent[0])
+            self.assertIn("GEAENDERT", sent[1])
 
 
 if __name__ == "__main__":

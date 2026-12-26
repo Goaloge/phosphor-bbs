@@ -50,6 +50,18 @@ def names(base_dir: Path) -> List[str]:
     return sorted(found)
 
 
+def screens(base_dir: Path) -> Dict[str, Path]:
+    """Bilder der installierten Plugins unter dem Namen, unter dem ein Theme sie ersetzt: `<plugin>-<datei>.ans`."""
+    out: Dict[str, Path] = {}
+    for name in names(base_dir):
+        folder = find(base_dir, name)
+        if folder is not None and folder.is_dir():
+            for path in sorted((folder / "screens").glob("*.ans")):
+                if path.is_file() and not path.is_symlink():
+                    out["%s-%s" % (name, path.name)] = path
+    return out
+
+
 def actions(base_dir: Path, enabled: List[str]) -> Dict[str, str]:
     """Menüaktionen der eingeschalteten Plugins (Aktion -> Plugin), so wie die BBS sie beim letzten Start in
     `data/plugins_status.json` gemeldet hat. Für Prüfer außerhalb der BBS: es wird kein Plugin-Code ausgeführt."""

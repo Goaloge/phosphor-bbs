@@ -47,6 +47,10 @@ class Call:
 
     async def screen(self, name: str) -> bool:
         if SCREEN_NAME.match(name) and self._api.path:
+            own = self._s.theme.screen("%s-%s" % (self._api.name, name), self._s.lang, self.width)    # im Editor geändert
+            if own is not None:
+                await self._s.term.send(own + "|07", self._s.ctx())
+                return True
             back = self._s.theme.fallback(self._s.lang)
             for fn in ("%s.%s.ans" % (name, self._s.lang), name + ".ans", "%s.%s.ans" % (name, back)):
                 path = self._api.path / "screens" / fn

@@ -1,5 +1,9 @@
 # Änderungen nach Version
 
+## 0.96.0 (2026-12-26)
+
+- Bilder von Plugins lassen sich im ANSI-Editor ändern (`<plugin>-<name>.ans`); die Fassung im Theme hat Vorrang.
+
 ## 0.95.1 (2026-12-26)
 
 - Dateilisten: Passt die nächste Datei nicht ganz auf den Bildschirm, erscheint sie angeschnitten statt gar nicht.

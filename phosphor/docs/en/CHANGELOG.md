@@ -1,5 +1,9 @@
 # Changes by version
 
+## 0.96.0 (2026-12-26)
+
+- Plugin pictures can be edited in the ANSI editor (`<plugin>-<name>.ans`); the theme copy takes precedence.
+
 ## 0.95.1 (2026-12-26)
 
 - File lists: if the next file does not fit completely, it now shows partly instead of not at all.
