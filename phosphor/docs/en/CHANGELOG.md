@@ -1,5 +1,10 @@
 # Changes by version
 
+## 0.92.0 (2026-12-26)
+
+- New files announcement: a message listing the newest files is posted to chosen boards at an adjustable interval, also over the network.
+- "Get full file list" now delivers `FILES.ZIP` with one text file per file area.
+
 ## 0.91.0 (2026-12-26)
 
 - Inbox with a lightbar: pick messages with the arrow keys, Enter reads, `D` deletes after asking.

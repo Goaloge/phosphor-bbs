@@ -741,7 +741,7 @@
   "broadcast.confirm": "Send to {n} users?",
   "broadcast.sent": "|10Sent to {n} users.",
   "menu.main.toplists": "Top lists",
-  "menu.files.list": "Get full file list (FILES.TXT)",
+  "menu.files.list": "Get full file list (FILES.ZIP)",
   "files.list.ready": "|11List of {n} files is ready.",
   "files.list.empty": "|08No files.",
   "files.list.done": "|10List transferred.",

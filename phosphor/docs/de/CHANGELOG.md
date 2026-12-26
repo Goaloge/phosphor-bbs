@@ -1,5 +1,10 @@
 # Änderungen nach Version
 
+## 0.92.0 (2026-12-26)
+
+- Neue Dateien melden: in einstellbarem Abstand eine Nachricht mit den neuesten Dateien in ausgewählte Bretter, auch übers Netz.
+- „Gesamtliste laden“ liefert jetzt `FILES.ZIP` mit einer Textdatei je Dateibrett.
+
 ## 0.91.0 (2026-12-26)
 
 - Posteingang mit Lightbar: Nachrichten mit den Pfeiltasten auswählen, Enter liest, `D` löscht mit Rückfrage.

@@ -137,6 +137,10 @@ class Config:
     fse_enabled: bool = True         # Vollbild-Editor für Nachrichten (nur mit ANSI; sonst Zeileneditor)
     signature_lines: int = 3         # Zeilen der Auto-Signatur (0 = Funktion aus)
     bbslist_level: int = 10          # ab dieser Stufe dürfen Benutzer BBSen für die Liste vorschlagen (0 = alle, 255+ = nur Sysops)
+    filenews_days: int = 0           # alle so viele Tage neue Dateien in Bretter melden (0 = aus)
+    filenews_boards: List[str] = field(default_factory=list)   # Kürzel oder Echoname der Bretter
+    filenews_areas: List[str] = field(default_factory=list)    # nur diese Dateibereiche (leer = alle für neue Benutzer sichtbaren)
+    filenews_lang: str = "de"        # Sprache der Meldung
     holiday_screens: bool = True     # an Feiertagen nach der Anmeldung das Bild holiday_<name> zeigen (erster Anruf des Tages)
     holiday_days: List[str] = field(default_factory=list)   # eigene Tage: "23.05 = bbsgeburtstag", "24.12-26.12 = festtage"
     bbslist_dial: bool = False       # aus der BBS-Liste andere BBSen anwählen (Taste D): Telnet, nur öffentliche Adressen

@@ -41,7 +41,7 @@ With ANSI and lightbar menus you pick a message with the arrow keys: **Enter** r
 
 ## Files
 - `A` areas, `N` new files, `S` search, `M` all files as a master list
-- `L` download the complete list as `FILES.TXT`
+- `L` download the complete list as `FILES.ZIP`: one text file per file area, plus `FILES.TXT` with everything
 - `B` download queue: `A` in any list adds files, here they are fetched in one go.
 - In file lists: space marks, `D` downloads, `V` previews text, `Z` shows archive contents.
 

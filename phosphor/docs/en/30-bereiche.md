@@ -78,3 +78,16 @@ In the board list (message menu → `A`) a `*` precedes every board you have sub
 | `A` / `N` | subscribe to / unsubscribe from all visible boards (with a question) |
 
 Without the light bar: `s3` toggles board 3, `f`, `a`, `n` and `/word` act like the keys. Which network boards new users and newly created network boards get is set by “Network boards subscribed from the start” (`echo_subscribed`, default: off). Existing users keep their choice. Local boards without a network are always subscribed until someone unsubscribes. The former selection under key `B` of the message menu is gone; custom menus with the action `msg_scan_areas` keep working.
+
+## Announcing new files
+
+The BBS can regularly post a message listing the newest files to boards of your choice. Net boards send it to the network with the next poll, like any local message.
+
+Settings (backend, also in `bbs.json`):
+
+- `filenews_days`: interval in days, `0` = off (default).
+- `filenews_boards`: the boards. In the backend you tick them in a searchable list; `bbs.json` holds tags or echo names.
+- `filenews_areas`: only these file areas (tags). Empty = all.
+- `filenews_lang`: language of the message.
+
+Only approved files a **new user** may see are listed, at most 100, grouped by area. If there is nothing new, nothing is posted. After switching it on the first message goes out right away and covers the last `filenews_days` days. You can also trigger it with the event "Announce new files". The sender is the sysop account; nets that require real names need one. Check the rules of a foreign net board before posting there, many do not allow advertising.

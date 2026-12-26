@@ -80,3 +80,16 @@ In der Brettliste (Nachrichtenmenü → `A`) steht vor jedem Brett ein `*`, wenn
 | `A` / `N` | alle sichtbaren Bretter abonnieren / abbestellen (mit Rückfrage) |
 
 Ohne Lightbar: `s3` schaltet Brett 3 um, `f`, `a`, `n` und `/wort` wirken wie die Tasten. Welche Netzbretter neue Benutzer und neu angelegte Netzbretter bekommen, bestimmt die Einstellung „Netzbretter von Anfang an abonniert“ (`echo_subscribed`, Standard: aus). Bestehende Benutzer behalten ihre Auswahl. Eigene Bretter ohne Netz sind immer abonniert, bis jemand sie abbestellt. Die frühere Auswahl unter Taste `B` im Nachrichtenmenü ist entfallen; eigene Menüs mit der Aktion `msg_scan_areas` funktionieren weiter.
+
+## Neue Dateien melden
+
+Die BBS kann regelmäßig eine Nachricht mit den neuesten Dateien in Bretter deiner Wahl schreiben. Netzbretter schicken sie wie jede lokale Nachricht beim nächsten Abruf ins Netz.
+
+Einstellungen (Backend, auch in `bbs.json`):
+
+- `filenews_days`: Abstand in Tagen, `0` = aus (Vorgabe).
+- `filenews_boards`: die Bretter. Im Backend kreuzt du sie in einer Liste mit Suchfeld an; in `bbs.json` stehen Kürzel oder Echonamen.
+- `filenews_areas`: nur diese Dateibereiche (Kürzel). Leer = alle.
+- `filenews_lang`: Sprache der Meldung.
+
+Genannt werden nur freigegebene Dateien, die ein **neuer Benutzer** sehen darf, höchstens 100, nach Bereichen sortiert. Gibt es nichts Neues, wird nichts geschrieben. Nach dem Einschalten geht die erste Meldung gleich raus und umfasst die letzten `filenews_days` Tage. Sofort auslösen kannst du sie auch mit dem Ereignis „Neue Dateien melden“. Absender ist das Sysop-Konto; in Netzen mit Echtnamenpflicht braucht es einen echten Namen. Sprich dich vor dem Versand in fremde Netzbretter mit dem Netz ab, viele Bretter erlauben keine Werbung.

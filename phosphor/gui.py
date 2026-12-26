@@ -11,6 +11,7 @@ in die Kommandozeile, sondern in Umgebungsvariablen des Unterprozesses.
 from __future__ import annotations
 
 import json
+import logging
 import os
 import re
 import secrets
@@ -57,6 +58,10 @@ GROUPS: List[Tuple[str, List[Tuple[str, str, str, str, int, int]]]] = [
         ("bar_color", "str", "Farbe des Lightbar-Balkens", "Name (blue, cyan, green, red, magenta, brown, gray, black) oder Code wie |17|15 (Hintergrund |16-|23, Schrift |00-|15). Leer = Standard des Themes.", 0, 10),
         ("detect_terminal", "bool", "Terminal selbst erkennen", "Fragt nur noch nach dem Zeichensatz, wenn das Terminal nicht antwortet.", 0, 0),
         ("page_hours", "str", "Sysop-Ruf nur zu diesen Zeiten", "HH:MM-HH:MM, z. B. 18:00-23:00. Leer = immer.", 0, 11),
+        ("filenews_days", "int", "Neue Dateien melden alle (Tage)", "0 = aus. Die Meldung geht nur raus, wenn es neue Dateien gibt.", 0, 365),
+        ("filenews_boards", "list", "Bretter für die Dateimeldung", "Die angekreuzten Bretter. Netzbretter schicken die Meldung ins Netz.", 0, 0),
+        ("filenews_areas", "list", "Nur diese Dateibereiche melden", "Nichts angekreuzt = alle, die ein neuer Benutzer sehen darf.", 0, 0),
+        ("filenews_lang", "lang", "Sprache der Dateimeldung", "Deutsch oder Englisch.", 0, 0),
         ("holiday_screens", "bool", "Feiertagsbilder zeigen", "An Feiertagen sehen Anrufer beim ersten Anruf des Tages ein Bild des Themes (holiday_<name>).", 0, 0),
         ("holiday_days", "list", "Eigene Feiertage", "Durch Komma getrennt, z. B. 23.05 = bbsgeburtstag, 24.12-26.12 = festtage. Das Bild heißt dann holiday_bbsgeburtstag.", 0, 0),
         ("page_bell", "bool", "Glockenton beim Sysop-Ruf", "Beim Ruf kommt zusätzlich zum Banner ein Piepton im Terminal des Sysops.", 0, 0),
@@ -251,6 +256,21 @@ class ValidationError(Exception):
     def __init__(self, errors: Dict[str, str]):
         super().__init__("; ".join(errors.values()))
         self.errors = errors
+
+
+log = logging.getLogger("phosphor.gui")
+
+
+def area_choices(state) -> Dict[str, Any]:
+    """Auswahllisten für die Einstellungen; ohne (lesbare) Datenbank leer, dann bleibt es beim Textfeld."""
+    if not state.initialised():
+        return {}
+    try:
+        from .gui_admin import Data
+        return Data(state.base).area_choices()
+    except Exception:
+        log.exception("Auswahllisten")
+        return {}
 
 
 def available_languages(base: Optional[Path] = None) -> List[str]:
@@ -934,7 +954,7 @@ def make_handler(state: GuiState):
             ports = [{"name": FIELDS[k][2], "port": getattr(cfg, k), "key": k} for k in PORT_KEYS if getattr(cfg, k)]
             return {"version": __version__, "dir": str(state.base.resolve()), "initialised": state.initialised(),
                     "status": st, "values": values, "groups": groups, "languages": available_languages(state.base),
-                    "ports": ports, "backups": backups, "now": int(time.time()),
+                    "ports": ports, "backups": backups, "now": int(time.time()), "choices": area_choices(state),
                     "python": "%d.%d.%d" % sys.version_info[:3], "has_openssl": bool(shutil_which("openssl")),
                     "has_asyncssh": _has("asyncssh"), "update": state.checker.poll()}
 

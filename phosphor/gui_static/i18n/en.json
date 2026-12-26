@@ -1320,7 +1320,7 @@
 "Neue Dateien seit dem letzten Besuch.": "New files since the last visit.",
 "Dateien nach Name oder Beschreibung suchen.": "Search files by name or description.",
 "Die Download-Warteschlange anzeigen und abarbeiten.": "Show and process the download queue.",
-"FILES.TXT mit allen sichtbaren Dateien zum Herunterladen.": "FILES.TXT with all visible files for download.",
+"FILES.ZIP mit je einer Liste pro Dateibrett zum Herunterladen.": "FILES.ZIP with one list per file area for download.",
 "Bereiche für das QWK-Paket wählen.": "Choose areas for the QWK packet.",
 "Chat mit anderen Anrufern und dem Sysop.": "Chat with other callers and the sysop.",
 "Kurze Nachricht an jemanden, der gerade online ist.": "Short message to someone who is online.",
@@ -2035,5 +2035,16 @@
 "Feiertagsbilder zeigen": "Show holiday screens",
 "An Feiertagen sehen Anrufer beim ersten Anruf des Tages ein Bild des Themes (holiday_<name>).": "On holidays callers see a theme screen (holiday_<name>) on their first call of the day.",
 "Eigene Feiertage": "Own holidays",
-"Durch Komma getrennt, z. B. 23.05 = bbsgeburtstag, 24.12-26.12 = festtage. Das Bild heißt dann holiday_bbsgeburtstag.": "Comma separated, e.g. 23.05 = birthday, 24.12-26.12 = festive. The screen is then holiday_birthday."
+"Durch Komma getrennt, z. B. 23.05 = bbsgeburtstag, 24.12-26.12 = festtage. Das Bild heißt dann holiday_bbsgeburtstag.": "Comma separated, e.g. 23.05 = birthday, 24.12-26.12 = festive. The screen is then holiday_birthday.",
+"Neue Dateien melden alle (Tage)": "Announce new files every (days)",
+"0 = aus. Die Meldung geht nur raus, wenn es neue Dateien gibt.": "0 = off. A message is only posted when there are new files.",
+"Bretter für die Dateimeldung": "Boards for the file announcement",
+"Die angekreuzten Bretter. Netzbretter schicken die Meldung ins Netz.": "The ticked boards. Net boards send it to the network.",
+"Nur diese Dateibereiche melden": "Only announce these file areas",
+"Nichts angekreuzt = alle, die ein neuer Benutzer sehen darf.": "Nothing ticked = all a new user may see.",
+"Sprache der Dateimeldung": "Language of the file announcement",
+"Deutsch oder Englisch.": "German or English.",
+"Neue Dateien melden": "Announce new files",
+"Schreibt sofort die Meldung über neue Dateien in die eingestellten Bretter.": "Posts the new files announcement to the configured boards right away.",
+"Ohne Ordner": "No folder"
 }

@@ -863,9 +863,27 @@ def file_list_text(rows: List[Dict[str, Any]], title: str) -> str:
     return "\r\n".join(out) + "\r\n"
 
 
+def write_file_list_zip(path: Path, rows: List[Dict[str, Any]], title: str) -> None:
+    """Inventar als ZIP: je Dateibrett eine Textdatei (CP437) und `FILES.TXT` mit allem."""
+    areas: Dict[int, List[Dict[str, Any]]] = {}
+    for f in rows:
+        areas.setdefault(f["area_id"], []).append(f)
+    used = {"files.txt"}
+    with zipfile.ZipFile(str(path), "w", zipfile.ZIP_DEFLATED) as z:
+        z.writestr("FILES.TXT", file_list_text(rows, title).encode("cp437", "replace"))
+        for area_id, part in sorted(areas.items(), key=lambda kv: kv[1][0]["area_name"].casefold()):
+            base = re.sub(r"[^A-Za-z0-9_-]+", "_", str(part[0].get("area_tag") or part[0]["area_name"])).strip("_") or "AREA%d" % area_id
+            name, n = base + ".TXT", 1
+            while name.casefold() in used:                      # zwei Bretter dürfen nicht dieselbe Datei belegen
+                n += 1
+                name = "%s_%d.TXT" % (base, n)
+            used.add(name.casefold())
+            z.writestr(name, file_list_text(part, "%s - %s" % (title, part[0]["area_name"])).encode("cp437", "replace"))
+
+
 @action("file_list_get")
 async def file_list_get(s, arg: str) -> None:
-    """FILES.TXT mit allen Dateien, die dieser Benutzer sehen darf, zum Herunterladen. Zählt nicht als Download."""
+    """FILES.ZIP mit allen Dateien, die dieser Benutzer sehen darf (eine Textdatei je Brett), zum Herunterladen. Zählt nicht als Download."""
     rows = s.server.db.master_files(s.level, s.user["id"], LIST_LIMIT)
     if not rows:
         await s.say("files.list.empty")
@@ -873,9 +891,9 @@ async def file_list_get(s, arg: str) -> None:
     title = "%s - %s" % (s.server.config.bbs_name, time.strftime("%Y-%m-%d"))
     await s.say("files.list.ready", n=len(rows))
     with tempfile.TemporaryDirectory(dir=str(s.server.tmp_dir)) as tmp:
-        path = Path(tmp) / "FILES.TXT"
-        path.write_bytes(file_list_text(rows, title).encode("cp437", "replace"))
-        sent = await send_files(s, [("FILES.TXT", path)])
+        path = Path(tmp) / "FILES.ZIP"
+        write_file_list_zip(path, rows, title)
+        sent = await send_files(s, [("FILES.ZIP", path)])
     if sent:
         await s.say("files.list.done")
     await s.pause()

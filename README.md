@@ -24,7 +24,7 @@ Eine **Mailbox (BBS) für Telnet, SSH und Browser** in reinem Python, inspiriert
 |---|---|
 | Zugang | Telnet, Telnet über TLS, SSH (mit `asyncssh`), Terminal im Browser; UTF-8, CP437 oder ASCII |
 | Homepage | eigene Startseite im Webserver mit Neuigkeiten, neuen Dateien und Zahlen, Webdesigns je Theme, in der Oberfläche einstellbar; dazu ein Sysop-Dashboard |
-| Anrufer | Lightbar-Menüs und Hotkeys, Registrierung mit eigenen Fragen, Profil, Time Bank, Umfragen, One-Liner, Feiertagsbilder, BBS-Liste (mit Anwählen), Antwortverfolgung beim Lesen, Top-Listen |
+| Anrufer | Lightbar-Menüs und Hotkeys, Registrierung mit eigenen Fragen, Profil, Time Bank, Umfragen, One-Liner, Feiertagsbilder, Meldung neuer Dateien in Bretter, BBS-Liste (mit Anwählen), Antwortverfolgung beim Lesen, Top-Listen |
 | Nachrichten | Bereiche, private Post, Vollbild-Editor mit Zitieren, Entwürfen und Rechtschreibprüfung, Suche, Offline-Mail (QWK/QWKE) |
 | Dateien | Xmodem, Ymodem, Zmodem, Warteschlange, `FILE_ID.DIZ`, Massupload, Archive ansehen und entpacken, ANSI-Galerie, Ordner auf externen Platten |
 | Chat | Räume, privat, Sysop-Chat mit geteiltem Bildschirm und Ruf-Banner, Zusehen und Übernehmen durch den Sysop |

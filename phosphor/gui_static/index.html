@@ -712,6 +712,31 @@ function regTable(fields, inputs, errBox) {
     el("div", {class:"h"}, "Die Angaben gelten auch beim Bearbeiten des Profils. Eigene Fragen stehen in den Feldern „Eigene Frage 1–3“."), err);
 }
 
+// Ankreuzliste mit Suchfeld, nach Ordnern gruppiert; `value` liefert die Kürzel mit Komma wie das Textfeld
+function checkList(items, chosen, mark) {
+  const want = chosen.map(x => x.toLowerCase());
+  const rows = items.map(it => { const c = el("input", {type:"checkbox", onchange: mark});
+    c.checked = want.includes(it.value.toLowerCase()) || (!!it.echo && want.includes(it.echo.toLowerCase()));
+    return {it, c, node: el("label", {class:"row", style:"gap:6px"}, c, it.label + " (" + it.value + ")")}; });
+  const groups = [];
+  for (const r of rows) {
+    let g = groups[groups.length - 1];
+    if (!g || g.name !== r.it.folder) { g = {name: r.it.folder, rows: [], head: el("div", {class:"h", style:"margin-top:6px"}, r.it.folder || "Ohne Ordner")}; groups.push(g); }
+    g.rows.push(r);
+  }
+  const search = el("input", {type:"search", placeholder:"Suchen", oninput: () => {
+    const q = search.value.toLowerCase();
+    for (const g of groups) {
+      for (const r of g.rows) r.node.classList.toggle("hide", !(r.it.label + " " + r.it.value + " " + r.it.echo + " " + g.name).toLowerCase().includes(q));
+      g.head.classList.toggle("hide", g.rows.every(r => r.node.classList.contains("hide")));
+    }
+  }});
+  const box = el("div", {class:"box", style:"display:block;max-height:240px;overflow:auto;padding:8px"}, groups.flatMap(g => [g.head, ...g.rows.map(r => r.node)]));
+  const wrap = el("div", {}, search, box);
+  Object.defineProperty(wrap, "value", {get: () => rows.filter(r => r.c.checked).map(r => r.it.value).join(",")});
+  return wrap;
+}
+
 function viewConfig() {
   const inputs = {}, errBox = {}, out = [];
   out.push(el("div", {class:"note hide", id:"cfgnote"}));
@@ -732,6 +757,7 @@ function viewConfig() {
         else if (f.kind === "langs") {
           inp = el("div", {class:"row"}, S.languages.map(l => { const c = el("input", {type:"checkbox", value:l, onchange: mark}); c.checked = v.includes(l); return el("label", {class:"row", style:"gap:5px"}, c, l); }));
         }
+        else if (S.choices && S.choices[f.key] && S.choices[f.key].length) inp = checkList(S.choices[f.key], v, mark);
         else if (f.kind === "list" || f.kind === "paths" || f.kind === "globs") inp = el("input", {type:"text", value:v.join(", "), oninput: mark});
         else if (f.kind === "lines") { inp = el("textarea", {rows:6, spellcheck:"false", oninput: mark}); inp.value = v.join("\n"); }
         else if (f.kind === "time") inp = el("input", {type:"text", value:v, placeholder:"HH:MM", oninput: mark});

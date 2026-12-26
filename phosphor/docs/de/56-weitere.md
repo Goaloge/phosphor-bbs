@@ -18,7 +18,7 @@ Im Nachrichtenmenü: `N` liest alles Neue Bereich für Bereich, `K` zeigt eine K
 
 ## Top-Listen und Dateiliste
 
-**Top-Listen** (Hauptmenü `T`): die meisten Anrufe, Nachrichten, Uploads und die am häufigsten geladenen Dateien, nur aus Bereichen, die der Anrufer sehen darf. **Dateiliste** (Dateimenü `L`): `FILES.TXT` (CP437) mit allen sichtbaren Dateien und Beschreibungen zum Herunterladen; zählt nicht als Download. Eigene `menus.json` brauchen die Punkte `toplists` und `file_list_get`.
+**Top-Listen** (Hauptmenü `T`): die meisten Anrufe, Nachrichten, Uploads und die am häufigsten geladenen Dateien, nur aus Bereichen, die der Anrufer sehen darf. **Dateiliste** (Dateimenü `L`): `FILES.ZIP` mit einer Textdatei (CP437) je Dateibrett und `FILES.TXT` mit allen sichtbaren Dateien zum Herunterladen; zählt nicht als Download. Eigene `menus.json` brauchen die Punkte `toplists` und `file_list_get`.
 
 ## Chat-Zeiten und Pflicht-Umfragen
 

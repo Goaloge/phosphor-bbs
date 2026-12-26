@@ -12,7 +12,7 @@ A **bulletin board system for telnet, SSH and the browser**, written in pure Pyt
 |---|---|
 | Access | Telnet, telnet over TLS, SSH (with `asyncssh`), terminal in the browser; UTF-8, CP437 or ASCII |
 | Homepage | Your own start page on the built-in web server with news, new files and numbers, web designs per theme, set up in the control panel; plus a sysop dashboard |
-| Callers | Lightbar menus and hotkeys, registration with your own questions, profile, time bank, polls, oneliners, holiday screens, BBS list (with dialling), reply tracking while reading, top lists |
+| Callers | Lightbar menus and hotkeys, registration with your own questions, profile, time bank, polls, oneliners, holiday screens, new-file announcements, BBS list (with dialling), reply tracking while reading, top lists |
 | Messages | Areas, private mail, full-screen editor with quoting, drafts and spell check, search, offline mail (QWK/QWKE) |
 | Files | Xmodem, Ymodem, Zmodem, queue, `FILE_ID.DIZ`, mass upload, archive viewing and extraction, ANSI gallery, folders on external disks |
 | Chat | Rooms, private chat, split-screen sysop chat with page banner, watching and taking over by the sysop |

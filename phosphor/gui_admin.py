@@ -471,6 +471,19 @@ class Data:
         return {"ok": True, "text": text, "file": "data/netz/" + name, "message": "Nodelist erzeugt: data/netz/" + name}
 
     # -- AreaFix-Anfrage an einen Uplink
+    def area_choices(self) -> Dict[str, List[Dict[str, str]]]:
+        """Bretter und Dateibereiche zum Ankreuzen (Einstellungen der Dateimeldung), nach Ordnern geordnet."""
+        out: Dict[str, List[Dict[str, str]]] = {}
+        with self._db() as db:
+            for key, table, kind in (("filenews_boards", "msg_areas", "m"), ("filenews_areas", "file_areas", "f")):
+                folders = {f["id"]: f["name"] for f in db.list_folders(kind)}
+                echo = "a.echotag" if kind == "m" else "''"
+                rows = db.conn.execute("SELECT a.tag, a.name, a.folder_id, %s AS echotag FROM %s a" % (echo, table)).fetchall()
+                items = [{"value": r["tag"], "label": r["name"], "echo": r["echotag"] or "",
+                          "folder": folders.get(r["folder_id"], "")} for r in rows]
+                out[key] = sorted(items, key=lambda x: (x["folder"].lower(), x["label"].lower()))
+        return out
+
     def areafix(self, address: str = "", add: Any = None, remove: Any = None, query: str = "", robot: str = "AreaFix",
                 rescan_days: int = 0) -> Dict[str, Any]:
         """Netmail an „AreaFix“ (oder „FileFix“ für Dateibereiche) der Gegenstelle in den Ausgang legen: Passwort im Betreff, Befehle im Text."""

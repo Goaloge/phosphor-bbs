@@ -48,7 +48,7 @@ CATALOG: Dict[str, tuple] = {
     "file_search": (G_FILES, "Dateien nach Name oder Beschreibung suchen.", "", ""),
     "file_master": (G_FILES, "Alle Dateien aller sichtbaren Bereiche in einer Liste, sortierbar.", "", ""),
     "file_queue": (G_FILES, "Die Download-Warteschlange anzeigen und abarbeiten.", "", ""),
-    "file_list_get": (G_FILES, "FILES.TXT mit allen sichtbaren Dateien zum Herunterladen.", "", ""),
+    "file_list_get": (G_FILES, "FILES.ZIP mit je einer Liste pro Dateibrett zum Herunterladen.", "", ""),
     "qwk_download": (G_QWK, "Offline-Post (QWK-Paket) laden.", "", ""),
     "qwk_upload": (G_QWK, "Antworten (REP-Paket) hochladen.", "", ""),
     "qwk_areas": (G_QWK, "Bereiche für das QWK-Paket wählen.", "", ""),

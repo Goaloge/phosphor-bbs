@@ -834,7 +834,7 @@ class Database:
 
     # --- Dateibereiche ---------------------------------------------------
     _FILE_SELECT = (
-        "SELECT f.*, u.handle AS uploader, a.name AS area_name, a.download_level, a.download_acs, a.free_dl "
+        "SELECT f.*, u.handle AS uploader, a.name AS area_name, a.tag AS area_tag, a.download_level, a.download_acs, a.free_dl "
         "FROM files f JOIN users u ON u.id=f.uploader_id "
         "JOIN file_areas a ON a.id=f.area_id ")
 
@@ -1004,6 +1004,15 @@ class Database:
         ctx = self.acs_context(user_id) or acs.Ctx()
         ctx.level = level
         return [r for r in rows if acs.check(r.get(column, ""), ctx)]
+
+    def public_files_since(self, since: int, level: int) -> List[Dict[str, Any]]:
+        """Freigegebene Dateien ab `since`, die jemand mit dieser Stufe ohne Gruppen sehen darf, die neuesten zuerst."""
+        rows = self.conn.execute(
+            "SELECT f.id,f.area_id,f.name,f.description,f.size,f.uploaded,a.tag AS area_tag,a.name AS area_name "
+            "FROM files f JOIN file_areas a ON a.id=f.area_id WHERE f.status='ok' AND f.uploaded>:since AND a.read_level<=:lvl "
+            "AND " + _GROUP_OK + " ORDER BY f.uploaded DESC, f.id DESC",
+            {"since": since, "lvl": level, "uid": 0, "kind": "f"})
+        return self._only_visible_files([dict(r) for r in rows], 0, level)
 
     def _only_visible_files(self, rows: List[Dict[str, Any]], user_id: int, level: int) -> List[Dict[str, Any]]:
         areas = self.conn.execute("SELECT id, acs, folder_id FROM file_areas WHERE acs!='' OR folder_id IS NOT NULL").fetchall()

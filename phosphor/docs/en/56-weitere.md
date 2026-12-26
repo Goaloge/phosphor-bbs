@@ -13,6 +13,6 @@ After the language question the BBS asks the terminal for ANSI and character set
 ## Top lists, file list, chat hours, required polls
 
 - Main menu `T`: most calls, messages, uploads and most downloaded files, visible areas only (`toplists`).
-- File menu `L`: `FILES.TXT` (CP437) with all visible files; not counted as a download (`file_list_get`).
+- File menu `L`: `FILES.ZIP` with one text file (CP437) per area and `FILES.TXT` with all visible files; not counted as a download (`file_list_get`).
 - `page_hours` (e.g. `18:00-23:00`, may cross midnight) limits `/page`; the sysop is exempt.
 - In the poll admin `P` + number makes a poll required: it must be answered after login (BBS menu only, not yet in the panel).

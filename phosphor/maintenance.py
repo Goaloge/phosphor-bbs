@@ -9,6 +9,7 @@ import time
 from pathlib import Path
 
 from . import backup
+from . import filenews
 
 from . import qwknet
 from .terminal import esc
@@ -101,7 +102,12 @@ async def job_massupload(server) -> str:
     return "massupload: %d files added, %d skipped, %d descriptions updated" % (ok, len(report) - ok, changed)
 
 
-JOBS = {"massupload": job_massupload, "backup": job_backup, "cleanup": job_cleanup, "purge": job_purge}
+async def job_filenews(server) -> str:
+    """Die Meldung über neue Dateien sofort schreiben."""
+    return filenews.post(server)
+
+
+JOBS = {"filenews": job_filenews, "massupload": job_massupload, "backup": job_backup, "cleanup": job_cleanup, "purge": job_purge}
 
 
 async def run_job(server, name: str) -> str:
@@ -225,6 +231,10 @@ class Scheduler:
         while True:
             await asyncio.sleep(20)
             await self.poll_qwk(time.time())
+            try:
+                filenews.tick(self.server)
+            except Exception:
+                log.exception("Dateimeldung")
             try:
                 self.events.tick(time.time())
             except Exception:

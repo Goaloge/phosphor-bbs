@@ -19,6 +19,10 @@ update_check|Point out new versions|The control panel asks GitHub at most every 
 bar_color|Colour of the selection bar|Name (blue, cyan, green, red, magenta, brown, gray, black) or code like |17|15. Empty = theme default.
 detect_terminal|Detect the terminal|Only asks for the character set if the terminal does not answer.
 page_hours|Sysop paging hours|HH:MM-HH:MM, e.g. 18:00-23:00. Empty = always.
+filenews_days|Announce new files every (days)|0 = off. A message is only posted when there are new files.
+filenews_boards|Boards for the file announcement|The ticked boards. Net boards send it to the network.
+filenews_areas|Only announce these file areas|Nothing ticked = all a new user may see.
+filenews_lang|Language of the file announcement|German or English.
 holiday_screens|Show holiday screens|On holidays callers see a theme screen (holiday_<name>) on their first call of the day.
 holiday_days|Own holidays|Comma separated, e.g. 23.05 = birthday, 24.12-26.12 = festive. The screen is then holiday_birthday.
 page_bell|Bell when the sysop is paged|Adds a beep in the sysop's terminal to the banner.

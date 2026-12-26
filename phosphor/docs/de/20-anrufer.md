@@ -41,7 +41,7 @@ Mit ANSI und Lightbar wählst du eine Nachricht mit den Pfeiltasten aus: **Enter
 
 ## Dateien
 - `A` Bereiche, `N` neue Dateien, `S` Suche, `M` alle Dateien als Master-Liste
-- `L` Gesamtliste als `FILES.TXT` herunterladen
+- `L` Gesamtliste als `FILES.ZIP` herunterladen: eine Textdatei je Dateibrett, dazu `FILES.TXT` mit allem
 - `B` Download-Warteschlange: in Listen legt `A` Dateien hinein, dort werden alle zusammen geladen.
 - In Dateilisten: Leertaste markiert, `D` lädt, `V` zeigt eine Textvorschau, `Z` den Inhalt eines Archivs.
 
