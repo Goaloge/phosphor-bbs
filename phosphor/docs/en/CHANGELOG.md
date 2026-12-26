@@ -1,5 +1,9 @@
 # Changes by version
 
+## 0.93.0 (2026-12-26)
+
+- Backend settings split into tabs of at most twelve fields, with a visible search field.
+
 ## 0.92.0 (2026-12-26)
 
 - New files announcement: a message listing the newest files is posted to chosen boards at an adjustable interval, also over the network.

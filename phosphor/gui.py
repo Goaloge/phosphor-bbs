@@ -273,6 +273,51 @@ def area_choices(state) -> Dict[str, Any]:
         return {}
 
 
+# Lange Gruppen der Einstellungen in Reiter geteilt, höchstens zwölf Felder je Reiter (Test test_phase142)
+SUBTABS = {
+    "Grundlagen": [
+        ("BBS", "bbs_name bbs_location sysop_name host port max_nodes max_per_ip"),
+        ("Darstellung", "theme themes ask_theme bar_color detect_terminal"),
+        ("Sysop-Ruf", "page_hours page_bell page_wait_minutes"),
+        ("Feiertage", "holiday_screens holiday_days"),
+        ("Dateimeldung", "filenews_days filenews_boards filenews_areas filenews_lang"),
+    ],
+    "Benutzer & Anmeldung": [
+        ("Registrierung", "allow_new_users new_user_level new_user_groups min_age newuser_password system_password notify_sysop_new_user welcome_mail"),
+        ("Fragen", "reg_fields reg_required reg_question1 reg_question2 reg_question3"),
+        ("Passwörter", "min_password pw_require_upper pw_require_digit pw_require_symbol pw_max_age_days password_reset"),
+        ("E-Mail-Prüfung", "email_verify verify_level verify_minutes verify_daily"),
+        ("Anmelden", "matrix_login start_menu mouse max_logins_per_user login_attempts idle_timeout login_timeout ftp_anonymous"),
+        ("Sperren", "dnsbl block_countries ban_after_fails ban_minutes conn_ban_count conn_ban_window ban_command"),
+        ("Aufstieg", "promote_enabled promote_max points_enabled points_daily_max"),
+        ("Punkte", "points_call points_time points_read points_download points_post points_upload points_oneliner points_vote points_door"),
+    ],
+    "Limits & Ratios": [
+        ("Limits", "daily_minutes daily_download_mb daily_messages timebank_max_minutes fse_enabled signature_lines"),
+        ("Ratios", "ratio_enabled ratio_factor ratio_start_mb"),
+        ("BBS-Liste", "bbslist_level bbslist_dial bbslist_dial_level bbslist_approval"),
+    ],
+    "Dateien": [
+        ("Hochladen", "file_max_mb upload_approval files_dir file_roots echo_subscribed scan_command sz_path rz_path"),
+        ("Beschreibungen", "desc_sources desc_audio index_files index_format index_desc_first index_desc_char index_wrap index_update index_delete import_uploader import_no_desc import_ignore"),
+        ("Entpacken", "archivers extract_max_mb extract_max_files extract_max_ratio"),
+    ],
+    "Sicherung & Wartung": [
+        ("Sicherung", "backup_time backup_keep backup_files backup_target backup_mirror backup_command"),
+        ("Wartung", "cleanup_time keep_calls_days files_by_name massupload_time"),
+        ("Bereinigung", "purge_time msg_max_messages msg_max_age_days purge_inactive_days purge_inactive_below_level new_user_expire_days new_user_expire_to"),
+        ("Protokoll", "log_level log_max_kb log_keep"),
+    ],
+    "Zugänge": [
+        ("Telnet und SSH", "tls_port tls_cert tls_key ssh_port local_login qwk_net_accounts"),
+        ("Web", "web_port web_host web_tls web_terminal web_admin"),
+        ("News und Mail", "nntp_port nntp_host nntp_tls nntp_anonymous smtp_port smtp_host smtp_max_kb pop3_port pop3_host pop3_tls"),
+        ("FTP", "ftp_port ftp_host ftp_tls ftp_pasv_min ftp_pasv_max"),
+        ("BinkP", "binkp_timeout binkp_session_minutes"),
+    ],
+}
+
+
 def available_languages(base: Optional[Path] = None) -> List[str]:
     """Eingebaute Sprachen, mit `base` auch die eigenen der Instanz."""
     langs = {p.stem for p in (THEMES / "default" / "lang").glob("*.json")} or {"en", "de"}
@@ -944,7 +989,7 @@ def make_handler(state: GuiState):
             cfg = state.load_config()
             st = state.bbs.status() if state.initialised() else {"running": False, "pid": None, "since": None}
             values = asdict(cfg)
-            groups = [{"title": t, "fields": [{"key": k, "kind": kind, "label": lab, "help": h, "min": lo, "max": hi}
+            groups = [{"title": t, "tabs": [[n, keys.split()] for n, keys in SUBTABS.get(t, [])], "fields": [{"key": k, "kind": kind, "label": lab, "help": h, "min": lo, "max": hi}
                                               for k, kind, lab, h, lo, hi in fs]} for t, fs in GROUPS]
             backups = []
             bdir = state.base / "data" / "backups"

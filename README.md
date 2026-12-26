@@ -63,6 +63,8 @@ Eine **Mailbox (BBS) für Telnet, SSH und Browser** in reinem Python, inspiriert
 | ![Dateien](docs/screenshots/06-dateien.png) | ![Top-Listen](docs/screenshots/07-toplisten.png) |
 | **Steuer-Oberfläche** | **ANSI-Editor** |
 | ![Oberfläche](docs/screenshots/09-oberflaeche.png) | ![ANSI-Editor](docs/screenshots/10-ansi-editor.png) |
+| **Einstellungen in Reitern** | |
+| ![Einstellungen](docs/screenshots/11-einstellungen.png) | |
 
 ## Installation
 

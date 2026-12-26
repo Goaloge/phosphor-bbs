@@ -1,5 +1,9 @@
 # Änderungen nach Version
 
+## 0.93.0 (2026-12-26)
+
+- Einstellungen im Backend in Reiter mit höchstens zwölf Feldern aufgeteilt, mit sichtbarem Suchfeld.
+
 ## 0.92.0 (2026-12-26)
 
 - Neue Dateien melden: in einstellbarem Abstand eine Nachricht mit den neuesten Dateien in ausgewählte Bretter, auch übers Netz.

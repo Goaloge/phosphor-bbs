@@ -64,3 +64,5 @@ Under **System → Backup** everything is in one place: when the last backup ran
 **Command after the backup:** runs without a shell, `{file}` is replaced by the archive, for example `rclone copy {file} cloud:bbs` or `scp {file} user@server:backup/`. It gets no input, so password prompts do not work.
 
 Archives are **not encrypted** and contain passwords and user data. To restore: stop the BBS, `python3 -m phosphor restore FILE`; copy mirrored file areas back to `data/files`.
+
+**Settings:** pick the group at the top, then for long groups the tab below it, for example "Users & sign-up" and then "Passwords". No page has more than twelve fields. The search field above finds any setting by name or description and jumps to the right tab. **Save** applies the changes of all tabs.

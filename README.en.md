@@ -6,6 +6,12 @@ A **bulletin board system for telnet, SSH and the browser**, written in pure Pyt
 
 ![Main menu](docs/screenshots/02-hauptmenue.png)
 
+| Control panel | Settings |
+|---|---|
+| ![Control panel](docs/screenshots/09-oberflaeche.png) | ![Settings](docs/screenshots/11-einstellungen.png) |
+| **Message** | **Files** |
+| ![Message](docs/screenshots/04-nachricht.png) | ![Files](docs/screenshots/06-dateien.png) |
+
 ## Features
 
 | Area | What it does |
