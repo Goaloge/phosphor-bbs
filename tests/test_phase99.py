@@ -6,6 +6,7 @@ import sys
 import unittest
 import zipfile
 from pathlib import Path
+from types import SimpleNamespace
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
@@ -152,6 +153,19 @@ class NodelistFromTicTests(AutoFilesBase):
         self.assertEqual((res["tic"], res["nodelist"], res["bad"]), (1, 0, 1))
         self.assertIsNone(self.m.nodelist)
         self.assertEqual(len(self.files("nodelist")), 1)
+
+
+class MainNetDescriptionTests(AutoFilesBase):
+    async def test_mixed_case_list_and_net_name_instead_of_fidonet(self):
+        db, m = self.server.db, self.m
+        m.cfg.title = "bbsnet"
+        self.assertEqual(m._default_desc("m", "X"), "bbsnet echo X")
+        self.assertTrue(m._is_default_desc("m", "WANTED", "FidoNet echo WANTED"))
+        reply = SimpleNamespace(frm="AreaFix", body=["Command: %LIST", " Result: List of all areas:",
+                                                     "  Wanted                Gewollt und gut       "])
+        m._learn_list(reply)
+        self.assertEqual(db.area_by_echotag("WANTED")["description"], "Gewollt und gut")
+        self.assertEqual(sorted(m._auto_desc["m"]), ["WANTED"])
 
 
 class AutoFilesOffTests(AutoFilesBase):

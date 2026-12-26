@@ -603,16 +603,19 @@ class FtnManager:
         self._auto_dirty = False
 
     # --- Beschreibungen der Bretter und Dateibereiche ---
-    _DESC_LINE = re.compile(r"^\s*([A-Z0-9][A-Z0-9_.\-]{2,39})\s*[-:=]*\s+(\S.{2,}?)\s*$")
+    _DESC_LINE = re.compile(r"^\s*([A-Za-z0-9][A-Za-z0-9_.&+!$'\-]{2,39})\s*[-:=]*\s+(\S.{2,}?)\s*$")
+    _LIST_ROW = re.compile(r"^\s{2,}[^\s:]{3,40}\s{2,}\S")             # eingerückte Tabellenzeile, auch mit gemischter Schreibung
 
     def _default_desc(self, kind: str, tag: str) -> str:
-        """Standardzeile mit dem Namen des Netzes (ohne eigenen Namen: das Hauptnetz FidoNet)."""
-        return ("%s echo %s" if kind == "m" else "%s file area %s") % (self.name or "FidoNet", tag)
+        """Standardzeile mit dem Namen des Netzes (Anzeigename, Kurzname oder Domain; sonst FidoNet)."""
+        domain = self.cfg.domain if (self.cfg.domain or "").lower() != "fidonet" else ""
+        net = (self.cfg.title or self.name or domain or "FidoNet")[:40]
+        return ("%s echo %s" if kind == "m" else "%s file area %s") % (net, tag)
 
     def _is_default_desc(self, kind: str, tag: str, text: str) -> bool:
-        # auch die frühere Zeile mit „FidoNet“ bei anderen Netzen zählt noch als Standard
-        old = ("FidoNet echo %s" if kind == "m" else "FidoNet file area %s") % tag
-        return text in ("", old, self._default_desc(kind, tag))
+        # auch frühere Zeilen (mit „FidoNet“ oder dem Kurznamen) zählen noch als Standard
+        form = "%s echo %s" if kind == "m" else "%s file area %s"
+        return text in ("", form % ("FidoNet", tag), form % (self.name, tag), self._default_desc(kind, tag))
 
     def _wanted_desc(self, kind: str, tag: str) -> str:
         return self._auto_desc[kind].get(tag.upper(), "") or self._default_desc(kind, tag.upper())
@@ -650,7 +653,8 @@ class FtnManager:
         n = 0
         for line in m.body:
             hit = self._DESC_LINE.match(line)
-            if hit and any(c.isalpha() for c in hit.group(1)) and hit.group(1) == hit.group(1).upper():
+            if hit and any(c.isalpha() for c in hit.group(1)) and (
+                    hit.group(1) == hit.group(1).upper() or self._LIST_ROW.match(line)):
                 self.learn_descriptions(kind, hit.group(1), hit.group(2))
                 n += 1
         if n:
@@ -926,7 +930,7 @@ class FtnManager:
             if area["echotag"].upper() != tag:
                 db.set_echotag(area["id"], tag)
             wanted = self._wanted_desc("m", tag)
-            if area["description"] != wanted and self.name and self._is_default_desc("m", tag, area["description"]):
+            if area["description"] != wanted and self._is_default_desc("m", tag, area["description"]):
                 db.update_area("m", area["id"], description=wanted[:80])
         self._ask_for_missing()
 

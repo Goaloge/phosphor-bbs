@@ -1,5 +1,9 @@
 # Änderungen nach Version
 
+## 0.90.5 (2026-12-26)
+
+- Brettbeschreibungen: Listen mit gemischter Schreibweise (etwa `BlackICEbbs`) werden jetzt ausgewertet. Die Standardzeile nennt den Namen des Netzes statt „FidoNet“.
+
 ## 0.90.4 (2026-12-26)
 
 - Nodelisten und Nodediffs, die per TIC ankommen, landen jetzt auch im Nodelist-Browser (Einstellung „Neue Nodelisten automatisch übernehmen“).

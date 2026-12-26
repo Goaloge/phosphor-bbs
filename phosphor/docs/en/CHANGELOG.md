@@ -1,5 +1,9 @@
 # Changes by version
 
+## 0.90.5 (2026-12-26)
+
+- Board descriptions: lists with mixed-case names (such as `BlackICEbbs`) are now read. The default line names the net instead of "FidoNet".
+
 ## 0.90.4 (2026-12-26)
 
 - Nodelists and nodediffs arriving via TIC now reach the nodelist browser too (setting to accept new nodelists automatically).
