@@ -13,7 +13,7 @@ from test_phase24 import raw_until
 from test_phosphor import Client
 
 COMMANDS = [("A", "usage", "last 30 days"), ("B", "daystats:3", "The last 3 days"), ("C", "msgstats", "Message volume"),
-            ("D", "sysinfo", "System information"), ("E", "levels", "Mitglied"), ("F", "yearstats", "Calls 20"),
+            ("D", "sysinfo", "Uptime"), ("E", "levels", "Mitglied"), ("F", "yearstats", "Calls 20"),
             ("G", "lastuploads:5", "Nothing yet"), ("H", "toplists:schnitt", "Messages per call"), ("I", "toplists:downloads", "Most downloads")]
 
 

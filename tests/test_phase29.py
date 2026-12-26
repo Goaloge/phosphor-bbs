@@ -397,7 +397,7 @@ class ArtMenuFlowTests(Base):
         c = await self.login()
         await raw_until(c, "ART-SCREEN-MARKER")
         c.send("W")
-        await until(c, "Who")                                        # „Who's online“
+        await until(c, "Node Handle")                                # Tabellenkopf von „Who's online“
 
     async def test_enter_on_a_menu_without_positions_does_nothing(self):
         theme = self.base / "themes" / "default"

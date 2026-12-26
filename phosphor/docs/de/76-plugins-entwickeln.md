@@ -62,7 +62,7 @@ def setup(api):
             await call.write("\n" + call.clean(text) + "\n")
         await call.pause()
 
-    api.menu_item("main", "Y", "weather.title", "weather.show")
+    api.menu_item("main", "Z", "weather.title", "weather.show")
 ```
 
 ## api (in setup)

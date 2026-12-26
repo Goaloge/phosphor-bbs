@@ -277,14 +277,14 @@ class ThemeReloadTests(Mixin, unittest.TestCase):
     def test_reload_reads_the_new_texts_and_keeps_what_plugins_added(self):
         theme = Theme(self.base, "default")
         theme.add_lang("en", {"plug.hello": "Hello from a plugin"})
-        theme.add_menu_item("main", {"key": "Y", "text": "plug.hello", "action": "back", "level": 0})
+        theme.add_menu_item("main", {"key": "Z", "text": "plug.hello", "action": "back", "level": 0})
         self.store.text_save("login.deleted", {"en": "gone for good"})
         fresh = theme.reload()
         self.assertEqual(fresh.t("en", "login.deleted"), "gone for good")
         self.assertEqual(fresh.t("en", "plug.hello"), "Hello from a plugin")
-        self.assertIn("Y", [i["key"] for i in fresh.menus()["main"]["items"]])
+        self.assertIn("Z", [i["key"] for i in fresh.menus()["main"]["items"]])
         self.assertEqual(theme.t("en", "login.deleted"), DEFAULT_EN["login.deleted"])      # das alte Theme bleibt unverändert
-        self.assertIn("Y", [i["key"] for i in fresh.reload().menus()["main"]["items"]])     # und überlebt mehrere Neuladungen
+        self.assertIn("Z", [i["key"] for i in fresh.reload().menus()["main"]["items"]])     # und überlebt mehrere Neuladungen
 
     def test_a_broken_file_makes_reload_fail(self):
         theme = Theme(self.base, "default")

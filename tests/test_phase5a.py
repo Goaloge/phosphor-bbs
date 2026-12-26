@@ -49,7 +49,7 @@ def setup(api):
         raise ValueError("oops")
 
     api.menu_item("main", "X", "my.title", "myplug.hi")
-    api.menu_item("main", "Y", "Crash it", "myplug.crash")
+    api.menu_item("main", "Z", "Crash it", "myplug.crash")
 '''
 
 
@@ -131,7 +131,7 @@ class PluginTests(Base):
         await c.expect("press any key")
         c.send(" ")
         await c.expect("Main Menu")
-        c.send("Y")                                            # Plugin-Aktion stürzt ab -> Anruf läuft weiter
+        c.send("Z")                                            # Plugin-Aktion stürzt ab -> Anruf läuft weiter
         await c.expect("had a problem")
         await c.expect("Main Menu")
         c.send("M")

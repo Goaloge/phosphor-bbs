@@ -1,5 +1,9 @@
 # Changes by version
 
+## 0.90.1 (2026-12-26)
+
+- The template for new plugins and the handbook example use the key `Z`. `Y` belongs to sysop chat since 0.85.0, so new plugins failed to load. Own plugins that use `Y` need a free key.
+
 ## 0.90.0 (2026-12-26)
 
 - Holiday screens: on the first call of a holiday the BBS shows a matching ANSI picture (New Year, Easter, Advent, Christmas, New Year's Eve and more). Own days with `holiday_days`, switch off with `holiday_screens`.

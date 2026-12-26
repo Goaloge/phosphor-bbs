@@ -1,5 +1,9 @@
 # Änderungen nach Version
 
+## 0.90.1 (2026-12-26)
+
+- Die Vorlage für neue Plugins und das Beispiel im Handbuch nutzen die Taste `Z`. `Y` gehört seit 0.85.0 dem Sysop-Chat, neue Plugins ließen sich deshalb nicht laden. Eigene Plugins, die `Y` belegen, müssen auf eine freie Taste geändert werden.
+
 ## 0.90.0 (2026-12-26)
 
 - Feiertagsbilder: Beim ersten Anruf eines Feiertags zeigt die BBS ein passendes ANSI-Bild (Neujahr, Ostern, Advent, Weihnachten, Silvester und weitere). Eigene Tage mit `holiday_days`, abschalten mit `holiday_screens`.

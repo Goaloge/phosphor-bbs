@@ -189,7 +189,7 @@ TEMPLATE_MAIN = '''def setup(api):
         await call.say("{name}.hello", who=call.user.handle)
         await call.pause()
 
-    api.menu_item("main", "Y", "{name}.title", "{name}.show")
+    api.menu_item("main", "Z", "{name}.title", "{name}.show")
 '''
 
 
