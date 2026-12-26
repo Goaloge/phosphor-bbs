@@ -57,6 +57,12 @@ class AutoOnTests(AutoBase):
         self.assertIn("NEW.ECHO", self.m.cfg.links[0].areas)               # beim Uplink eingetragen
         self.assertEqual(self.posted(), 5)
 
+    async def test_echo_names_with_ampersand_get_a_board_too(self):
+        self.drop("a.mo0", pk("ESP.S&F", 2), pk("RU.FIDO&FSB", 1, 40))
+        res = await self.m.toss()
+        self.assertEqual((res["echo"], res["held"], res["dropped"]), (3, 0, 0))
+        self.assertEqual(self.server.db.area_by_echotag("ESP.S&F")["tag"], "esp_s_f")
+
     async def test_survives_restart(self):
         self.drop("a.mo0", pk("NEW.ECHO", 1))
         await self.m.toss()

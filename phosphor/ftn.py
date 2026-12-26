@@ -34,7 +34,8 @@ MAX_PACKET = 8 * 1024 * 1024
 MAX_MESSAGES_PER_PACKET = 50000
 BUNDLE_MAX_BYTES = 8 * 1024 ** 3                   # entpackte Gesamtgröße eines ZIP-Bündels (Schutz vor Zip-Bomben)
 BUNDLE_MAX_RATIO = 400                             # stärker gepackte Einträge gelten als Zip-Bombe
-AUTO_TAG_RE = re.compile(r"^[A-Za-z0-9_.\-]{1,60}$")
+# Echo-Namen dürfen auch `&`, `+`, `!`, `$` und `'` enthalten (etwa ESP.S&F), diese Zeichen aber nicht am Anfang (`+` ist ein AreaFix-Befehl).
+AUTO_TAG_RE = re.compile(r"^[A-Za-z0-9_.\-][A-Za-z0-9_.&+!$'\-]{0,59}$")
 WHOLE_FILE_ERRORS = ("packet from unknown node", "wrong packet password", "packet addressed to")
 NAME_SAFE = re.compile(r"[^A-Za-z0-9._\-]")
 BIG_BUNDLE = 32 * 1024 * 1024                      # ab dieser Größe gilt eine Datei als Rückstau (Einstellung „auto“)

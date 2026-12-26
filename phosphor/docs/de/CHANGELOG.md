@@ -1,5 +1,9 @@
 # Änderungen nach Version
 
+## 0.90.2 (2026-12-26)
+
+- Echos mit Sonderzeichen im Namen (etwa `ESP.S&F`) bekommen jetzt automatisch ein Brett. Zurückgehaltene Post dafür wird beim nächsten Einsortieren nachgeholt.
+
 ## 0.90.1 (2026-12-26)
 
 - Die Vorlage für neue Plugins und das Beispiel im Handbuch nutzen die Taste `Z`. `Y` gehört seit 0.85.0 dem Sysop-Chat, neue Plugins ließen sich deshalb nicht laden. Eigene Plugins, die `Y` belegen, müssen auf eine freie Taste geändert werden.

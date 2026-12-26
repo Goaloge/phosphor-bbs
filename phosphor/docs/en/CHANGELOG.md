@@ -1,5 +1,9 @@
 # Changes by version
 
+## 0.90.2 (2026-12-26)
+
+- Echoes with special characters in their name (such as `ESP.S&F`) now get a board automatically. Held mail for them is filed on the next toss.
+
 ## 0.90.1 (2026-12-26)
 
 - The template for new plugins and the handbook example use the key `Z`. `Y` belongs to sysop chat since 0.85.0, so new plugins failed to load. Own plugins that use `Y` need a free key.
