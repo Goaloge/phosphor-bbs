@@ -788,6 +788,8 @@
   "pointers.area": "|11Welcher Bereich (Nummer, leer = alle)? ",
   "pointers.done": "|10Lesezeiger in {n} Bereich(en) gesetzt.",
   "menu.main.gallery": "ANSI-Galerie",
+  "gallery.lb.title": "ANSI-Galerie",
+  "gallery.lb.hint": "Pfeile wählen · Enter zeigt das Bild · Q zurück",
   "gallery.none": "|14Die Galerie ist noch leer.",
   "gallery.title": "|09══[ |15ANSI-Galerie|09 ]══ |07Seite {page}/{pages}",
   "gallery.prompt": "|11Nummer ansehen, + weiter, Enter zurück: ",

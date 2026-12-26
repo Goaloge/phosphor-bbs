@@ -1,5 +1,9 @@
 # Changes by version
 
+## 0.95.0 (2026-12-26)
+
+- The ANSI gallery now has a lightbar.
+
 ## 0.94.1 (2026-12-26)
 
 - After "request list" and the next call the panel shows what the hub offers as a checklist (AreaFix and FileFix).

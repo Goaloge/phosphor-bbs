@@ -788,6 +788,8 @@
   "pointers.area": "|11Which area (number, empty = all)? ",
   "pointers.done": "|10Read pointers set in {n} area(s).",
   "menu.main.gallery": "ANSI gallery",
+  "gallery.lb.title": "ANSI gallery",
+  "gallery.lb.hint": "Arrows select · Enter shows the picture · Q back",
   "gallery.none": "|14The gallery is still empty.",
   "gallery.title": "|09══[ |15ANSI gallery|09 ]══ |07page {page}/{pages}",
   "gallery.prompt": "|11Number to view, + next, Enter to return: ",

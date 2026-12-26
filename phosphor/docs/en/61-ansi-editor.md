@@ -6,6 +6,8 @@ In the panel under **ANSI-Editor**: pen, half-block brush, line, rectangle, fill
 
 `A` in the main menu. Put `.ans` or `.asc` pictures into the `gallery/` folder of your instance (no subfolders, 512 KB per file at most). The list shows title, artist and group from the SAUCE block, or the file name without one. Wide pictures are built at their SAUCE width (160 columns at most) and wrap in narrow windows. Up to 200 lines are shown. The folder is part of the backup.
 
+With the lightbar on, pick a picture with the arrow keys and press Enter to show it; the bar returns to it afterwards.
+
 ## Scrolling text
 A ticker moves while the BBS waits for the caller in a menu or at “press a key”.
 

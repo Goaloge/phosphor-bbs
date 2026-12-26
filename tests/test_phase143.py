@@ -1,5 +1,7 @@
 """Oberste Ordner sortieren und mit Trennzeilen versehen."""
 import asyncio_quiet  # noqa: F401  (siehe asyncio_quiet.py)
+import asyncio
+import asyncio
 import json
 import tempfile
 import unittest
@@ -8,6 +10,10 @@ from pathlib import Path
 from phosphor.db import Database
 from phosphor.gui_admin import Data
 from phosphor.telnet import TelnetStream
+from test_phase5a import Base, ENTER
+from test_phosphor import Client
+from test_phase5a import Base, ENTER
+from test_phosphor import Client
 
 
 class FolderOrderTests(unittest.TestCase):
@@ -51,6 +57,30 @@ class HubListTests(unittest.TestCase):
             self.assertEqual(data.hub_list("80:49/0", "FileFix")["items"], [{"tag": "NODELIST", "desc": "Nodelist"}])
             self.assertEqual(data.hub_list("80:49/0")["items"][0]["tag"], "RN_TALK")
             self.assertEqual(data.hub_list("2:240/8001", "FileFix")["items"], [])
+
+
+class GalleryBarTests(Base):
+    async def test_gallery_with_lightbar(self):
+        folder = Path(self.server.base_dir) / "gallery"
+        folder.mkdir(exist_ok=True)
+        (folder / "a.asc").write_bytes(b"ERSTES-BILD\r\n")
+        (folder / "b.asc").write_bytes(b"ZWEITES-BILD\r\n")
+        c = Client(*await asyncio.open_connection("127.0.0.1", self.server.port))
+        for prompt, answer in (("Language", "E"), ("Choose", "1"), ("Handle", "alice" + ENTER), ("Password", "password1" + ENTER)):
+            await c.expect(prompt)
+            c.send(answer)
+        await c.expect("press any key")
+        c.send(" ")
+        await c.expect("Main Menu")
+        c.send("A")
+        await c.expect("Enter shows the picture")
+        c.send("\x1b[B" + ENTER)
+        await c.expect("ZWEITES-BILD")
+        await c.expect("press any key")
+        c.send(" ")
+        await c.expect("Enter shows the picture")
+        c.send("Q")
+        await c.expect("Main Menu")
 
 
 if __name__ == "__main__":

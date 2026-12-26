@@ -8,6 +8,8 @@ Gespeichert wird als Pipe-Text nach `themes/<Theme>/screens/`; eine Datei mit de
 
 Im Hauptmenü `A`. Lege Bilder als `.ans` oder `.asc` in den Ordner `gallery/` deiner Instanz (ohne Unterordner, höchstens 512 KB je Datei). Die Liste zeigt Titel, Künstler und Gruppe aus dem SAUCE-Block; ohne diesen steht dort der Dateiname. Breite Bilder werden in ihrer SAUCE-Breite (höchstens 160 Spalten) aufgebaut und brechen auf schmalen Fenstern um. Angezeigt werden bis zu 200 Zeilen. Der Ordner kommt mit in die Sicherung.
 
+Mit eingeschalteter Lightbar wählst du das Bild mit den Pfeiltasten und zeigst es mit Enter; danach steht der Balken wieder darauf.
+
 ## Lauftexte
 Ein Lauftext läuft, während die BBS in einem Menü oder bei „Taste drücken“ auf den Anrufer wartet.
 

@@ -1,5 +1,9 @@
 # Änderungen nach Version
 
+## 0.95.0 (2026-12-26)
+
+- Die Gemäldesammlung (ANSI-Galerie) hat jetzt eine Lightbar.
+
 ## 0.94.1 (2026-12-26)
 
 - Nach „Liste anfordern“ und dem Abruf zeigt das Backend das Angebot des Hubs zum Ankreuzen (AreaFix und FileFix).

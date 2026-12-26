@@ -4,7 +4,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any, Dict, List
 
-from . import ansiart
+from . import ansiart, listview
 from .menus import action
 from .terminal import clean_text, esc
 from .theme import read_art
@@ -63,6 +63,8 @@ async def gallery(s, arg: str) -> None:
     found = pictures(Path(s.server.base_dir) / "gallery")
     if not found:
         return await s.say("gallery.none")
+    if listview.enabled(s):
+        return await _browse_lightbar(s, found)
     size = max(5, s.term.height - 5)
     page = 0
     while True:
@@ -81,6 +83,26 @@ async def gallery(s, arg: str) -> None:
             await show_picture(s, found[int(raw) - 1])
 
 
+def _by(picture: Dict[str, Any]) -> str:
+    return " / ".join(x for x in (picture.get("author"), picture.get("group")) if x)
+
+
+async def _browse_lightbar(s, found: List[Dict[str, Any]]) -> None:
+    """Bilderliste mit Lightbar: Enter zeigt das Bild, danach steht der Balken wieder auf ihm."""
+    def row(i: int) -> List[str]:
+        p = found[i]
+        return ["|11%3d |15%s |08%s|07" % (i + 1, esc(p["title"][:35].ljust(35)), esc(_by(p)[:34]))]
+
+    at = 0
+    title = listview.plain_title(s.t("gallery.lb.title"))
+    while True:
+        ev, at = await listview.pick(s, len(found), row, header="|09══[ |15%s|09 ]══|07\n" % esc(title),
+                                     hint=s.t("gallery.lb.hint"), start=at, layout=listview.Layout("head_gallery", esc(title)))
+        if ev == "back":
+            return
+        await show_picture(s, found[at])
+
+
 async def show_picture(s, picture: Dict[str, Any]) -> None:
     try:
         rows = lines(picture["path"].read_bytes(), picture.get("width", 0))
@@ -96,6 +118,5 @@ async def show_picture(s, picture: Dict[str, Any]) -> None:
             await s.term.send("|07\n")
             if key.upper() == "Q" or key == "ESC":
                 return
-    by = " / ".join(x for x in (picture.get("author"), picture.get("group")) if x)
-    await s.say("gallery.caption", title=esc(picture["title"]), by=esc(by))
+    await s.say("gallery.caption", title=esc(picture["title"]), by=esc(_by(picture)))
     await s.pause()
