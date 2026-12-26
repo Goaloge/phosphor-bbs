@@ -56,6 +56,14 @@ def fit(count: int, top: int, avail: int, row_lines: RowLines) -> List[Tuple[int
     return out
 
 
+def peek(count: int, win: List[Tuple[int, int]], avail: int, row_lines: RowLines) -> List[Tuple[int, int]]:
+    """Die nächste Zeile angeschnitten, wenn unter den ganzen noch mindestens zwei Bildschirmzeilen frei sind: sonst sähe
+    eine Liste mit hohen Einträgen (Dateibeschreibungen) so aus, als käme nichts mehr."""
+    rest = avail - sum(h for _, h in win)
+    i = win[-1][0] + 1
+    return [(i, rest)] if rest >= 2 and i < count else []
+
+
 class Layout(NamedTuple):
     """Rahmen-Layout einer Liste: `art` ist der Name einer Anzeigedatei über dem Rahmen (z. B. `head_files`),
     `title` steht im oberen Rand, `info` sind Zeilen darunter, `columns` die Spaltenüberschrift."""
@@ -195,7 +203,7 @@ async def pick(s, count: int, row_lines: RowLines, *, header: str, hint: str = "
             out.append("|CL" + header)
         if full or top != old_top:
             y = first_y
-            for i, h in win:
+            for i, h in win + peek(count, win, avail, row_lines):
                 out.append(paint(i, y, h))
                 y += h
             while y < footer_y:                                   # Rest des Bereichs leeren (nach Scrollen oder Löschen)

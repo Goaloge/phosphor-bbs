@@ -1,5 +1,9 @@
 # Changes by version
 
+## 0.95.1 (2026-12-26)
+
+- File lists: if the next file does not fit completely, it now shows partly instead of not at all.
+
 ## 0.95.0 (2026-12-26)
 
 - The ANSI gallery now has a lightbar.

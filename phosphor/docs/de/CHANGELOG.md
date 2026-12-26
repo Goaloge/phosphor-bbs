@@ -1,5 +1,9 @@
 # Änderungen nach Version
 
+## 0.95.1 (2026-12-26)
+
+- Dateilisten: Passt die nächste Datei nicht ganz auf den Bildschirm, erscheint sie angeschnitten statt gar nicht.
+
 ## 0.95.0 (2026-12-26)
 
 - Die Gemäldesammlung (ANSI-Galerie) hat jetzt eine Lightbar.

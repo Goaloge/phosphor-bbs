@@ -9,6 +9,7 @@ from pathlib import Path
 
 from phosphor.db import Database
 from phosphor.gui_admin import Data
+from phosphor import listview
 from phosphor.telnet import TelnetStream
 from test_phase5a import Base, ENTER
 from test_phosphor import Client
@@ -81,6 +82,16 @@ class GalleryBarTests(Base):
         await c.expect("Enter shows the picture")
         c.send("Q")
         await c.expect("Main Menu")
+
+
+class PeekTests(unittest.TestCase):
+    def test_next_entry_shows_partly_when_there_is_room(self):
+        lines = lambda i: ["x"] * (9 if i == 0 else 12)
+        win = listview.fit(2, 0, 20, lines)
+        self.assertEqual(win, [(0, 9)])
+        self.assertEqual(listview.peek(2, win, 20, lines), [(1, 11)])
+        self.assertEqual(listview.peek(2, win, 10, lines), [])
+        self.assertEqual(listview.peek(1, win, 20, lines), [])
 
 
 if __name__ == "__main__":
