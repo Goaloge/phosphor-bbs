@@ -108,3 +108,29 @@ Auf derselben Seite: **+ Neue Sprache** mit Kürzel (zum Beispiel `fr`), Name un
 2. Auf der Seite Themes und Sprachen **Anbieten**, dann die BBS neu starten.
 
 Eigene Sprachen liegen in `lang/<Kürzel>.json` der Instanz, gelten für alle Themes und sind in der Sicherung enthalten. ANSI-Bilder für die Sprache heißen wie gewohnt, zum Beispiel `welcome.fr.ans`; fehlen sie, erscheint das Bild ohne Sprachkürzel oder das der Ersatzsprache. Das Handbuch selbst bleibt Deutsch und Englisch.
+
+## Feiertagsbilder
+
+Beim ersten Anruf eines Tages zeigt die BBS an Feiertagen nach der Anmeldung das Bild `holiday_<name>` des Themes und wartet auf eine Taste. Nur Terminals mit ANSI sehen es, und fehlt die Datei, passiert nichts.
+
+| Name | Tag |
+| --- | --- |
+| `newyear` | 1.1. |
+| `valentine` | 14.2. |
+| `easter` | Ostersonntag und Ostermontag |
+| `mayday` | 1.5. |
+| `ascension` | Christi Himmelfahrt |
+| `whitsun` | Pfingstsonntag und Pfingstmontag |
+| `unity` | 3.10. |
+| `halloween` | 31.10. |
+| `advent1` bis `advent4` | die vier Adventssonntage |
+| `nicholas` | 6.12. |
+| `xmaseve` | 24.12. |
+| `xmas` | 25. und 26.12. |
+| `silvester` | 31.12. |
+
+Die beweglichen Tage berechnet die BBS selbst. Fallen zwei auf denselben Tag (vierter Advent an Heiligabend), erscheinen beide.
+
+**Eigene Tage** trägst du in `holiday_days` ein, im Backend durch Komma getrennt: `23.05 = bbsgeburtstag, 24.12-26.12 = festtage`. Die Namen bestehen aus Buchstaben, Ziffern und `_`; das Bild heißt dann `holiday_bbsgeburtstag.ans`. Zeiträume dürfen über den Jahreswechsel gehen. Regionale Feiertage wie Fronleichnam fügst du so hinzu, allerdings mit festem Datum, das du jedes Jahr anpasst.
+
+**Bilder ändern:** Die Dateien liegen unter `screens/` im Theme und lassen sich im ANSI-Editor bearbeiten. `holiday_xmas.de.ans` und `.en.ans` gelten je Sprache. **Abschalten:** `holiday_screens`.

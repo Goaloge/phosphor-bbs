@@ -1,4 +1,5 @@
 """DNSBL, anonymes FTP, STARTTLS, QWKE, BinkP-Wiederaufnahme, Maus, Rechtschreibprüfung."""
+import asyncio_quiet  # noqa: F401
 import asyncio
 import ftplib
 import io

@@ -1,5 +1,10 @@
 # Changes by version
 
+## 0.90.0 (2026-12-26)
+
+- Holiday screens: on the first call of a holiday the BBS shows a matching ANSI picture (New Year, Easter, Advent, Christmas, New Year's Eve and more). Own days with `holiday_days`, switch off with `holiday_screens`.
+- Handbook: corrected the outdated statement that there is no country blocking.
+
 ## 0.89.0 (2026-12-22)
 
 - Reply tracking in the message reader: above a reply it says what it answers. `O` jumps to the original, `E` to the first reply, `X` to the next reply to the same original. For network areas the link comes from the `REPLY` line.

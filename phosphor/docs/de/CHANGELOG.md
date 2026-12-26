@@ -1,5 +1,10 @@
 # Änderungen nach Version
 
+## 0.90.0 (2026-12-26)
+
+- Feiertagsbilder: Beim ersten Anruf eines Feiertags zeigt die BBS ein passendes ANSI-Bild (Neujahr, Ostern, Advent, Weihnachten, Silvester und weitere). Eigene Tage mit `holiday_days`, abschalten mit `holiday_screens`.
+- Handbuch: Der veraltete Satz, es gebe keine Ländersperren, ist berichtigt.
+
 ## 0.89.0 (2026-12-22)
 
 - Antwortverfolgung im Nachrichtenleser: Über einer Antwort steht, worauf sie antwortet. `O` springt zur Vorlage, `E` zur ersten Antwort, `X` zur nächsten Antwort auf dieselbe Vorlage. Bei Netzbrettern kommt die Verknüpfung aus der `REPLY`-Zeile.

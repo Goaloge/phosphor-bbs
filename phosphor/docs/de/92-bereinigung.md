@@ -9,4 +9,4 @@
 - Die **Blacklist** weist die Verbindung bei Telnet, TLS, SSH, Web, NNTP, SMTP und BinkP sofort ab.
 - Die **Whitelist** gewinnt gegen die Blacklist und befreit außerdem von der automatischen Sperre und der Grenze `max_per_ip`. Trage dort deine eigenen Adressen ein.
 - Bearbeiten im Sysop-Menü (`S` → `I`: Eintrag hinzufügen und entfernen, verbundene Anrufer der gesperrten Adresse werden getrennt), in der GUI unter „Werkzeuge“ oder direkt in den Dateien. Die BBS liest sie alle paar Sekunden neu und überspringt ungültige Zeilen mit einer Warnung im Log.
-- Ländersperren gibt es nicht, dafür bräuchte man Geodaten. Eine Länderliste aus CIDR-Netzen kannst du in die Blacklist kopieren, sie verträgt etliche Zehntausend Zeilen.
+- Ganze Länder sperrst du mit der Einstellung `block_countries` (siehe „Sicherheit und Verschlüsselung“). Eigene Listen aus CIDR-Netzen kannst du auch in die Blacklist kopieren, sie verträgt etliche Zehntausend Zeilen.

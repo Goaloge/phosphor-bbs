@@ -2031,5 +2031,9 @@
 "BBS-Liste: Anwählen erlauben": "BBS list: allow dialling",
 "Benutzer können aus der Liste mit D eine andere BBS per Telnet anrufen. Nur öffentliche Adressen, interne (192.168.x.x, localhost …) sind gesperrt. Die Verbindung kommt von der Adresse deiner BBS.": "Users may call another BBS by telnet from the list with D. Public addresses only; internal ones (192.168.x.x, localhost …) are blocked. The connection comes from your BBS address.",
 "BBS-Liste: Mindeststufe zum Anwählen": "BBS list: level needed to dial",
-"Ab dieser Stufe darf angewählt werden. 255 = nur Sysops.": "From this level users may dial. 255 = sysops only."
+"Ab dieser Stufe darf angewählt werden. 255 = nur Sysops.": "From this level users may dial. 255 = sysops only.",
+"Feiertagsbilder zeigen": "Show holiday screens",
+"An Feiertagen sehen Anrufer beim ersten Anruf des Tages ein Bild des Themes (holiday_<name>).": "On holidays callers see a theme screen (holiday_<name>) on their first call of the day.",
+"Eigene Feiertage": "Own holidays",
+"Durch Komma getrennt, z. B. 23.05 = bbsgeburtstag, 24.12-26.12 = festtage. Das Bild heißt dann holiday_bbsgeburtstag.": "Comma separated, e.g. 23.05 = birthday, 24.12-26.12 = festive. The screen is then holiday_birthday."
 }

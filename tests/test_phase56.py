@@ -1,4 +1,5 @@
 """Taglines."""
+import asyncio_quiet  # noqa: F401
 import sys
 import tempfile
 import unittest

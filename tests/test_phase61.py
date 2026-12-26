@@ -1,4 +1,5 @@
 """Auto-Hatch: eigene Dateien über TIC verteilen."""
+import asyncio_quiet  # noqa: F401
 import hashlib
 import json
 import sys

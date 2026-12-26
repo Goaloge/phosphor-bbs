@@ -108,3 +108,29 @@ On the same page: **+ Neue Sprache** with a code (e.g. `fr`), a name and the lan
 2. **Anbieten** (offer) on the themes page, then restart the BBS.
 
 Own languages live in `lang/<code>.json` of the instance, apply to all themes and are part of the backup. ANSI art for a language is named as usual, e.g. `welcome.fr.ans`. The handbook itself stays German and English.
+
+## Holiday screens
+
+On holidays, the first call of the day shows the theme screen `holiday_<name>` after login and waits for a key. Only ANSI terminals see it; without the file nothing happens.
+
+| Name | Day |
+| --- | --- |
+| `newyear` | 1 January |
+| `valentine` | 14 February |
+| `easter` | Easter Sunday and Monday |
+| `mayday` | 1 May |
+| `ascension` | Ascension Day |
+| `whitsun` | Whit Sunday and Monday |
+| `unity` | 3 October |
+| `halloween` | 31 October |
+| `advent1` to `advent4` | the four Sundays of Advent |
+| `nicholas` | 6 December |
+| `xmaseve` | 24 December |
+| `xmas` | 25 and 26 December |
+| `silvester` | 31 December |
+
+The BBS calculates the moving days itself. If two fall on the same day (fourth Advent on Christmas Eve), both are shown.
+
+**Own days** go into `holiday_days`, comma separated in the backend: `23.05 = birthday, 24.12-26.12 = festive`. Names use letters, digits and `_`; the screen is then `holiday_birthday.ans`. Ranges may cross New Year.
+
+**Changing pictures:** the files are in the theme's `screens/` folder and can be edited in the ANSI editor, per language (`.de.ans`, `.en.ans`). **Switch off:** `holiday_screens`.

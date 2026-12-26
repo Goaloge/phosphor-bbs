@@ -2,8 +2,10 @@
 from __future__ import annotations
 
 from . import choice
+from . import holidays
 
 import asyncio
+import datetime
 import calendar
 import hmac
 import logging
@@ -667,6 +669,10 @@ class Session:
         first_today = not previous or time.strftime("%Y-%m-%d", time.localtime(previous)) != time.strftime("%Y-%m-%d", today)
         if first_today and self.user.get("birthdate") and self.is_birthday(self.user["birthdate"], today):
             await self._show_paused("birthday")
+        cfg = self.server.config
+        if first_today and cfg.holiday_screens and self.term.ansi:       # Feiertagsbilder sind Farbgrafik
+            for name in holidays.for_login(datetime.date(today.tm_year, today.tm_mon, today.tm_mday), cfg.holiday_days):
+                await self._show_paused("holiday_" + name)
 
     async def _after_login(self) -> None:
         db, user = self.server.db, self.user

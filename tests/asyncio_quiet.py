@@ -8,5 +8,9 @@ die Meldung nicht, daher wird sie ohne ``repr()`` ausgegeben.
 """
 import asyncio.base_events as _base_events
 
+from phosphor import holidays as _holidays
+
+_holidays.for_login = lambda date, extra=(): []      # sonst käme an Feiertagen in jedem Login-Test ein Bild dazu
+
 if hasattr(_base_events, "_format_handle"):
     _base_events._format_handle = lambda handle: "<callback>"

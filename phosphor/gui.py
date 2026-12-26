@@ -57,6 +57,8 @@ GROUPS: List[Tuple[str, List[Tuple[str, str, str, str, int, int]]]] = [
         ("bar_color", "str", "Farbe des Lightbar-Balkens", "Name (blue, cyan, green, red, magenta, brown, gray, black) oder Code wie |17|15 (Hintergrund |16-|23, Schrift |00-|15). Leer = Standard des Themes.", 0, 10),
         ("detect_terminal", "bool", "Terminal selbst erkennen", "Fragt nur noch nach dem Zeichensatz, wenn das Terminal nicht antwortet.", 0, 0),
         ("page_hours", "str", "Sysop-Ruf nur zu diesen Zeiten", "HH:MM-HH:MM, z. B. 18:00-23:00. Leer = immer.", 0, 11),
+        ("holiday_screens", "bool", "Feiertagsbilder zeigen", "An Feiertagen sehen Anrufer beim ersten Anruf des Tages ein Bild des Themes (holiday_<name>).", 0, 0),
+        ("holiday_days", "list", "Eigene Feiertage", "Durch Komma getrennt, z. B. 23.05 = bbsgeburtstag, 24.12-26.12 = festtage. Das Bild heißt dann holiday_bbsgeburtstag.", 0, 0),
         ("page_bell", "bool", "Glockenton beim Sysop-Ruf", "Beim Ruf kommt zusätzlich zum Banner ein Piepton im Terminal des Sysops.", 0, 0),
         ("page_wait_minutes", "int", "Wartezeit auf den Sysop (Minuten)", "So lange wartet ein Anrufer im Sysop-Chat, dann gibt er den Ruf auf.", 1, 60),
     ]),
