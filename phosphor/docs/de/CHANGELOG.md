@@ -1,5 +1,9 @@
 # Änderungen nach Version
 
+## 0.91.0 (2026-12-26)
+
+- Posteingang mit Lightbar: Nachrichten mit den Pfeiltasten auswählen, Enter liest, `D` löscht mit Rückfrage.
+
 ## 0.90.5 (2026-12-26)
 
 - Brettbeschreibungen: Listen mit gemischter Schreibweise (etwa `BlackICEbbs`) werden jetzt ausgewertet. Die Standardzeile nennt den Namen des Netzes statt „FidoNet“.

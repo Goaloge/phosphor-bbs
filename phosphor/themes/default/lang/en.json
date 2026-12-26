@@ -953,5 +953,9 @@
   "msg.thread.next": "|08[X] next reply",
   "msg.thread.noup": "|14This is not a reply to a message in this area.",
   "msg.thread.nokid": "|14There is no reply to this message.",
-  "msg.thread.nonext": "|14No further reply to the same message."
+  "msg.thread.nonext": "|14No further reply to the same message.",
+  "mail.bar.info": "{n} messages, {new} unread",
+  "mail.bar.hint": "Enter = read, W = write, S = sent, D = delete, Q = back",
+  "mail.bar.hint.sysop": "Enter read, W write, S sent, D delete, A broadcast, Q back",
+  "mail.delete.confirm": "Delete message \"{subj}\"?"
 }

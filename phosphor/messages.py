@@ -729,11 +729,62 @@ async def read_new_mail(s) -> None:
     await _read_mails(s, box, 0)
 
 
+async def _mail_bar(s) -> None:
+    """Posteingang als Lightbar: Enter liest, W schreibt, S zeigt Gesendetes, D löscht, A Rundmail (Sysop), Q zurück."""
+    from . import ftn
+    db, uid = s.server.db, s.user["id"]
+    sysop = s.level >= 200
+    start = 0
+    while True:
+        box = db.inbox(uid)
+        if not box:
+            return
+
+        def row(n: int) -> List[str]:
+            m = box[n]
+            mark = "|10*" if not m["is_read"] else " "
+            remote = ftn.netmail_sender(m)
+            who = "|13@|15" + _col(remote[0], 15) if remote else "|15" + _col(m["from_handle"], 16)      # @ = Netmail
+            return ["%s|07%3d %s|11%s|08%s|07" % (mark, n + 1, who, _col(m["subject"], 30), _ts(m["created"]))]
+
+        layout = listview.Layout("head_mail", s.t("menu.mail.title"), s.t("mail.header"),
+                                 (s.t("mail.bar.info", n=len(box), new=sum(1 for m in box if not m["is_read"])),))
+        event, i = await listview.pick(s, len(box), row, header=s.t("menu.mail.title") + "\n",
+                                       hint=s.t("mail.bar.hint.sysop" if sysop else "mail.bar.hint"),
+                                       keys="WSDA" if sysop else "WSD", start=start, layout=layout)
+        start = i
+        if event == "back":
+            raise _Leave
+        await s.term.send("|CL")
+        if event == "enter":
+            await _read_mails(s, box, i)
+        elif event == "W":
+            await write_mail(s)
+            await s.pause()
+        elif event == "S":
+            await sent_mail(s)
+        elif event == "A":
+            await broadcast_mail(s)
+            await s.pause()
+        elif event == "D" and await s.confirm("mail.delete.confirm", default=False, subj=esc(box[i]["subject"])):
+            db.delete_mail(box[i]["id"], uid)
+
+
+class _Leave(Exception):
+    """Der Anrufer hat den Posteingang mit Q verlassen."""
+
+
 @action("mail")
 async def mail(s, arg: str) -> None:
     db = s.server.db
     s.activity = "mail"
     while True:
+        if listview.enabled(s) and db.inbox(s.user["id"]):
+            try:
+                await _mail_bar(s)
+            except _Leave:
+                return
+            continue                                               # Postfach leer geworden: klassische Ansicht
         box = db.inbox(s.user["id"])
         await s.head("head_mail", "mail.title")
         if box:

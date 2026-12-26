@@ -1,5 +1,9 @@
 # Changes by version
 
+## 0.91.0 (2026-12-26)
+
+- Inbox with a lightbar: pick messages with the arrow keys, Enter reads, `D` deletes after asking.
+
 ## 0.90.5 (2026-12-26)
 
 - Board descriptions: lists with mixed-case names (such as `BlackICEbbs`) are now read. The default line names the net instead of "FidoNet".

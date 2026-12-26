@@ -37,7 +37,7 @@ With ANSI a full-screen editor opens. It wraps lines itself. **Esc** shows the c
 If the connection drops while you write, the BBS offers the text again next time.
 
 ## Private mail
-A number reads, `W` writes, `S` shows sent mail. Sent mail can be retracted while unread.
+With ANSI and lightbar menus you pick a message with the arrow keys: **Enter** reads, `W` writes, `S` shows sent mail, `D` deletes (asks first), `Q` goes back. A number plus Enter works too. Without lightbar you type the number. Sent mail can be retracted while unread.
 
 ## Files
 - `A` areas, `N` new files, `S` search, `M` all files as a master list

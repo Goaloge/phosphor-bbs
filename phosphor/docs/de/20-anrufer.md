@@ -37,7 +37,7 @@ Mit ANSI öffnet sich ein Vollbild-Editor. Er bricht Zeilen selbst um. **Esc** z
 Bricht die Verbindung beim Schreiben ab, bietet die BBS beim nächsten Schreiben den Text wieder an.
 
 ## Private Post
-Nummer liest eine Post, `W` schreibt, `S` zeigt gesendete Post. Gesendete Post lässt sich zurückziehen, solange sie ungelesen ist.
+Mit ANSI und Lightbar wählst du eine Nachricht mit den Pfeiltasten aus: **Enter** liest, `W` schreibt, `S` zeigt gesendete Post, `D` löscht (mit Rückfrage), `Q` geht zurück. Eine Nummer mit Enter geht auch. Ohne Lightbar tippst du die Nummer. Gesendete Post lässt sich zurückziehen, solange sie ungelesen ist.
 
 ## Dateien
 - `A` Bereiche, `N` neue Dateien, `S` Suche, `M` alle Dateien als Master-Liste

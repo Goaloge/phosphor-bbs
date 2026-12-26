@@ -953,5 +953,9 @@
   "msg.thread.next": "|08[X] nächste Antwort",
   "msg.thread.noup": "|14Das ist keine Antwort auf eine Nachricht dieses Bretts.",
   "msg.thread.nokid": "|14Auf diese Nachricht gibt es keine Antwort.",
-  "msg.thread.nonext": "|14Keine weitere Antwort auf dieselbe Nachricht."
+  "msg.thread.nonext": "|14Keine weitere Antwort auf dieselbe Nachricht.",
+  "mail.bar.info": "{n} Nachrichten, {new} ungelesen",
+  "mail.bar.hint": "Enter = lesen, W = schreiben, S = gesendet, D = löschen, Q = zurück",
+  "mail.bar.hint.sysop": "Enter lesen, W schreiben, S gesendet, D löschen, A Rundmail, Q zurück",
+  "mail.delete.confirm": "Nachricht „{subj}“ löschen?"
 }
