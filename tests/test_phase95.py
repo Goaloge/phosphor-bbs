@@ -75,6 +75,11 @@ class AutoModeTests(Base):
         info = control.read_held(self.base)
         self.assertEqual((info["dropped_total"], info["dropped"]["WEATHER"], info["total"]), (47, 40, 0))
         self.assertEqual(Data(self.base).held_state()["dropped"]["RU.HOME"], 7)
+        db = self.server.db                                         # mit Brett verschwindet das Echo aus der Anzeige
+        db.create_area("wetter", "Wetter", "")
+        db.set_echotag(db.area_by_tag("wetter")["id"], "WEATHER")
+        state = Data(self.base).held_state()
+        self.assertEqual((state["dropped"], state["dropped_total"]), ({"RU.HOME": 7}, 7))
 
     async def test_small_file_keeps_unknown_echoes(self):
         (self.m.inbound / "0001.pkt").write_bytes(packet("WEATHER", 3))

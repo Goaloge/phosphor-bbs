@@ -1,5 +1,12 @@
 # Changes by version
 
+## 0.93.1 (2026-12-26)
+
+- Rescan at the uplink: one field for the number of days (1 to 365) instead of two fixed buttons.
+- Net folders are described with their own network name instead of "FidoNet" everywhere.
+- Backend: the "discarded mail" box now lists only echoes without a board.
+- Backend: the network pages showed "null" between the boxes when no mail was held back.
+
 ## 0.93.0 (2026-12-26)
 
 - Backend settings split into tabs of at most twelve fields, with a visible search field.

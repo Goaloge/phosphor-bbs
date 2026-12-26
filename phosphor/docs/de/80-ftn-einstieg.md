@@ -55,7 +55,7 @@ Wer wie bei Mystic alle Echos eines Hubs lesen will, schaltet unter **Netzwerk �
 
 Die Bretter heißen wie das Echo (Kürzel kleingeschrieben, höchstens 20 Zeichen). Nachrichten, die vor dem Einschalten verworfen wurden, kommen nicht zurück; dafür kannst du beim Uplink per AreaFix `%RESCAN` anfragen. Willst du ein Echo doch nicht, löschst du das Brett auf der Echomail-Seite und bestellst es beim Uplink ab.
 
-Für den Start: Mit **„Rückblick 2 Tage“** (oder 7) beim Uplink fordert die BBS per AreaFix `%RESCAN D=n` die letzten Tage aller abonnierten Echos noch einmal an. Die Antwort kommt beim nächsten Abruf, und dank des Schalters entstehen dabei sofort alle Bretter samt Nachrichten.
+Für den Start: Trage beim Uplink im Feld neben **„Tage Rückblick anfordern“** die Zahl der Tage ein (1 bis 365) und drücke den Knopf. Die BBS fordert dann per AreaFix `%RESCAN D=n` diese Tage aller abonnierten Echos noch einmal an; wie weit es wirklich zurückgeht, entscheidet der Uplink. Die Antwort kommt beim nächsten Abruf, und dank des Schalters entstehen dabei sofort alle Bretter samt Nachrichten.
 
 ## Dateibereiche automatisch anlegen (TIC)
 

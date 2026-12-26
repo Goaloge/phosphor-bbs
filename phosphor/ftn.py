@@ -713,6 +713,16 @@ class FtnManager:
         except OSError:
             pass
 
+    def _folder_desc(self) -> str:
+        """Beschreibung des Netz-Ordners: nennt das Netz selbst (früher stand bei jedem Netz „FidoNet“)."""
+        return "%s network" % self.folder_name()
+
+    def _describe_folders(self) -> None:
+        """Die alte Zeile „FidoNet“ am Ordner des Netzes ersetzen; eine eigene Beschreibung bleibt."""
+        db, name = self.server.db, self.folder_name()
+        for r in db.conn.execute("SELECT id FROM folders WHERE parent_id IS NULL AND name=? AND description='FidoNet'", (name,)).fetchall():
+            db.update_folder(r[0], description=self._folder_desc())
+
     def _sort_once(self) -> None:
         """Einmal je Netz: die schon angelegten Bretter und Dateibereiche des Netz-Ordners alphabetisch ordnen (sie standen in der
         Reihenfolge des Eintreffens). Danach hält `_auto_folder` die Ordnung, solange niemand sie von Hand ändert."""
@@ -736,7 +746,7 @@ class FtnManager:
         db = self.server.db
         name = self.folder_name()
         row = db.conn.execute("SELECT id FROM folders WHERE kind=? AND parent_id IS NULL AND name=?", (kind, name)).fetchone()
-        folder = row[0] if row else db.create_folder(kind, None, name, "FidoNet")
+        folder = row[0] if row else db.create_folder(kind, None, name, self._folder_desc())
         tidy = db.folder_is_alphabetical(kind, folder)          # nur wenn die Reihenfolge nicht von Hand geändert wurde
         db.move_area(kind, area_id, folder)
         if tidy:
@@ -1000,10 +1010,12 @@ class FtnManager:
         self.reload_nodelist()
         if not self.name:
             self._follow_renamed_nets()
+            self._describe_folders()
             self._sort_once()
         for net in self.cfg.networks:
             sub = FtnManager(self.server, net)
             sub._sync_folder()
+            sub._describe_folders()
             sub._sort_once()
             self.nets.append(sub)
             self.foreign_tags.update(net.areas)

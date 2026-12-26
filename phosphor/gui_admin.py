@@ -543,7 +543,16 @@ class Data:
 
     def held_state(self) -> Dict[str, Any]:
         from . import control
-        return control.read_held(self.base)
+        info = control.read_held(self.base)
+        if info["dropped"]:                                  # nur zeigen, wofür es noch kein Brett gibt
+            try:
+                with self._db() as db:
+                    have = {str(r[0]).upper() for r in db.conn.execute("SELECT echotag FROM msg_areas WHERE echotag IS NOT NULL")}
+                info["dropped"] = {t: n for t, n in info["dropped"].items() if t.upper() not in have}
+                info["dropped_total"] = sum(info["dropped"].values())
+            except ValueError:                               # noch keine Datenbank
+                pass
+        return info
 
     def poll_log(self, address: str = "") -> Dict[str, Any]:
         """Die Zeilen des letzten Anrufs bei dieser Gegenstelle aus fidopoll.log (siehe pollog.py)."""

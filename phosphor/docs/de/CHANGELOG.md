@@ -1,5 +1,12 @@
 # Änderungen nach Version
 
+## 0.93.1 (2026-12-26)
+
+- Rückblick beim Uplink: statt zwei fester Knöpfe ein Feld für die Tage (1 bis 365).
+- Netz-Ordner beschreiben sich mit ihrem eigenen Netznamen statt überall mit „FidoNet“.
+- Backend: Der Kasten „Verworfene Post“ zeigt nur noch Echos, die kein Brett haben.
+- Backend: Auf den Netzseiten stand „null“ zwischen den Kästen, wenn es keine zurückgehaltene Post gab.
+
 ## 0.93.0 (2026-12-26)
 
 - Einstellungen im Backend in Reiter mit höchstens zwölf Feldern aufgeteilt, mit sichtbarem Suchfeld.

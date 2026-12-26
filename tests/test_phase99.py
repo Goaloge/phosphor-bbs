@@ -167,6 +167,15 @@ class MainNetDescriptionTests(AutoFilesBase):
         self.assertEqual(db.area_by_echotag("WANTED")["description"], "Gewollt und gut")
         self.assertEqual(sorted(m._auto_desc["m"]), ["WANTED"])
 
+    async def test_net_folder_no_longer_says_fidonet(self):
+        db, m = self.server.db, self.m
+        m.cfg.title = "RetroNET"
+        old = db.create_folder("m", None, "RetroNET", "FidoNet")
+        own = db.create_folder("f", None, "RetroNET", "Meine Dateien")
+        m._describe_folders()
+        desc = lambda i: db.conn.execute("SELECT description FROM folders WHERE id=?", (i,)).fetchone()[0]
+        self.assertEqual((desc(old), desc(own)), ("RetroNET network", "Meine Dateien"))
+
 
 class AutoFilesOffTests(AutoFilesBase):
     AUTO = {}
