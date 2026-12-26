@@ -1,5 +1,9 @@
 # Änderungen nach Version
 
+## 0.90.4 (2026-12-26)
+
+- Nodelisten und Nodediffs, die per TIC ankommen, landen jetzt auch im Nodelist-Browser (Einstellung „Neue Nodelisten automatisch übernehmen“).
+
 ## 0.90.3 (2026-12-26)
 
 - Netzbretter, die du im Backend von Hand anlegst, landen jetzt wie die automatisch angelegten im Ordner ihres Netzes.

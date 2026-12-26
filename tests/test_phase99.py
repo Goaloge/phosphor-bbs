@@ -1,5 +1,6 @@
 """Dateibereiche für neue TIC-Bereiche automatisch anlegen; Ordner je Netz (0.51.0)."""
 import asyncio_quiet  # noqa: F401
+import io
 import json
 import sys
 import unittest
@@ -12,10 +13,18 @@ from phosphor import ftn
 from phosphor.config import Config
 from phosphor.server import BBSServer
 from phosphor.tic import format_tic
+from test_phase10 import make_list
 from test_phase13 import PAYLOAD, make_tic
 from test_phase5a import Base
 from test_phase95 import HUB, ME
 from test_phase96 import pk
+
+
+def zipped(name, data):
+    out = io.BytesIO()
+    with zipfile.ZipFile(out, "w") as z:
+        z.writestr(name, data)
+    return out.getvalue()
 
 
 class AutoFilesBase(Base):
@@ -120,6 +129,29 @@ class AutoFilesTests(AutoFilesBase):
         self.tic("NEW.FILES", "a.zip")
         await self.m.toss()
         self.assertIsNone(self.server.db.file_area_by_tag("new_files")["folder_id"])
+
+
+class NodelistFromTicTests(AutoFilesBase):
+    AUTO = {"auto_files": True, "nodelist_accept_inbound": True}
+
+    def send_list(self, name, data):
+        t = make_tic(name=name, data=data, frm=HUB, to=ME, pw=self.TIC_PW, area="NODELIST")
+        (self.m.inbound / name).write_bytes(data)
+        (self.m.inbound / (name + ".tic")).write_bytes(format_tic(t))
+
+    async def test_a_nodelist_from_a_tic_area_reaches_the_browser_and_stays_in_the_area(self):
+        self.send_list("NODELIST.Z52", zipped("nodelist.052", make_list(day=52)))
+        res = await self.m.toss()
+        self.assertEqual((res["tic"], res["nodelist"], res["bad"]), (1, 1, 0))
+        self.assertGreater(len(self.m.nodelist), 0)
+        self.assertEqual([f["name"] for f in self.files("nodelist")], ["NODELIST.Z52"])
+
+    async def test_a_broken_list_stays_a_download_only(self):
+        self.send_list("NODELIST.053", b"garbage")
+        res = await self.m.toss()
+        self.assertEqual((res["tic"], res["nodelist"], res["bad"]), (1, 0, 1))
+        self.assertIsNone(self.m.nodelist)
+        self.assertEqual(len(self.files("nodelist")), 1)
 
 
 class AutoFilesOffTests(AutoFilesBase):

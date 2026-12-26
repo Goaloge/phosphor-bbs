@@ -397,8 +397,21 @@ class TicHandler:
         self.remember(local, sha)                   # Empfangenes wird nie selbst wieder verteilt
         mgr.server.audit("ftn tic: %s -> %s (%d bytes) from %s" % (tic.file, local, size, sender.address))
         self._replace(tic, local, fid)
+        self._feed_nodelist(tic.file, mgr.server.storage.path({"id": fid}), res)
         if mgr.cfg.hub:
             self._forward(tic, sender, mgr.server.storage.path({"id": fid}))
+
+    def _feed_nodelist(self, name: str, stored: Path, res: Dict[str, int]) -> None:
+        """Eine Nodelist oder Nodediff aus einem TIC-Bereich auch in den Nodelist-Browser übernehmen (Einstellung wie beim Eingang).
+        Geprüft wird an einer Kopie, die Datei im Bereich bleibt."""
+        m = re.match(r"^node(list|diff)\.([a-z]\d\d|\d{3}|zip)$", name, re.I)
+        if not m or not self.mgr.cfg.nodelist_accept_inbound:
+            return
+        with tempfile.TemporaryDirectory(dir=str(self.mgr.nodelist_dir.parent)) as tmp:
+            copy = Path(tmp) / name
+            shutil.copyfile(stored, copy)
+            accept = self.mgr._accept_nodelist if m.group(1).lower() == "list" else self.mgr._accept_nodediff
+            accept(copy, res)
 
     def _authenticate(self, tic: Tic):
         try:

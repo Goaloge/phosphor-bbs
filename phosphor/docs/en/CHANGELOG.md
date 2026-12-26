@@ -1,5 +1,9 @@
 # Changes by version
 
+## 0.90.4 (2026-12-26)
+
+- Nodelists and nodediffs arriving via TIC now reach the nodelist browser too (setting to accept new nodelists automatically).
+
 ## 0.90.3 (2026-12-26)
 
 - Net boards you add by hand in the backend now go into the folder of their net, like the ones created automatically.
