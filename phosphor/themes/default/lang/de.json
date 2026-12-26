@@ -698,6 +698,7 @@
   "files.info.size": "Größe:",
   "files.info.date": "Hochgeladen:",
   "files.info.downloads": "Downloads:",
+  "files.info.uploader": "Hochgeladen von:",
   "files.info.area": "Bereich:",
   "files.info.cmds": "|08[D]Laden [A]Queue [Z]ZIP-Inhalt [V]Ansehen  (andere Taste = zurück)|11 > ",
   "fse.hint": "ESC Befehle · ^Z speichern",

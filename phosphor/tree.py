@@ -116,13 +116,13 @@ async def browse(s, kind: str, open_area: OpenArea, title_key: str, header_key: 
         key_new = "unread" if kind == "m" else "new"
         under = db.area_headings(kind)
         above: Dict[int, str] = {}                                      # Zeile -> Trennzeile direkt darüber
+        over = db.folder_headings(kind)
         previous = ""
         for n, (what, item) in enumerate(rows):
-            if what == "a":
-                title = under.get(item["id"], "")
-                if title and title != previous:
-                    above[n] = heading_line(title, s.term.width, s.t("list.heading"), s.t("list.heading.char"))
-                previous = title
+            title = under.get(item["id"], "") if what == "a" else over.get(item["id"], "")
+            if title and title != previous:
+                above[n] = heading_line(title, s.term.width, s.t("list.heading"), s.t("list.heading.char"))
+            previous = title
 
         def lines(n: int) -> List[str]:
             return ([listview.HEADING + above[n]] if n in above else []) + [line(n)]

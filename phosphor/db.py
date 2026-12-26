@@ -424,6 +424,10 @@ MIGRATIONS = [
         PRIMARY KEY (user_id, text_id)
     );
     """,
+    # Trennzeilen auch zwischen den Ordnern
+    """
+    ALTER TABLE folders ADD COLUMN heading TEXT NOT NULL DEFAULT '';
+    """,
 ]
 
 def _statements(script: str):
@@ -1381,6 +1385,36 @@ class Database:
         for row in rows:
             self.conn.execute("UPDATE %s SET folder_id=?, sort=?, heading=? WHERE id=?" % table, row)
         self.conn.execute("RELEASE arrange")
+        return len(rows)
+
+    def folder_headings(self, kind: str) -> Dict[int, str]:
+        """Ordner -> Trennzeile, unter der er steht ('' = keine), je übergeordnetem Ordner in dessen Reihenfolge."""
+        out: Dict[int, str] = {}
+        current: Dict[Any, str] = {}
+        for f in self.list_folders(kind):
+            if f["heading"]:
+                current[f["parent_id"]] = f["heading"]
+            out[f["id"]] = current.get(f["parent_id"], "")
+        return out
+
+    def arrange_folders(self, kind: str, items: List[Any]) -> int:
+        """Reihenfolge und Trennzeilen der obersten Ordner: Nummern (Ordner) und Texte (Trennzeile vor dem nächsten)."""
+        known = {f["id"] for f in self.list_folders(kind) if f["parent_id"] is None}
+        heading, n, rows, seen = "", 0, [], set()
+        for item in items:
+            if isinstance(item, str):
+                heading = item.strip()
+                continue
+            if item not in known or item in seen:
+                raise ValueError("Die Liste ist nicht mehr aktuell; bitte neu laden.")
+            seen.add(item)
+            n += 10
+            rows.append((n, heading, item))
+            heading = ""
+        self.conn.execute("SAVEPOINT arrange_folders")
+        for row in rows:
+            self.conn.execute("UPDATE folders SET sort=?, heading=? WHERE id=?", row)
+        self.conn.execute("RELEASE arrange_folders")
         return len(rows)
 
     def all_areas(self, kind: str) -> List[Dict[str, Any]]:

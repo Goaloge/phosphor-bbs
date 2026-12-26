@@ -1882,10 +1882,15 @@ function openArrange(kind, title, data, done) {
     }
     return {folder: fid, name: fid === null ? "(oberste Ebene)" : paths.get(fid), items};
   });
+  const top = {top: true, name: "Ordner der obersten Ebene", items: []}; let above = "";
+  for (const f of data.folders.filter(f => !ids.has(f.parent_id))) {
+    if (f.heading && f.heading !== above) { top.items.push({heading: f.heading}); above = f.heading; }
+    top.items.push({area: f.id, name: f.name, tag: ""});              // Ordnerzeilen verhalten sich wie Bereichszeilen
+  }
   const box = el("div", {style:"max-height:66vh;overflow:auto;padding-right:6px"});
   let drag = null;                                                      // {sec, i}
   const moveTo = (to, at) => {
-    if (!drag) return;
+    if (!drag || !drag.sec.top !== !to.top) return;                     // Ordner und Bereiche nicht mischen
     const [it] = drag.sec.items.splice(drag.i, 1);
     if (drag.sec === to && drag.i < at) at--;
     to.items.splice(at, 0, it); drag = null; draw();
@@ -1898,7 +1903,7 @@ function openArrange(kind, title, data, done) {
     flush(); sec.items = out; draw();
   };
   function draw() {
-    box.replaceChildren(...sections.map(sec => {
+    box.replaceChildren(...(top.items.length ? [top] : []).concat(sections).map(sec => {
       const rows = sec.items.map((it, i) => {
         const row = el("div", {draggable:"true", style:"display:flex;gap:8px;align-items:center;padding:3px 8px;cursor:grab;border-top:2px solid transparent" + (it.area ? "" : ";color:var(--acc)")},
           el("span", {"aria-hidden":"true", style:"color:var(--dim)"}, "≡"),
@@ -1926,7 +1931,8 @@ function openArrange(kind, title, data, done) {
   draw();
   const save = el("button", {type:"button", class:"b", onclick: async () => {
     const folders = sections.map(s => ({folder: s.folder, items: s.items.map(i => i.area ? {area: i.area} : {heading: i.heading})}));
-    const r = await guard(m, save, () => op("arrange", {kind, folders})); if (r) { m.close(); toast(r.message); done(); }
+    const order = top.items.map(i => i.area ? {folder: i.area} : {heading: i.heading});
+    const r = await guard(m, save, () => op("arrange", {kind, folders, top: order})); if (r) { m.close(); toast(r.message); done(); }
   }}, "Speichern");
   const m = modal(title + " anordnen", el("div", {}, el("p", {class:"h"}, "Zeilen mit der Maus ziehen oder mit ▲ ▼ verschieben, auch in einen anderen Ordner (dann gelten dessen Zugriffsrechte). Eine Trennzeile gilt für alles darunter bis zur nächsten; ganz unten ohne Bereich darunter wird sie nicht gespeichert."), box), [{node: save}]);
   m.ov.querySelector(".dlg").style.width = "min(820px,100%)";

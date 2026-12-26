@@ -280,11 +280,16 @@ def fit_name(name: str, width: int) -> str:
     return name[:width - 1 - tail] + "~" + name[-tail:]
 
 
+_UPLOADER = 12                                                          # Breite der Uploader-Spalte in der Dateiliste
+
+
 def _row(n: int, f: Dict[str, Any], show_area: bool, width: int = 28, digits: int = 3) -> List[str]:
     date = time.strftime("%Y-%m-%d", time.localtime(f["uploaded"]))
     name = fit_name(f["name"], width)
     lines = ["|14%*d |15%s|11%8s |07%s |08%3dx|07" % (
         digits, n, esc(name) + " " * (width - len(name)), human(f["size"]), date, f["downloads"])]
+    if f.get("uploader"):
+        lines[0] += " |03%s|07" % esc(f["uploader"][:_UPLOADER])
     desc = f["description"].split("\n") if f["description"] else []
     if show_area:
         desc = ["[%s]" % f["area_name"]] + desc
@@ -503,6 +508,8 @@ async def file_info(s, f: Dict[str, Any], show_area: bool) -> str:
              "|11%s |15%s|07" % (s.t("files.info.size"), human(f["size"])),
              "|11%s |15%s|07" % (s.t("files.info.date"), date),
              "|11%s |15%d|07" % (s.t("files.info.downloads"), f["downloads"])]
+    if f.get("uploader"):
+        lines.append("|11%s |15%s|07" % (s.t("files.info.uploader"), esc(f["uploader"])))
     if show_area and f.get("area_name"):
         lines.append("|11%s |15%s|07" % (s.t("files.info.area"), esc(f["area_name"])))
     lines.append("")
@@ -517,7 +524,7 @@ async def file_info(s, f: Dict[str, Any], show_area: bool) -> str:
 def _name_width(term_width: int, rows: List[Dict[str, Any]], space: int) -> int:
     """Breite der Namensspalte: so lang wie der längste Name, höchstens was neben Nummer, Größe, Datum und Zähler bleibt."""
     digits = max(3, len(str(len(rows))))
-    room = term_width - space - digits - 26
+    room = term_width - space - digits - 26 - _UPLOADER - 1
     return max(20, min(room, max((len(f["name"]) for f in rows), default=0), 100))
 
 

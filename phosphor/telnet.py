@@ -20,6 +20,18 @@ _ASCII_MAP = str.maketrans({
     "ä": "ae", "ö": "oe", "ü": "ue", "Ä": "Ae", "Ö": "Oe", "Ü": "Ue", "ß": "ss",
 })
 
+def _in_cp437(char: str) -> bool:
+    try:
+        char.encode("cp437")
+        return True
+    except UnicodeEncodeError:
+        return False
+
+
+# DOS-Zeichensatz: Was er nicht kennt (Pfeile, Anführungszeichen, …), wird ersetzt statt zu „?“; Umlaute und Rahmen bleiben.
+_CP437_MAP = {code: to for code, to in _ASCII_MAP.items() if not _in_cp437(chr(code))}
+_CP437_MAP.update(str.maketrans({"‚": "'", "✓": "+", "✔": "+", "✗": "x", "★": "*", "☆": "*", "×": "x"}))
+
 
 # Tasten als Eingabebytes (Spy-Übernahme)
 KEY_BYTES = {"ENTER": b"\r\0", "BACKSPACE": b"\x7f", "TAB": b"\t", "ESC": b"\x1b", "UP": b"\x1b[A", "DOWN": b"\x1b[B",
@@ -76,6 +88,8 @@ class TelnetStream:
         if self.charset == "ascii":
             data = text.translate(_ASCII_MAP).encode("ascii", "replace")
         else:
+            if self.charset == "cp437":
+                text = text.translate(_CP437_MAP)
             data = text.encode(self.charset, "replace")
         return data.replace(b"\xff", b"\xff\xff") if self.telnet else data
 

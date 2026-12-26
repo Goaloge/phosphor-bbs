@@ -43,6 +43,8 @@ In Terminals mit ANSI und Menüstil „Lightbar + Hotkeys“ (Standard, Profil `
 - **Öffnen und zurück:** Enter oder Pfeil rechts öffnet (Ordner, Bereich, Nachricht, Dateiinfo), Q, Esc oder Pfeil links geht zurück. Der Balken merkt sich seine Zeile pro Ordner.
 - **Dateilisten:** Leertaste markiert Dateien (`*`) und springt weiter; `D` (laden), `A` (Warteschlange), `Z` (ZIP-Inhalt), `V` (ansehen) gelten für die markierten, sonst für die Zeile unter dem Balken. Enter zeigt eine Infoseite. Sysops: `K` löschen, `E` bearbeiten, `M` verschieben.
 
+In der Dateiliste steht hinter jeder Datei, wer sie hochgeladen hat; die Einzelansicht (Enter) zeigt es als „Hochgeladen von“.
+
 ## Trennzeilen und Anordnen (ab 0.69.0)
 In der Liste der Nachrichten- und Dateibereiche kannst du Gruppen mit einer **Trennzeile** absetzen, zum Beispiel `[FIDO-Net] Germany`.
 
@@ -50,6 +52,7 @@ In der Oberfläche unter **Bereiche** drückst du bei den Nachrichten- oder Date
 - Zeilen mit der Maus ziehen oder mit ▲ ▼ verschieben, auch in einen anderen Ordner. Dort gelten dann dessen Zugriffsrechte.
 - **+ Trennzeile** legt oben eine neue an; Text eintragen und an die Stelle ziehen. Sie gilt für alles darunter bis zur nächsten.
 - **A–Z** sortiert die Bereiche zwischen den Trennzeilen nach Namen.
+- **Ordner der obersten Ebene** (der erste Kasten) sortierst du genauso, auch mit Trennzeilen und A–Z. Ordner und Bereiche lassen sich nicht vermischen.
 - **Speichern** übernimmt alles auf einmal.
 
 Eine Trennzeile erscheint für jeden, der mindestens einen Bereich darunter sehen darf. Neu angelegte Bereiche (auch automatisch aus den Netzen) stehen am Ende und lassen sich dann einordnen. Trennzeilen bleiben beim Bereich darunter: Verschiebst du diesen mit ▲ ▼ in der normalen Liste, wandert die Trennzeile mit.

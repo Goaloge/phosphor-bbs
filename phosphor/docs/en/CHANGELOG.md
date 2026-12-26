@@ -1,5 +1,11 @@
 # Changes by version
 
+## 0.94.0 (2026-12-26)
+
+- The file list and the detail view show who uploaded a file.
+- Arrange: top-level folders can be sorted and given divider lines.
+- Terminals with the DOS character set no longer show "??" for arrows and quotes.
+
 ## 0.93.1 (2026-12-26)
 
 - Rescan at the uplink: one field for the number of days (1 to 365) instead of two fixed buttons.

@@ -1,5 +1,11 @@
 # Änderungen nach Version
 
+## 0.94.0 (2026-12-26)
+
+- Die Dateiliste und die Einzelansicht zeigen, wer eine Datei hochgeladen hat.
+- Anordnen: Die obersten Ordner lassen sich sortieren und mit Trennzeilen versehen.
+- Terminals mit DOS-Zeichensatz zeigen statt „??“ wieder lesbare Zeichen für Pfeile und Anführungszeichen.
+
 ## 0.93.1 (2026-12-26)
 
 - Rückblick beim Uplink: statt zwei fester Knöpfe ein Feld für die Tage (1 bis 365).

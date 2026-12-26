@@ -1070,7 +1070,7 @@ class Data:
             self._audit("moved %s %s %s %d" % ("message" if kind == "m" else "file", what, id, step))
         return {"moved": moved}
 
-    def arrange(self, kind: str, folders: Any = None) -> Dict[str, Any]:
+    def arrange(self, kind: str, folders: Any = None, top: Any = None) -> Dict[str, Any]:
         """Organisierer: `folders` = [{"folder": Nummer|None, "items": [{"area": Nummer} | {"heading": Text}]}]."""
         kind = self._kind(kind)
         if not isinstance(folders, list):
@@ -1089,8 +1089,21 @@ class Data:
                     raise ValueError("Ungültige Eingabe.")
             folder = None if f.get("folder") is None else _int(f["folder"], "Ordner", 1, 2**31)
             layout.append((folder, items))
+        order: List[Any] = []
+        if top is not None:
+            if not isinstance(top, list):
+                raise ValueError("Ungültige Eingabe.")
+            for it in top:
+                if isinstance(it, dict) and "heading" in it:
+                    order.append(_text(it["heading"], "Trennzeile", 60))
+                elif isinstance(it, dict):
+                    order.append(_int(it.get("folder"), "Ordner", 1, 2**31))
+                else:
+                    raise ValueError("Ungültige Eingabe.")
         with self._db() as db:
             count = db.arrange(kind, layout)
+            if order:
+                db.arrange_folders(kind, order)
         self._audit("arranged %d %s areas" % (count, "message" if kind == "m" else "file"))
         return {"message": "Anordnung gespeichert."}
 

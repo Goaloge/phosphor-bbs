@@ -41,6 +41,8 @@ With ANSI, board, message and file lists sit in a frame with a scroll bar (from 
 
 Without ANSI, in line mode, hotkeys-only mode or windows below 8 lines you get the classic numbered lists.
 
+The file list shows who uploaded each file; the detail view (Enter) lists it as "Uploaded by".
+
 ## Separator lines and arranging (since 0.69.0)
 The lists of message and file areas can be split into groups with a **separator line**, for example `[FIDO-Net] Germany`.
 
@@ -48,6 +50,7 @@ In the control panel under **Bereiche** (areas) press **Anordnen und Trennzeilen
 - Drag rows with the mouse or move them with ▲ ▼, also into another folder, whose access rules then apply.
 - **+ Trennzeile** adds a separator at the top; type its text and drag it into place. It covers everything below up to the next one.
 - **A–Z** sorts the areas between separators by name.
+- **Ordner der obersten Ebene** (top-level folders, the first box) are sorted the same way, with separators and A–Z. Folders and areas cannot be mixed.
 - **Speichern** saves everything at once.
 
 A separator is shown to everyone who may see at least one area below it. New areas (also those created from the networks) go to the end. A separator stays with the area below it: moving that area with ▲ ▼ in the normal list takes it along.

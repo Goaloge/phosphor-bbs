@@ -698,6 +698,7 @@
   "files.info.size": "Size:",
   "files.info.date": "Uploaded:",
   "files.info.downloads": "Downloads:",
+  "files.info.uploader": "Uploaded by:",
   "files.info.area": "Area:",
   "files.info.cmds": "|08[D]ownload [A]dd to queue [Z]ip contents [V]iew  (any other key = back)|11 > ",
   "fse.hint": "ESC commands · ^Z save",
