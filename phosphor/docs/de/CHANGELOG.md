@@ -1,5 +1,9 @@
 # Änderungen nach Version
 
+## 0.96.1 (2026-12-27)
+
+- Backend: Auf der Seite „Bereiche“ stehen Nachrichten- und Dateibereiche jetzt in zwei Reitern.
+
 ## 0.96.0 (2026-12-26)
 
 - Bilder von Plugins lassen sich im ANSI-Editor ändern (`<plugin>-<name>.ans`); die Fassung im Theme hat Vorrang.

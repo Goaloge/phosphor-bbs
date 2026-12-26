@@ -1,5 +1,9 @@
 # Changes by version
 
+## 0.96.1 (2026-12-27)
+
+- Backend: the “Areas” page now shows message and file areas in two tabs.
+
 ## 0.96.0 (2026-12-26)
 
 - Plugin pictures can be edited in the ANSI editor (`<plugin>-<name>.ans`); the theme copy takes precedence.

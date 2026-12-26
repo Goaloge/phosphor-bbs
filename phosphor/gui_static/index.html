@@ -1872,14 +1872,24 @@ function ctxMenu(ev, entries) {                                       // Rechtsk
 const AREA_FIND = {m: "", f: ""};                                      // Suchwort je Liste, bleibt beim Neuladen stehen
 const closedSet = kind => { try { return new Set(JSON.parse(localStorage.getItem("areas.closed." + kind) || "[]")); } catch (e) { return new Set(); } };
 const saveClosed = (kind, set) => { try { localStorage.setItem("areas.closed." + kind, JSON.stringify([...set])); } catch (e) {} };
+let areasTab = "m";
 function viewAreas() {
   const cards = el("div");
   async function load() {
     try {
       const [m, f] = await Promise.all([api("/api/q/areas?kind=m"), api("/api/q/areas?kind=f")]);
+      // Reiter statt zweier langer Listen untereinander; die Wahl bleibt nach dem Speichern erhalten
+      const lists = {m: baseCard("m", "Nachrichtenbereiche", m, load), f: baseCard("f", "Dateibereiche", f, load)};
+      const bar = el("div", {class:"subtabs", role:"tablist", "aria-label":"Ansicht"}), shown = el("div");
+      const show = id => {
+        areasTab = id;
+        bar.replaceChildren(...[["m", "Nachrichtenbereiche"], ["f", "Dateibereiche"]].map(([i, l]) => el("button", {type:"button", role:"tab", class: i === id ? "act" : "", "aria-selected": String(i === id), onclick: () => show(i)}, l)));
+        shown.replaceChildren(lists[id]);
+      };
+      show(areasTab);
       cards.replaceChildren(
         el("div", {class:"note", style:"border-color:var(--acc2);background:#4ade8012"}, "Nachrichten- und Dateibereiche lassen sich in Ordnern und Unterordnern ordnen. Ein Ordner mit Stufe, Gruppen oder Ausdruck verbirgt alles darin. Mit ▲ ▼ sortierst du innerhalb einer Ebene (erst die Unterordner, dann die Bereiche)."),
-        baseCard("m", "Nachrichtenbereiche", m, load), baseCard("f", "Dateibereiche", f, load));
+        bar, shown);
     } catch (e) { toast(e.message, true); }
   }
   load();

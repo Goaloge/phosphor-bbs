@@ -15,7 +15,7 @@ Intern            (nur Gruppe team)
 ```
 
 ## Ordner anlegen
-1. Oberfläche → Bereiche, Reiter Nachrichten.
+1. Oberfläche → Bereiche, Reiter **Nachrichtenbereiche** (Dateibereiche haben ihren eigenen Reiter).
 2. Ordner anlegen, Namen vergeben.
 3. Rechte am Ordner gelten für alles darunter. So schützt du `Intern` an einer Stelle.
 
