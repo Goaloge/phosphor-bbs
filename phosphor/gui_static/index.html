@@ -1094,7 +1094,13 @@ function viewFtn(part) {
         field("Freigegebene Dateibereiche (Kürzel)", list(freq, "areas")),
         field("Höchstens Dateien je Anfrage", num(freq, "max_files", "10")), field("Höchstens MB je Anfrage", num(freq, "max_mb", "32")),
         field("Höchstens Dateien pro Tag", num(freq, "daily", "50")),
-        field("Antworten ablegen in Bereich", inp(freq, "import_area"), "Leer = Ordner data/ftn/freq_in")));
+        field("Antworten ablegen in Bereich", inp(freq, "import_area"), "Leer = Ordner data/ftn/freq_in")),
+      (net.links || []).map(l => el("div", {},
+        el("h3", {style:"margin-top:18px"}, "FileFix bei " + (l.name || l.address || "?") + " (Dateibereiche):"),
+        el("div", {class:"row"},
+          btn("Liste anfordern", () => areafix(l, {query:"list", robot:"FileFix"})),
+          btn("Meine Bereiche", () => areafix(l, {query:"linked", robot:"FileFix"}))),
+        hubPicker(l, "FileFix"), fileFixOrder(l), pollRow(l))));
   }
   function writeTic() {
     nets().forEach((net, n) => {
@@ -1160,9 +1166,32 @@ function viewFtn(part) {
     const box = el("input", {type:"text", placeholder:"Namen der Dateibereiche, durch Leerzeichen getrennt", style:"flex:1;min-width:260px"});
     const tags = () => box.value.split(/[\s,;]+/).map(t => t.trim().toUpperCase()).filter(Boolean);
     const send = (key) => { const t = tags(); if (!t.length) return toast("Erst die Namen der Dateibereiche eintragen.", true); areafix(l, {[key]: t, robot:"FileFix"}); };
-    return el("div", {}, el("div", {class:"row", style:"margin-top:8px"}, el("span", {class:"h"}, "Dateibereiche:"), box,
+    return el("div", {}, el("div", {class:"row", style:"margin-top:8px"}, el("span", {class:"h"}, "Von Hand:"), box,
         btn("Bestellen", () => send("add")), btn("Abbestellen", () => send("remove"), "dan sm")),
       el("div", {class:"h", style:"margin-top:4px"}, "Die Liste des Hubs kommt nach „Liste anfordern“ und dem nächsten Abruf als Netmail beim Sysop an. Die Namen daraus hier eintragen. Sobald die erste Datei eines Bereichs eintrifft, legt die BBS den Dateibereich selbst an."));
+  }
+  function hubPicker(l, robot) {                       // Angebot des Hubs zum Ankreuzen
+    const box = el("div", {style:"margin-top:8px"});
+    const load = async () => {
+      let items = [];
+      try { items = (await api("/api/q/hub_list?robot=" + robot + "&address=" + encodeURIComponent(l.address))).items; } catch (e) { toast(e.message, true); }
+      if (!items.length) return box.replaceChildren(el("div", {class:"row"}, el("span", {class:"h"}, "Noch keine Liste vom Hub. Erst „Liste anfordern“, dann „Jetzt abrufen“."), btn("Liste neu laden", load)));
+      const rows = items.map(it => { const c = el("input", {type:"checkbox"});
+        return {tag: it.tag, c, node: el("label", {class:"row", style:"gap:6px"}, c, it.tag + "  " + it.desc)}; });
+      const search = el("input", {type:"search", placeholder:"Suchen", oninput: () => {
+        const q = search.value.toLowerCase();
+        for (const r of rows) r.node.classList.toggle("hide", !r.node.textContent.toLowerCase().includes(q));
+      }});
+      const send = key => { const t = rows.filter(r => r.c.checked).map(r => r.tag);
+        if (!t.length) return toast("Erst etwas ankreuzen.", true); areafix(l, {[key]: t, robot}); };
+      box.replaceChildren(el("div", {class:"row"}, search,
+          btn("Alle ankreuzen", () => { const open = rows.filter(r => !r.node.classList.contains("hide")), on = open.some(r => !r.c.checked); for (const r of open) r.c.checked = on; }),
+          btn("Liste neu laden", load)),
+        el("div", {class:"box", style:"display:block;max-height:260px;overflow:auto;padding:8px"}, rows.map(r => r.node)),
+        el("div", {class:"row"}, btn("Angekreuzte bestellen", () => send("add")), btn("Angekreuzte abbestellen", () => send("remove"), "danger sm")));
+    };
+    load();
+    return box;
   }
   async function areafix(link, body) {
     if (dirty) return toast("Erst speichern, dann bestellen.", true);
@@ -1197,10 +1226,7 @@ function viewFtn(part) {
         btn("Meine Bretter", () => areafix(l, {query:"linked"})),
         btn("Noch nicht bestellt", () => areafix(l, {query:"unlinked"})),
         rescanOrder(l)),
-        el("div", {class:"row", style:"margin-top:8px"}, el("span", {class:"h"}, "FileFix bei " + (l.name || l.address || "?") + " (Dateibereiche):"),
-          btn("Liste anfordern", () => areafix(l, {query:"list", robot:"FileFix"})),
-          btn("Meine Bereiche", () => areafix(l, {query:"linked", robot:"FileFix"}))),
-        fileFixOrder(l), pollRow(l))));
+        hubPicker(l, "AreaFix"), pollRow(l))));
   }
 
   function draw(note) {

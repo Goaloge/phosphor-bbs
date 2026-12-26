@@ -15,10 +15,10 @@ und pro Link `"tic_password": "..."`, `"tic_areas": ["NODELIST"]` (`"*"` = alle)
 
 ## Dateibereiche beim Hub bestellen (ab 0.58.0)
 
-Dateibereiche entstehen erst, wenn die erste Datei eines Bereichs per TIC eintrifft, und dafür musst du den Bereich beim Hub bestellen. In der Oberfläche unter Netzwerk → Bereiche, bei dem Uplink unter „FileFix bei …“:
+Dateibereiche entstehen erst, wenn die erste Datei eines Bereichs per TIC eintrifft, und dafür musst du den Bereich beim Hub bestellen. In der Oberfläche unter **Netzwerk → Dateien (TIC)** (ab 0.94.1; vorher auf der Seite der Bretter), bei dem Uplink unter „FileFix bei …“:
 
 1. **Liste anfordern.** Die Antwort kommt nach dem nächsten Abruf als Netmail beim Sysop.
-2. Die Namen der gewünschten Bereiche in das Feld **Dateibereiche** schreiben (durch Leerzeichen getrennt) und **Bestellen** drücken. Mit **Abbestellen** gibst du einen Bereich wieder ab.
+2. **Liste neu laden**: Die Bereiche des Hubs erscheinen zum Ankreuzen (ab 0.94.1, ebenso bei den Brettern). Ankreuzen und **Angekreuzte bestellen** drücken. Was in der Liste fehlt, schreibst du in das Feld **Von Hand** (durch Leerzeichen getrennt) und drückst **Bestellen**. Mit **Abbestellen** gibst du einen Bereich wieder ab.
 3. Nach dem nächsten Abruf schickt der Hub die Dateien. Mit „Dateibereiche automatisch anlegen“ legt die BBS jeden neuen Bereich selbst an, im Ordner des Netzes und alphabetisch einsortiert.
 
 Voraussetzung: „Netmail über diesen Link“ ist an und der Uplink hat sein AreaFix-Passwort, das auch für FileFix gilt.

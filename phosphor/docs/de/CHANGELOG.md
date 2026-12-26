@@ -1,5 +1,10 @@
 # Änderungen nach Version
 
+## 0.94.1 (2026-12-26)
+
+- Nach „Liste anfordern“ und dem Abruf zeigt das Backend das Angebot des Hubs zum Ankreuzen (AreaFix und FileFix).
+- Die FileFix-Knöpfe (Liste, Meine Bereiche, Bestellen, Abbestellen) stehen jetzt auf der Seite **Dateien (TIC)**.
+
 ## 0.94.0 (2026-12-26)
 
 - Die Dateiliste und die Einzelansicht zeigen, wer eine Datei hochgeladen hat.

@@ -89,7 +89,7 @@ def _date(v: Any, label: str) -> Optional[int]:
 
 
 class Data:
-    READS = {"users", "user", "groups", "levels", "areas", "polls", "bbslist", "menus", "menu", "screens", "screen_get", "art_load", "texts", "overview", "online", "sysopchat", "poll_state", "event_state", "poll_log", "held_state", "stats", "network", "events", "themes", "plugins", "homepage", "netadmin", "infotexts"}
+    READS = {"users", "user", "groups", "levels", "areas", "polls", "bbslist", "menus", "menu", "screens", "screen_get", "art_load", "texts", "overview", "online", "sysopchat", "poll_state", "event_state", "poll_log", "held_state", "hub_list", "stats", "network", "events", "themes", "plugins", "homepage", "netadmin", "infotexts"}
     WRITES = {"infotexts_save", "infotexts_preview", "netadmin_settings", "netadmin_accept", "netadmin_reject", "netadmin_nodelist", "user_create", "user_update", "user_password", "user_groups", "user_credits", "user_delete",
               "group_save", "group_delete", "group_members", "levels_save", "mass_upload", "mass_start", "area_save", "area_delete",
               "folder_save", "folder_delete", "reorder", "poll_create", "poll_close", "poll_delete",
@@ -553,6 +553,27 @@ class Data:
             except ValueError:                               # noch keine Datenbank
                 pass
         return info
+
+    def hub_list(self, address: str = "", robot: str = "AreaFix") -> Dict[str, Any]:
+        """Was der Hub anbietet, soweit die BBS es aus seiner Antwort auf %LIST (und aus TIC-Dateien) kennt."""
+        import json
+        from .ftn import Addr, FtnConfig
+        main = FtnConfig.load(self.base / "config" / "ftn.json")
+        want = Addr.parse(address)
+        root = self.base / "data" / "ftn"
+        for cfg in [main] + main.networks:
+            if any(l.address == want for l in cfg.links):
+                if cfg is not main:
+                    root = root / "nets" / cfg.name
+                break
+        else:
+            return {"items": []}                                  # noch nicht gespeichert
+        kind = "f" if robot == "FileFix" else "m"
+        try:
+            descs = json.loads((root / "auto_areas.json").read_text(encoding="utf-8"))["desc"][kind]
+            return {"items": [{"tag": t, "desc": str(d)} for t, d in sorted(descs.items())]}
+        except (OSError, ValueError, KeyError, TypeError, AttributeError):
+            return {"items": []}
 
     def poll_log(self, address: str = "") -> Dict[str, Any]:
         """Die Zeilen des letzten Anrufs bei dieser Gegenstelle aus fidopoll.log (siehe pollog.py)."""

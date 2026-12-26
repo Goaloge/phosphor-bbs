@@ -2065,5 +2065,13 @@
 "Unterbereich": "Section",
 "Einstellung suchen": "Find a setting",
 "Einstellung suchen, z. B. Passwort": "Find a setting, e.g. password",
-"Ordner der obersten Ebene": "Top-level folders"
+"Ordner der obersten Ebene": "Top-level folders",
+"Von Hand:": "By hand:",
+"Noch keine Liste vom Hub. Erst „Liste anfordern“, dann „Jetzt abrufen“.": "No list from the hub yet. Press \"Request list\" first, then \"Fetch now\".",
+"Liste neu laden": "Reload list",
+"Erst etwas ankreuzen.": "Tick something first.",
+"Alle ankreuzen": "Tick all",
+"Angekreuzte bestellen": "Order ticked",
+"Angekreuzte abbestellen": "Cancel ticked",
+"AreaFix": "AreaFix"
 }

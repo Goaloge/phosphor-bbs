@@ -1,5 +1,10 @@
 # Changes by version
 
+## 0.94.1 (2026-12-26)
+
+- After "request list" and the next call the panel shows what the hub offers as a checklist (AreaFix and FileFix).
+- The FileFix buttons (list, my areas, order, cancel) are now on the **Dateien (TIC)** page.
+
 ## 0.94.0 (2026-12-26)
 
 - The file list and the detail view show who uploaded a file.
