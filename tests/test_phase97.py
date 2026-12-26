@@ -63,6 +63,15 @@ class AutoOnTests(AutoBase):
         self.assertEqual((res["echo"], res["held"], res["dropped"]), (3, 0, 0))
         self.assertEqual(self.server.db.area_by_echotag("ESP.S&F")["tag"], "esp_s_f")
 
+    async def test_a_board_from_the_settings_lands_in_the_folder_of_the_net(self):
+        db = self.server.db
+        folder = db.conn.execute("SELECT id FROM folders WHERE kind='m' AND name=?", (self.m.folder_name(),)).fetchone()
+        self.assertIsNotNone(folder)
+        self.assertEqual(db.area_by_tag("wanted")["folder_id"], folder[0])
+        db.move_area("m", db.area_by_tag("wanted")["id"], None)          # selbst verschoben: bleibt so
+        self.m.ensure_areas()
+        self.assertIsNone(db.area_by_tag("wanted")["folder_id"])
+
     async def test_survives_restart(self):
         self.drop("a.mo0", pk("NEW.ECHO", 1))
         await self.m.toss()

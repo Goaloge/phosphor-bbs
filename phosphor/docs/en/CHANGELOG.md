@@ -1,5 +1,9 @@
 # Changes by version
 
+## 0.90.3 (2026-12-26)
+
+- Net boards you add by hand in the backend now go into the folder of their net, like the ones created automatically.
+
 ## 0.90.2 (2026-12-26)
 
 - Echoes with special characters in their name (such as `ESP.S&F`) now get a board automatically. Held mail for them is filed on the next toss.

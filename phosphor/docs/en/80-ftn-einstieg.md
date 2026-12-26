@@ -19,7 +19,7 @@
 ## Order boards
 1. Netzwerk → Bretter (Echomail): "Liste anfordern" puts a netmail to AreaFix into the outbound.
 2. After the next call the answer is in your mail.
-3. Start with **one test echo** and map each echo to a local area.
+3. Start with **one test echo** and map each echo to a local area. New areas go into the folder of the net at the next start; where you move them afterwards, they stay.
 
 ## First call
 In the panel: **Netzwerk → Netze und Uplinks**, at the uplink **"Jetzt abrufen"** (also next to "Liste anfordern" under **Echomail**). The call is made by the running BBS, so it must be running, and the link must be saved and the BBS restarted afterwards. Next to the button you see when it last called and what came out (for example `ok: sent 0, received 3` or the reason for the failure); this also covers the automatic calls at the "Abrufen alle … Minuten" interval.

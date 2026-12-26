@@ -1,5 +1,9 @@
 # Änderungen nach Version
 
+## 0.90.3 (2026-12-26)
+
+- Netzbretter, die du im Backend von Hand anlegst, landen jetzt wie die automatisch angelegten im Ordner ihres Netzes.
+
 ## 0.90.2 (2026-12-26)
 
 - Echos mit Sonderzeichen im Namen (etwa `ESP.S&F`) bekommen jetzt automatisch ein Brett. Zurückgehaltene Post dafür wird beim nächsten Einsortieren nachgeholt.

@@ -922,6 +922,7 @@ class FtnManager:
             if area is None:
                 db.create_area(local, str(spec.get("name") or tag), self._default_desc("m", tag))
                 area = db.area_by_tag(local)
+                self._auto_folder("m", area["id"])              # wie automatisch angelegte: in den Ordner des Netzes
             if area["echotag"].upper() != tag:
                 db.set_echotag(area["id"], tag)
             wanted = self._wanted_desc("m", tag)

@@ -19,7 +19,7 @@
 ## Bretter bestellen
 1. Netzwerk → Bretter (Echomail): „Liste anfordern“. Das legt eine Netmail an AreaFix in den Ausgang.
 2. Nach dem nächsten Anruf steht die Antwort in deiner Post.
-3. Zuerst **ein Test-Echo** bestellen und jedem Echo einen lokalen Bereich zuordnen.
+3. Zuerst **ein Test-Echo** bestellen und jedem Echo einen lokalen Bereich zuordnen. Neue Bereiche landen beim nächsten Start im Ordner des Netzes; wohin du sie danach verschiebst, bleibt so.
 
 ## Erster Anruf
 In der Oberfläche: **Netzwerk → Netze und Uplinks**, beim Uplink **„Jetzt abrufen“** (gleich bei „Liste anfordern“ unter **Echomail**). Der Anruf kommt aus der laufenden BBS, deshalb muss sie laufen, und die Gegenstelle muss gespeichert und die BBS danach neu gestartet sein. Neben dem Knopf steht, wann zuletzt angerufen wurde und was dabei herauskam (zum Beispiel `ok: sent 0, received 3` oder der Fehlergrund); das gilt auch für die automatischen Anrufe im Takt von „Abrufen alle … Minuten“.
