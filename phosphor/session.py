@@ -513,6 +513,31 @@ class Session:
             await self.say("reg.required")
         return None
 
+    async def say_password_rules(self) -> None:
+        """Vor der Eingabe sagen, wie ein neues Passwort aussehen muss."""
+        cfg = self.server.config
+        rules = [self.t("pw.rule.len", n=cfg.min_password)]
+        rules += [self.t("pw.rule." + name) for name, on in (("upper", cfg.pw_require_upper), ("digit", cfg.pw_require_digit),
+                                                             ("symbol", cfg.pw_require_symbol)) if on]
+        await self.say("pw.rules", rules=", ".join(rules))
+
+    async def _new_password(self) -> Optional[str]:
+        """Passwort bei der Registrierung: bei einem Fehler nur das Passwort neu fragen, leer bricht ab."""
+        await self.say_password_rules()
+        for _ in range(5):
+            pw = await self.prompt("reg.password", 64, mask=True)
+            if not pw:
+                break
+            problem = auth.password_problem(self.server.config, pw)
+            if problem:
+                await self.say(problem[0], **problem[1])
+            elif pw != await self.prompt("reg.password2", 64, mask=True):
+                await self.say("reg.pw.mismatch")
+            else:
+                return pw
+        await self.say("reg.cancel")
+        return None
+
     async def _register(self) -> bool:
         cfg, db = self.server.config, self.server.db
         if not cfg.allow_new_users:
@@ -540,13 +565,8 @@ class Session:
         if db.get_user_by_handle(handle):
             await self.say("reg.handle.taken")
             return False
-        pw = await self.prompt("reg.password", 64, mask=True)
-        problem = auth.password_problem(cfg, pw)
-        if problem:
-            await self.say(problem[0], **problem[1])
-            return False
-        if pw != await self.prompt("reg.password2", 64, mask=True):
-            await self.say("reg.pw.mismatch")
+        pw = await self._new_password()
+        if pw is None:
             return False
         values: Dict[str, str] = {}
         required = profile.required_fields(cfg)
@@ -623,6 +643,7 @@ class Session:
         """Abgelaufenes Passwort: neues wählen oder auflegen."""
         cfg, db = self.server.config, self.server.db
         await self.say("pw.expired")
+        await self.say_password_rules()
         for _ in range(3):
             new = await self.prompt("pw.new", 64, mask=True)
             problem = auth.password_problem(cfg, new)

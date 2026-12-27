@@ -212,6 +212,7 @@ async def change_password(s, arg: str) -> None:
     if not await s.check_password(old, s.user["pw_hash"]):
         await s.say("pw.wrong")
         return await s.pause()
+    await s.say_password_rules()
     new = await s.prompt("pw.new", 64, mask=True)
     problem = auth.password_problem(s.server.config, new)
     if problem:

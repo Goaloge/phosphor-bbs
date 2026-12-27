@@ -1,5 +1,9 @@
 # Änderungen nach Version
 
+## 0.96.2 (2026-12-27)
+
+- Registrierung: Passt das Passwort nicht, wird nur das Passwort neu gefragt; Handle und Anfang bleiben erhalten. Vor jeder neuen Passworteingabe steht, was das Passwort braucht.
+
 ## 0.96.1 (2026-12-27)
 
 - Backend: Auf der Seite „Bereiche“ stehen Nachrichten- und Dateibereiche jetzt in zwei Reitern.

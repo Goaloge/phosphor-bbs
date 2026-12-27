@@ -1,5 +1,9 @@
 # Changes by version
 
+## 0.96.2 (2026-12-27)
+
+- Registration: a rejected password only repeats the password prompt; the handle is kept. The password rules are shown before a new password is entered.
+
 ## 0.96.1 (2026-12-27)
 
 - Backend: the “Areas” page now shows message and file areas in two tabs.

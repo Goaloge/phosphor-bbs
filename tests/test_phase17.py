@@ -307,11 +307,21 @@ class LoginFlowTests(test_phase2.Phase2Tests):
         cfg = self.server.config
         cfg.pw_require_upper = cfg.pw_require_digit = cfg.pw_require_symbol = True
         c = await self.connect()                                                                 # eine Verbindung (max_per_ip)
-        for weak, text in (("alllowercase", "upper and lower"), ("Abcdefgh!", "digit"), ("Abcdefg1", "symbol"), ("Ab1!", "at least")):
-            await self.start_registration(c, "poltest", pw=weak, upto="password")
+        await self.start_registration(c, "poltest", pw="alllowercase", upto="password")          # nur einmal Handle
+        await c.expect("upper and lower")
+        for weak, text in (("Abcdefgh!", "digit"), ("Abcdefg1", "symbol")):
+            await c.expect("Choose a password")
+            c.send(weak + ENTER)
             await c.expect(text)
             self.assertIsNone(self.db.get_user_by_handle("poltest"))
-        await self.start_registration(c, "poltest", pw="Abcdef1!")
+        await c.expect("Choose a password")
+        c.send("Abcdef1!" + ENTER)
+        await c.expect("Repeat password")
+        c.send("vertippt" + ENTER)
+        await c.expect("Choose a password")
+        c.send("Abcdef1!" + ENTER)
+        await c.expect("Repeat password")
+        c.send("Abcdef1!" + ENTER)
         await c.expect("First name")
         self.assertIsNone(self.db.get_user_by_handle("poltest"))
         c.send(ENTER)

@@ -55,6 +55,7 @@ async def reset_password(s, name: str) -> None:
         await s.say("reset.bad")
     else:
         return
+    await s.say_password_rules()
     for _ in range(3):
         new = await s.prompt("pw.new", 64, mask=True)
         problem = auth.password_problem(cfg, new)

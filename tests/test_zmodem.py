@@ -169,9 +169,15 @@ class ZmodemTests(unittest.IsolatedAsyncioTestCase):
                                                     stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.DEVNULL)
         sent = 0
         while sent < 20000:                                             # ein Stück übertragen, dann abbrechen
-            data = await proc.stdout.read(4096)
-            await ch.write(data)
-            sent += len(data)
+            try:                                                        # sz wartet manchmal auf eine Antwort, die erst
+                data = await asyncio.wait_for(proc.stdout.read(4096), 0.5)      # nach dem kurzen Lesen unten eintrifft:
+            except asyncio.TimeoutError:                                # ohne Zeitlimit warten dann beide aufeinander
+                data = b""
+            else:
+                self.assertTrue(data, "sz hat sich vorzeitig beendet")
+            if data:
+                await ch.write(data)
+                sent += len(data)
             back = await ch.read_some(4096, 0.2)
             if back:
                 proc.stdin.write(back)
