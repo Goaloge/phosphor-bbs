@@ -1,5 +1,10 @@
 # Änderungen nach Version
 
+## 0.97.0 (2026-12-27)
+
+- Beim Lesen von Nachrichten und Post steht eine ANSI-Kopfgrafik (`head_read`, im ANSI-Editor änderbar). Neuer Willkommenstext für neue Benutzer.
+- Nachrichten und Post: Lange Zeilen werden an Wortgrenzen umgebrochen statt mitten im Wort.
+
 ## 0.96.2 (2026-12-27)
 
 - Registrierung: Passt das Passwort nicht, wird nur das Passwort neu gefragt; Handle und Anfang bleiben erhalten. Vor jeder neuen Passworteingabe steht, was das Passwort braucht.

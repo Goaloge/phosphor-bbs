@@ -1,5 +1,10 @@
 # Changes by version
 
+## 0.97.0 (2026-12-27)
+
+- Reading messages and mail now shows an ANSI header picture (`head_read`, editable in the ANSI editor). New welcome mail for new users.
+- Messages and mail: long lines now wrap between words instead of in the middle of one.
+
 ## 0.96.2 (2026-12-27)
 
 - Registration: a rejected password only repeats the password prompt; the handle is kept. The password rules are shown before a new password is entered.

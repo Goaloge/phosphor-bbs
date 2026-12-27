@@ -63,10 +63,34 @@ def _signature(s) -> str:
     return "\n\n-- \n" + sig if sig else ""
 
 
+def wrap_lines(lines: List[str], width: int) -> List[str]:
+    """Zu lange Zeilen an Wortgrenzen umbrechen. Passende Zeilen (auch ASCII-Bilder) bleiben unverändert;
+    Zitate behalten ihr Zeichen am Anfang jeder Fortsetzung."""
+    out: List[str] = []
+    for line in lines:
+        line = line.rstrip("\r")
+        if len(line) <= width:
+            out.append(line)
+            continue
+        quote = re.match(r"^ ?[^\s>]{0,4}> ?", line)
+        prefix = quote.group(0) if quote and len(quote.group(0)) < width // 2 else ""
+        rest = line[len(prefix):]
+        room = width - len(prefix)
+        while len(rest) > room:
+            cut = rest.rfind(" ", 0, room + 1)
+            if cut <= len(rest) - len(rest.lstrip(" ")):          # kein Wortende in Reichweite: hart trennen
+                cut = room
+            out.append(prefix + rest[:cut].rstrip())
+            rest = rest[cut:].lstrip(" ")
+        if rest:
+            out.append(prefix + rest)
+    return out
+
+
 async def _paged(s, lines: List[str], limit: int) -> bool:
     """Gibt Zeilen seitenweise aus. False = Benutzer hat mit Q abgebrochen."""
     count = 0
-    for line in lines:
+    for line in wrap_lines(lines, max(20, s.term.width - 1)):
         await s.term.send(esc(line) + "\n")
         count += 1
         if count >= limit:
@@ -212,15 +236,27 @@ def _thread_note(s, db, ids: List[int], msg: Dict[str, Any]) -> str:
     return "  ".join(parts)
 
 
+async def _read_head(s) -> int:
+    """Bild `head_read` des Themes über einer Nachricht (nur mit ANSI und genug Zeilen); liefert seine Höhe."""
+    art = s.theme.screen("head_read", s.lang, s.term.columns) if s.term.ansi and s.term.height >= 20 else None
+    if art is None:
+        await s.term.send("|CL")
+        return 0
+    art = art.rstrip("\n")
+    await s.term.send("|CL" + art + "|07\n", s.ctx())
+    return art.count("\n") + 1
+
+
 async def _show_message(s, head_key: str, title: str, m: Dict[str, Any], idx: int, total: int, note: str = "") -> None:
     rule = "─" * (s.term.width - 1)
-    await s.term.send("|CL|09══[ |15%s|09 ]══ |07%d/%d\n" % (esc(title), idx, total))
+    head = await _read_head(s)
+    await s.term.send("|09══[ |15%s|09 ]══ |07%d/%d\n" % (esc(title), idx, total))
     await s.term.send("|11%s: |15%s   |11%s: |15%s\n" % (
         s.t("msg.hdr.from"), esc(m["from_handle"]), s.t("msg.hdr.date"), _ts(m["created"])))
     await s.term.send("|11%s: |15%s\n|08%s|07\n" % (s.t("msg.hdr.subject"), esc(m["subject"]), rule))
     if note:
         await s.term.send(note + "|07\n")
-    await _paged(s, m["body"].split("\n"), max(5, s.term.height - 9))
+    await _paged(s, m["body"].split("\n"), max(5, s.term.height - 9 - head))
 
 
 def can_post(s, area: Dict[str, Any]) -> bool:

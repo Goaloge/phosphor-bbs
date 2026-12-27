@@ -519,7 +519,7 @@
   "pw.same": "|12Das neue Passwort muss anders sein als das alte.",
   "pw.force.fail": "|12Kein neues Passwort gewählt. Auf Wiedersehen.",
   "reg.welcomemail.subject": "Willkommen bei {bbs}",
-  "reg.welcomemail.body": "Hallo {handle},\n\nwillkommen bei {bbs}! Schau dich um: In den Nachrichtenbereichen kannst du mitreden, in den Dateibereichen findest du Downloads, und mit der Post erreichst du andere Benutzer.\n\nBei Fragen schreib dem Sysop ({sysop}).",
+  "reg.welcomemail.body": "Hallo {handle},\n\nschön, dass du den Weg zu {bbs} gefunden hast.\n\nZum Einstieg:\n- Nachrichtenbereiche: mitreden und im Newscan sehen, was neu ist.\n- Dateibereiche: Downloads, und eigene Uploads sind willkommen.\n- Post: schreib anderen Benutzern.\n- Profil: Sprache, Bildschirm und Passwort einstellen.\n\nFragen, Wünsche oder einen Fehler gefunden? Schreib mir.\n\nViel Spaß!\n{sysop}",
   "reg.notify.subject": "Neuer Benutzer: {handle}",
   "reg.notify.body": "Neu registriert: {handle}\nName: {real}\nE-Mail: {email}\nOrt: {location}\nStufe: {level}\nVerbindung: {via} von {ip}",
   "profile.address": "Adresse",

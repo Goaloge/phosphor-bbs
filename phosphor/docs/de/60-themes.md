@@ -51,6 +51,7 @@ Einfache Seiten haben ein Kopfbild (zwei Zeilen), das im ANSI-Editor änderbar i
 | `head_profile` | Meine Akte (Profil ansehen) |
 | `head_nodelist` | Nodelist (die Titelzeile mit der Zahl der Knoten bleibt darunter) |
 | `head_mail` | Private Post |
+| `head_read` | Lesen einer Nachricht oder Post (ab 20 Zeilen Bildschirm) |
 | `head_stats` | Statistiken (Tage, Nachrichten, Nutzung, Jahr; die Titelzeile mit den Zahlen bleibt darunter) |
 | `head_sysinfo` | Systeminformation |
 | `head_timebank` | Zeitbank |

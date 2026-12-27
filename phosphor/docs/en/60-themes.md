@@ -51,6 +51,7 @@ Simple pages have a header screen (two lines) that can be changed in the ANSI ed
 | `head_profile` | My profile (view) |
 | `head_nodelist` | Nodelist (the title line with the node count stays below) |
 | `head_mail` | Private mail |
+| `head_read` | Reading a message or mail (screens of 20 lines and more) |
 | `head_stats` | Statistics (days, messages, usage, year; the title line with the numbers stays below) |
 | `head_sysinfo` | System information |
 | `head_timebank` | Time bank |
