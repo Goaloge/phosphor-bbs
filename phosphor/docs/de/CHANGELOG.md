@@ -1,5 +1,11 @@
 # Änderungen nach Version
 
+## 1.0.3 (2026-12-27)
+
+- **Neu:** Taglines je Sprache (`config/taglines.de.txt`, `taglines.en.txt`).
+- **Geändert:** Die Farbe des Auswahlbalkens ist kein Menüpunkt für Anrufer mehr. Sie wird nur im Backend eingestellt; frühere eigene Wahlen gelten nicht mehr.
+- **Geändert:** Übertragungsprotokoll, Bedienung, Sprache, Theme und die eigenen Angaben wählt man jetzt aus einer Liste, statt reihum zu schalten.
+
 ## 1.0.2 (2026-12-27)
 
 - **Geändert:** Echter Name und Geburtsdatum lassen sich im Profil nur eintragen, solange sie leer sind. Danach ändert sie nur der Sysop.

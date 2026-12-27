@@ -12,7 +12,8 @@ class Stub:
         db = SimpleNamespace(get_user=lambda uid: self.row, update_user=lambda uid, **kw: self.row.update(kw))
         cfg = SimpleNamespace(reg_fields=["real_name", "birthdate"], reg_required=[], min_age=0, email_verify=False)
         self.server = SimpleNamespace(db=db, config=cfg)
-        self.term = SimpleNamespace(send=self._none)
+        self.apply_prefs = lambda: None
+        self.term = SimpleNamespace(send=self._none, ansi=False, height=25)
 
     async def _none(self, *a, **kw):
         pass
@@ -33,13 +34,13 @@ class Stub:
 
 class ProfileLockTest(unittest.TestCase):
     def test_entered_values_are_fixed(self):
-        s = Stub({"real_name": "Erika Muster", "birthdate": "1980-05-01"}, [])
+        s = Stub({"real_name": "Erika Muster", "birthdate": "1980-05-01"}, ["1", "2", ""])
         asyncio.run(actions.edit_profile(s, ""))
-        self.assertEqual(s.asked, [])
+        self.assertEqual(s.asked, ["pick.number"] * 3)               # beide Felder gewählt, nichts neu gefragt
         self.assertEqual(s.row["real_name"], "Erika Muster")
 
     def test_empty_values_can_be_entered(self):
-        s = Stub({"real_name": "", "birthdate": ""}, ["Erika Muster", "1980-05-01"])
+        s = Stub({"real_name": "", "birthdate": ""}, ["1", "Erika Muster", "2", "1980-05-01", ""])
         asyncio.run(actions.edit_profile(s, ""))
         self.assertEqual((s.row["real_name"], s.row["birthdate"]), ("Erika Muster", "1980-05-01"))
 

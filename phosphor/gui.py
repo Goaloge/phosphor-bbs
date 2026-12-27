@@ -1022,6 +1022,8 @@ def make_handler(state: GuiState):
                      "banname": ("banned_names.txt", BAN_DEFAULT_NAMES), "banmail": ("banned_emails.txt", BAN_DEFAULT_EMAILS),
                      "taglines": ("taglines.txt", TAGLINE_DEFAULT),
                      "events": ("events.json", EVENTS_DEFAULT)}
+            if re.fullmatch(r"taglines\.[a-z]{2,8}", name):          # eigene Sprüche je Sprache
+                files[name] = (name + ".txt", "")
             if name not in files:
                 raise ValueError("Unbekannte Datei")
             fn, default = files[name]
@@ -1141,8 +1143,8 @@ def make_handler(state: GuiState):
             elif name == "events":
                 from .events import parse
                 clean, fn = json.dumps(parse(text), indent=2, ensure_ascii=False) + "\n", "events.json"
-            elif name == "taglines":
-                clean, fn = text.replace("\r\n", "\n").rstrip("\n") + "\n", "taglines.txt"
+            elif isinstance(name, str) and re.fullmatch(r"taglines(\.[a-z]{2,8})?", name):
+                clean, fn = text.replace("\r\n", "\n").rstrip("\n") + "\n", name + ".txt"
             else:
                 raise ValueError("Unbekannte Datei")
             with state.lock:

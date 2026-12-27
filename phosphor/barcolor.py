@@ -1,6 +1,6 @@
 """Farbe des Lightbar-Balkens (Hintergrund + Vordergrund als Farbcodes, zum Beispiel `|17|15` = weiß auf blau).
 
-Reihenfolge: eigene Wahl des Anrufers im Profil, dann die Einstellung `bar_color` der BBS, dann das Theme (Textschlüssel
+Reihenfolge: die Einstellung `bar_color` der BBS, dann das Theme (Textschlüssel
 `bar.color` in `lang/*.json`), sonst weiß auf blau. Jeder Wert ist ein Name aus PRESETS oder ein Code wie `|20|14`."""
 import re
 from typing import Optional
@@ -34,7 +34,6 @@ def bar(s=None) -> str:
     """Farbcodes des Balkens für diese Sitzung."""
     if s is None:
         return DEFAULT
-    user = getattr(s, "user", None) or {}
     server = getattr(s, "server", None)
     cfg = getattr(getattr(server, "config", None), "bar_color", "")
     theme = ""
@@ -44,7 +43,7 @@ def bar(s=None) -> str:
             theme = ""
     except Exception:
         theme = ""
-    for value in (user.get("bar_color", ""), cfg, theme):
+    for value in (cfg, theme):
         code = resolve(value)
         if code:
             return code

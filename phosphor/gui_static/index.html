@@ -1512,7 +1512,8 @@ function viewTools() {
   const evList = viewEvents(() => evJson.reload());
   out.push(evList);
   out.push(evJson = viewFile("events", "Ereignisse als JSON", 'Programme zu festen Zeiten, als JSON-Liste, z. B. [{"name": "Nachtlauf", "at": "04:15", "command": ["{python}", "{dir}/skript.py"]}]. Statt "at" geht "every" (Minuten). Die Programme laufen mit den Rechten der BBS. Näheres im Handbuch.', () => evList.reload()));
-  out.push(viewFile("taglines", "Taglines", "Ein Spruch pro Zeile, höchstens 70 Zeichen. Wer im Profil die Tagline einschaltet, bekommt einen davon zufällig unter seine Nachrichten."));
+  out.push(viewFile("taglines", "Taglines", "Ein Spruch pro Zeile, höchstens 70 Zeichen. Wer im Profil die Tagline einschaltet, bekommt einen davon zufällig unter seine Nachrichten. Diese Liste gilt für alle Sprachen ohne eigene Liste."));
+  for (const l of S.languages) out.push(viewFile("taglines." + l, "Taglines (" + l + ")", "Eigene Sprüche für Anrufer dieser Sprache. Leer = die allgemeine Liste."));
   out.push(viewFile("ipwhite", "IP-Whitelist", "Diese Adressen und Netze werden nie gesperrt und unterliegen nicht der Grenze pro IP. Die Whitelist gewinnt gegen die Blacklist. Trage hier deine eigenen Adressen ein, damit du dich nicht aussperrst."));
   const host = el("input", {type:"text", value:"localhost"}), force = el("input", {type:"checkbox"});
   const cert = el("button", {class:"b", onclick: () => act(cert, () => api("/api/cert", {host: host.value, force: force.checked}))}, "Zertifikat erzeugen");

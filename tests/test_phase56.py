@@ -20,11 +20,14 @@ class TaglineTests(unittest.TestCase):
             base = Path(d)
             server = BBSServer(base, Config())
             uid = server.db.create_user("alice", "x")
-            s = SimpleNamespace(server=server, user={"id": uid})
+            s = SimpleNamespace(server=server, user={"id": uid}, lang="")
             self.assertEqual(messages.load_taglines(base), [])
             (base / "config").mkdir(exist_ok=True)
             (base / "config" / "taglines.txt").write_text("# Kommentar\n\nNur |12einer\x1b\n", encoding="utf-8")
             self.assertEqual(messages.load_taglines(base), ["Nur /12einer"])
+            (base / "config" / "taglines.de.txt").write_text("Deutsch\n", encoding="utf-8")
+            self.assertEqual(messages.load_taglines(base, "de"), ["Deutsch"])               # eigene Liste je Sprache
+            self.assertEqual(messages.load_taglines(base, "en"), ["Nur /12einer"])           # sonst die allgemeine
             self.assertEqual(messages._extras(s), "")
             server.db.update_user(uid, tagline=1)
             self.assertEqual(messages._extras(s), "\n\n... Nur /12einer")

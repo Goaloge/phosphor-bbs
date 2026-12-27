@@ -5,7 +5,7 @@ from . import __version__
 
 import time
 
-from . import access, auth, barcolor, levels, profile, verify
+from . import access, auth, listview, levels, profile, verify
 from .files import human
 from .menus import action
 from .db import real_name_of
@@ -101,7 +101,7 @@ async def profile_info(s, arg: str) -> None:
     if verify.active(s.server.config):
         await s.term.send("|11%-16s|15%s|07\n" % (s.t("verify.status"), s.t("verify.status." + ("yes" if me["email_verified"] else "no"))))
     mode = me["menu_mode"] or "default"
-    for key, value in (("prefs.menumode", s.t("prefs.menumode." + mode)), ("prefs.bar", _bar_name(s)), ("prefs.screen", _size_text(s)),
+    for key, value in (("prefs.menumode", s.t("prefs.menumode." + mode)), ("prefs.screen", _size_text(s)),
                        ("prefs.protocol", _protocol_names(s).get(me["protocol"], s.t("prefs.protocol.ask")))):
         await s.term.send("|11%-16s|15%s|07\n" % (s.t(key), esc(value)))
     left = s.time_left()
@@ -122,11 +122,33 @@ async def profile_info(s, arg: str) -> None:
     await s.pause()
 
 
+async def _choose(s, title: str, labels: list, current: int = -1) -> int:
+    """Auswahl aus einer Liste: mit Lightbar per Pfeiltasten, sonst per Nummer. Liefert die Stelle oder -1 (nichts gewählt)."""
+    rows = ["%s |15%s|07" % ("|10»|07" if i == current else " ", esc(label)) for i, label in enumerate(labels)]
+    if listview.enabled(s):
+        event, at = await listview.pick(s, len(rows), lambda i: [rows[i]], header="|11%s|07\n" % esc(title),
+                                        hint=s.t("pick.hint"), start=max(0, current),
+                                        layout=listview.Layout("head_pick", title))
+        await s.term.send("|CL")
+        return at if event == "enter" else -1
+    await s.term.send("\n|11%s|07\n" % esc(title))
+    for n, row in enumerate(rows, 1):
+        await s.term.send("|08%3d) |07%s\n" % (n, row))
+    pick = (await s.prompt("pick.number", 3)).strip()
+    return int(pick) - 1 if pick.isdigit() and 1 <= int(pick) <= len(rows) else -1
+
+
 @action("toggle_lang")
 async def toggle_lang(s, arg: str) -> None:
+    """Sprache aus der Liste wählen."""
     langs = [l for l in s.server.config.languages if l in s.theme.languages]
     if len(langs) > 1:
-        s.lang = langs[(langs.index(s.lang) + 1) % len(langs)] if s.lang in langs else langs[0]
+        names = [{"de": "Deutsch", "en": "English"}.get(l, l) for l in langs]
+        at = langs.index(arg) if arg in langs else await _choose(
+            s, s.t("profile.lang"), names, langs.index(s.lang) if s.lang in langs else -1)
+        if at < 0:
+            return
+        s.lang = langs[at]
         s.server.db.update_user(s.user["id"], lang=s.lang)
         s.user["lang"] = s.lang
     await s.say("profile.lang.set", lang=s.lang)
@@ -194,16 +216,19 @@ async def twit_list(s, arg: str) -> None:
 
 @action("set_theme")
 async def set_theme(s, arg: str) -> None:
-    """Theme wechseln (reihum); gespeichert im Konto."""
+    """Theme aus der Liste wählen; gespeichert im Konto."""
     names = s.server.theme_names()
     if len(names) < 2:
         await s.say("theme.only")
         return await s.pause()
     now = s.theme_name or names[0]
-    new = names[(names.index(now) + 1) % len(names)] if now in names else names[0]
-    s.server.db.update_user(s.user["id"], theme=new)
-    s.user["theme"], s.theme_name = new, new
-    await s.say("theme.set", name=new.capitalize())
+    at = names.index(arg) if arg in names else await _choose(
+        s, s.t("pick.theme"), [n.capitalize() for n in names], names.index(now) if now in names else -1)
+    if at < 0:
+        return
+    s.server.db.update_user(s.user["id"], theme=names[at])
+    s.user["theme"], s.theme_name = names[at], names[at]
+    await s.say("theme.set", name=names[at].capitalize())
     await s.pause()
 
 
@@ -231,45 +256,63 @@ async def change_password(s, arg: str) -> None:
 
 @action("edit_profile")
 async def edit_profile(s, arg: str) -> None:
+    """Angaben aus der Liste wählen und einzeln ändern."""
     cfg = s.server.config
-    me = s.server.db.get_user(s.user["id"])
-    for field in profile.active_fields(cfg):
-        prompt_key, label, width = profile.FIELDS[field]
-        # Name und Geburtsdatum stehen nach dem ersten Eintragen fest; ändern kann sie nur der Sysop im Backend
-        if field in ("real_name", "birthdate") and me[field] and (field == "birthdate" or real_name_of(dict(me))):
-            await s.term.send("|11%s: |15%s |08%s|07\n" % (s.t(label), esc(me[field]), s.t("profile.fixed")))
-            continue
-        if field == "real_name":                              # leer = unverändert
-            name = await s._ask_name(False)
-            if name:
-                s.server.db.update_user(s.user["id"], real_name=name)
-                s.user["real_name"] = name
-            continue
-        value, err = profile.normalize(field, await s.prompt(prompt_key, max(width, 20)))
-        if not err and field == "email" and value and s.server.banlists.email_banned(value):
-            err = "reg.email.banned"
-        if not err and field == "birthdate" and value and cfg.min_age > 0 and profile.age_years(value) < cfg.min_age:
-            err = "reg.age.young"
-        if err:
-            await s.say(err, n=cfg.min_age)
-            continue
-        if value:                                             # leer = unverändert lassen
-            changed = field == "email" and value.lower() != (s.user.get("email") or "").lower()
-            s.server.db.update_user(s.user["id"], **{field: value})
-            s.user[field] = value
-            if changed and verify.active(cfg):                # neue Adresse: wieder unbestätigt
-                s.server.db.update_user(s.user["id"], email_verified=0)
-                s.server.db.clear_verify_code(s.user["id"])
-                await s.say("verify.changed")
-    for name in profile.active_prefs(cfg):
-        if name in profile.PROFILE_PREFS:
-            change = await s.ask_pref(name)
+    at = 0
+    while True:
+        me = s.server.db.get_user(s.user["id"])
+        fields = list(profile.active_fields(cfg))
+        prefs = [n for n in profile.active_prefs(cfg) if n in profile.PROFILE_PREFS]
+        fixed = [f for f in fields if f in ("real_name", "birthdate") and me[f]
+                 and (f == "birthdate" or real_name_of(dict(me)))]        # ändert nur der Sysop im Backend
+        labels = ["%-16s %s%s" % (s.t(profile.FIELDS[f][1]), me[f] or "-",
+                                  "  " + s.t("profile.fixed") if f in fixed else "") for f in fields]
+        labels += [s.t("pick.pref." + n) for n in prefs]
+        if not labels:
+            return
+        at = await _choose(s, s.t("profile.title.plain"), labels, at if listview.enabled(s) else -1)
+        if at < 0:
+            return
+        if at >= len(fields):
+            change = await s.ask_pref(prefs[at - len(fields)])
             if change:
                 s.server.db.update_user(s.user["id"], **change)
                 s.user.update(change)
                 s.apply_prefs()
-    await s.say("profile.saved")
-    await s.pause()
+                await s.say("profile.saved")
+            continue
+        if fields[at] in fixed:
+            await s.say("profile.fixed")
+            await s.pause()
+            continue
+        await _edit_field(s, cfg, fields[at])
+
+
+async def _edit_field(s, cfg, field: str) -> None:
+    prompt_key, _label, width = profile.FIELDS[field]
+    if field == "real_name":                                  # leer = unverändert
+        name = await s._ask_name(False)
+        if name:
+            s.server.db.update_user(s.user["id"], real_name=name)
+            s.user["real_name"] = name
+        return
+    value, err = profile.normalize(field, await s.prompt(prompt_key, max(width, 20)))
+    if not err and field == "email" and value and s.server.banlists.email_banned(value):
+        err = "reg.email.banned"
+    if not err and field == "birthdate" and value and cfg.min_age > 0 and profile.age_years(value) < cfg.min_age:
+        err = "reg.age.young"
+    if err:
+        await s.say(err, n=cfg.min_age)
+        return await s.pause()
+    if value:                                                 # leer = unverändert lassen
+        changed = field == "email" and value.lower() != (s.user.get("email") or "").lower()
+        s.server.db.update_user(s.user["id"], **{field: value})
+        s.user[field] = value
+        if changed and verify.active(cfg):                    # neue Adresse: wieder unbestätigt
+            s.server.db.update_user(s.user["id"], email_verified=0)
+            s.server.db.clear_verify_code(s.user["id"])
+            await s.say("verify.changed")
+            await s.pause()
 
 
 @action("toggle_invisible")
@@ -305,35 +348,18 @@ def _size_text(s) -> str:
 
 @action("set_menu_mode")
 async def set_menu_mode(s, arg: str) -> None:
-    """Menü-Bedienung wechseln: Lightbar + Hotkeys, nur Hotkeys, Taste + Enter."""
+    """Menü-Bedienung aus der Liste wählen: Lightbar + Hotkeys, nur Hotkeys, Taste + Enter."""
     modes = list(profile.MENU_MODES)
     now = s.user.get("menu_mode", "")
-    new = modes[(modes.index(now) + 1) % len(modes)] if now in modes else ""
-    s.server.db.update_user(s.user["id"], menu_mode=new)
-    s.user["menu_mode"] = new
-    await s.say("prefs.menumode.set", mode=s.t("prefs.menumode." + (new or "default")))
+    at = modes.index(arg) if arg and arg in modes else await _choose(
+        s, s.t("prefs.menumode"), [s.t("prefs.menumode." + (m or "default")) for m in modes],
+        modes.index(now) if now in modes else 0)
+    if at < 0:
+        return
+    s.server.db.update_user(s.user["id"], menu_mode=modes[at])
+    s.user["menu_mode"] = modes[at]
+    await s.say("prefs.menumode.set", mode=s.t("prefs.menumode." + (modes[at] or "default")))
     await s.pause()
-
-
-@action("set_bar_color")
-async def set_bar_color(s, arg: str) -> None:
-    """Farbe des Lightbar-Balkens wechseln: '' (Standard der BBS) und alle Voreinstellungen der Reihe nach."""
-    names = [""] + list(barcolor.PRESETS)
-    now = s.user.get("bar_color", "")
-    new = arg if arg in names else (names[(names.index(now) + 1) % len(names)] if now in names else "")
-    s.server.db.update_user(s.user["id"], bar_color=new)
-    s.user["bar_color"] = new
-    await s.term.send("|10%s: |07" % s.t("prefs.bar") + barcolor_sample(s) + "\n")
-    await s.pause()
-
-
-def _bar_name(s) -> str:
-    return barcolor.name_of(barcolor.bar(s))
-
-
-def barcolor_sample(s) -> str:
-    code = barcolor.bar(s)
-    return "%s %s |16|07 (%s)" % (code, s.t("prefs.bar.sample"), esc(barcolor.name_of(code)))
 
 
 @action("set_screen_size")
@@ -362,14 +388,17 @@ async def set_screen_size(s, arg: str) -> None:
 
 @action("set_protocol")
 async def set_protocol(s, arg: str) -> None:
-    """Standard-Übertragungsprotokoll wechseln (oder bei jeder Übertragung fragen)."""
+    """Standard-Übertragungsprotokoll aus der Liste wählen (oder bei jeder Übertragung fragen)."""
     names = _protocol_names(s)
     keys = list(names)
     now = s.user.get("protocol", "")
-    new = keys[(keys.index(now) + 1) % len(keys)] if now in keys else ""
-    s.server.db.update_user(s.user["id"], protocol=new)
-    s.user["protocol"] = new
-    await s.say("prefs.protocol.set", proto=names[new])
+    at = keys.index(arg) if arg and arg in keys else await _choose(
+        s, s.t("prefs.protocol"), list(names.values()), keys.index(now) if now in keys else 0)
+    if at < 0:
+        return
+    s.server.db.update_user(s.user["id"], protocol=keys[at])
+    s.user["protocol"] = keys[at]
+    await s.say("prefs.protocol.set", proto=names[keys[at]])
     await s.pause()
 
 
@@ -382,7 +411,7 @@ async def set_tagline(s, arg: str) -> None:
     from .messages import load_taglines
     db = s.server.db
     on = not db.get_user(s.user["id"])["tagline"]
-    if on and not load_taglines(s.server.base_dir):
+    if on and not load_taglines(s.server.base_dir, s.lang):
         await s.say("tag.none")
     else:
         db.update_user(s.user["id"], tagline=int(on))

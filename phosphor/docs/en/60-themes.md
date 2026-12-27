@@ -85,12 +85,11 @@ A menu can act on its own when nobody presses a key for a while. On the menu in 
 
 ## Colour of the selection bar
 
-The bar in menus, lists and the games list is white on blue by default. You can change it in four places; the **most specific** one wins:
+The bar in menus, lists and the games list is white on blue by default. You can change it in three places; the **most specific** one wins:
 
-1. **Caller** in the profile (key `C`): beats everything else.
-2. **Item** in the menu: field "Bar" (`"hl"`), for example `|20|15`.
-3. **Menu** in the menu editor: field "Colour of the selection bar" (`"bar"` in `menus.json`).
-4. **BBS** under Settings → "Colour of the selection bar" (`bar_color` in the configuration) and the **theme** with the text key `"bar.color"` in `lang/en.json`. The BBS setting comes before the theme.
+1. **Item** in the menu: field "Bar" (`"hl"`), for example `|20|15`.
+2. **Menu** in the menu editor: field "Colour of the selection bar" (`"bar"` in `menus.json`).
+3. **BBS** under Settings → "Colour of the selection bar" (`bar_color` in the configuration) and the **theme** with the text key `"bar.color"` in `lang/en.json`. The BBS setting comes before the theme.
 
 A value is a **name** (`blue`, `cyan`, `green`, `red`, `magenta`, `brown`, `gray`, `black`) or a **code** of background `|16`–`|23` and text `|00`–`|15`, for example `|20|14` (yellow on red). An invalid value is skipped; the next level applies then.
 

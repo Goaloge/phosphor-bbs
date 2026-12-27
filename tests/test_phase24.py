@@ -97,7 +97,7 @@ class FakeSession:
         self.said, self.keys, self.updates = [], list(keys), []
         self.server = SimpleNamespace(config=SimpleNamespace(sz_path="", rz_path=""),
                                       db=SimpleNamespace(update_user=lambda uid, **kw: self.updates.append(kw)))
-        self.term = SimpleNamespace(read_key=self._read_key, send=self._send)
+        self.term = SimpleNamespace(read_key=self._read_key, send=self._send, ansi=False, height=25)
 
     async def _read_key(self):
         if not self.keys:
@@ -106,6 +106,9 @@ class FakeSession:
 
     async def _send(self, text, ctx=None):
         pass
+
+    async def prompt(self, key, width=40, **kw):
+        return self.keys.pop(0)
 
     async def say(self, key, nl=True, **kw):
         self.said.append((key, kw))
@@ -153,24 +156,24 @@ class ProtocolTests(unittest.IsolatedAsyncioTestCase):
         s = FakeSession(protocol="", keys=["Q"])                     # Abbrechen bleibt möglich
         self.assertIsNone(await files.choose_protocol(s, "down"))
 
-    async def test_cycle_without_zmodem(self):
+    async def test_choose_from_list_without_zmodem(self):
         self.zmodem(False)
-        s, seen = FakeSession(protocol=""), []
-        for _ in range(5):
-            await actions.set_protocol(s, "")
-            seen.append(s.user["protocol"])
-        self.assertEqual(seen, ["Y", "1", "X", "", "Y"])
-        self.assertEqual(s.updates[0], {"protocol": "Y"})
+        s = FakeSession(protocol="", keys=["3", "", "9", "1"])          # Liste: fragen, Ymodem, Xmodem-1K, Xmodem-CRC
+        await actions.set_protocol(s, "")
+        self.assertEqual(s.user["protocol"], "1")
+        await actions.set_protocol(s, "")                               # Enter: nichts ändern
+        await actions.set_protocol(s, "")                               # Nummer außerhalb: nichts ändern
+        self.assertEqual(s.updates, [{"protocol": "1"}])
+        await actions.set_protocol(s, "")
+        self.assertEqual(s.user["protocol"], "")
 
-    async def test_cycle_with_zmodem_and_stale_value(self):
+    async def test_choose_from_list_with_zmodem_and_stale_value(self):
         self.zmodem(True)
-        s, seen = FakeSession(protocol=""), []
-        for _ in range(6):
-            await actions.set_protocol(s, "")
-            seen.append(s.user["protocol"])
-        self.assertEqual(seen, ["Z", "Y", "1", "X", "", "Z"])
+        s = FakeSession(protocol="", keys=["2"])
+        await actions.set_protocol(s, "")
+        self.assertEqual(s.user["protocol"], "Z")
         self.zmodem(False)
-        s = FakeSession(protocol="Z")                                # Zmodem gespeichert, aber nicht mehr vorhanden
+        s = FakeSession(protocol="Z", keys=["1"])                       # Zmodem gespeichert, aber nicht mehr vorhanden
         await actions.set_protocol(s, "")
         self.assertEqual(s.user["protocol"], "")
 
@@ -199,8 +202,11 @@ class PrefsFlowTests(Base):
     async def test_menu_style_cycles_and_is_saved(self):
         c = await self.login()
         await self.profile_menu(c)
-        for expected_text, expected_db in (("hotkeys only", "hotkeys"), ("Key + Enter", "line"), ("Lightbar + hotkeys", "")):
+        for number, expected_text, expected_db in (("2", "hotkeys only", "hotkeys"), ("3", "Key + Enter", "line"),
+                                                   ("1", "Lightbar + hotkeys", "")):
             c.send("M" + (ENTER if self.db.get_user(self.alice)["menu_mode"] == "line" else ""))      # im Zeilenmodus braucht es Enter
+            await c.expect("Number")
+            c.send(number + ENTER)
             await c.expect("Menu style: ")
             await c.expect(expected_text)
             await c.expect("press any key")
@@ -361,6 +367,8 @@ class PrefsFlowTests(Base):
         c = await self.login()
         await self.profile_menu(c)
         c.send("R")
+        await c.expect("Number")
+        c.send("2" + ENTER)
         await c.expect("Default protocol: ")
         await c.expect("press any key")
         c.send(" ")

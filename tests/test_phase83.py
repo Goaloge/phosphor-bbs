@@ -18,12 +18,12 @@ class BarColorTests(unittest.TestCase):
         for bad in ("", "pink", "|17", "|15|17", "|17|99", "17|15"):
             self.assertIsNone(barcolor.resolve(bad), bad)
 
-    def test_order_user_config_theme_default(self):
+    def test_order_config_theme_default(self):
         self.assertEqual(barcolor.bar(fake()), "|17|15")
         self.assertEqual(barcolor.bar(fake(theme="green")), "|18|15")
         self.assertEqual(barcolor.bar(fake(cfg="cyan", theme="green")), "|19|00")
-        self.assertEqual(barcolor.bar(fake({"bar_color": "red"}, cfg="cyan", theme="green")), "|20|15")
-        self.assertEqual(barcolor.bar(fake({"bar_color": "unsinn"}, cfg="cyan")), "|19|00")   # Ungültiges wird übersprungen
+        self.assertEqual(barcolor.bar(fake({"bar_color": "red"}, cfg="cyan", theme="green")), "|19|00")   # Anrufer wählt nicht
+        self.assertEqual(barcolor.bar(fake(cfg="unsinn", theme="green")), "|18|15")             # Ungültiges wird übersprungen
         self.assertEqual(barcolor.bar(None), "|17|15")
 
     def test_choice_highlight_uses_color(self):

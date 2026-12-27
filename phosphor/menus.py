@@ -294,10 +294,13 @@ def _door_items(s, menu: Dict[str, Any], taken: set) -> List[Dict[str, Any]]:
     return out
 
 
+RETIRED = {"set_bar_color"}      # frühere Aktionen: in eigenen Menüs still ausgeblendet (die Balkenfarbe stellt nur der Sysop ein)
+
+
 def _visible(s, menu: Dict[str, Any]) -> List[Dict[str, Any]]:
     """Menüpunkte, die Stufe UND optionalen ACS-Ausdruck (`"acs"` im Menüpunkt) erfüllen; dazu die Spiele, wenn das Menü `doors` hat,
     und mit `"global": true` die Punkte des Menüs `global` (eigene Tasten gehen vor)."""
-    items = [i for i in menu["items"] if allowed(s, i)]
+    items = [i for i in menu["items"] if allowed(s, i) and i.get("action") not in RETIRED]
     if menu.get("doors"):                              # die Spiele zuerst, die festen Punkte (Zurück …) darunter
         items = _door_items(s, menu, {str(i["key"]).upper() for i in items}) + items
     shared = s.theme.menus().get("global") if menu.get("global") else None
@@ -606,7 +609,7 @@ async def _menu_loop(s, menu_id: str, menu: Dict[str, Any]) -> None:
         if not items:
             return
         own_bar = barcolor.resolve(menu.get("bar"))
-        if own_bar and not (s.user or {}).get("bar_color"):         # eigene Wahl des Anrufers geht vor
+        if own_bar:
             items = [{**i, "hl": i.get("hl") or own_bar} for i in items]
         art = _art(s, menu)
         if art is not None and menu.get("doors") and (s.term.height < 24 or s.term.columns < 80 or any(
@@ -727,7 +730,7 @@ def check_menus(menus: Dict[str, Any], lang_tables: Dict[str, Dict[str, str]], e
             name = canon(name)
             if cond and acs.validate(cond):
                 problems.append("%s: Bedingung „[%s]“: %s." % (where, cond, acs.validate(cond)))
-            if name not in ACTIONS and name not in extra:
+            if name not in ACTIONS and name not in extra and name not in RETIRED:
                 problems.append("%s: unbekannte Aktion „%s“." % (where, name))
             elif name in ("goto", "gosub") and arg.strip() not in menus:
                 problems.append("%s: Menü „%s“ gibt es nicht." % (where, arg.strip()))

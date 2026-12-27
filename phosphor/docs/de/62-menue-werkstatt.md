@@ -102,7 +102,7 @@ So legst du einen neuen Punkt (zum Beispiel „MRC Chat“ mit der Aktion `door:
 
 - **Taste (Hotkey):** das Feld „Taste“ am Menüpunkt, ein Zeichen. Du kannst jede Taste frei vergeben, auch Zahlen und Zeichen.
 - **Farbe des Punkts:** am Menüpunkt „Farbe“, zum Beispiel `|07` oder `|14`.
-- **Farbe des Auswahlbalkens:** für alle in **Einstellungen → Farbe des Auswahlbalkens** (`bar_color`), für ein Menü im Menü-Editor, für einen Punkt im Feld „Balken“. Jeder Anrufer kann sie selbst im Profil ändern (Aktion `set_bar_color`); seine Wahl geht vor.
+- **Farbe des Auswahlbalkens:** für alle in **Einstellungen → Farbe des Auswahlbalkens** (`bar_color`), für ein Menü im Menü-Editor, für einen Punkt im Feld „Balken“. Anrufer können sie nicht ändern.
 
 ## Fragen, Bedingungen, Login und Logoff (ab 0.65.0)
 

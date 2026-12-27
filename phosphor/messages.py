@@ -35,10 +35,19 @@ def _col(text: Any, width: int) -> str:
 TAGLINE_WIDTH, TAGLINE_MAX = 70, 2000
 
 
-def load_taglines(base_dir) -> List[str]:
-    """Sprüche aus `config/taglines.txt`, einer pro Zeile, `#` beginnt einen Kommentar. Fehlt die Datei: keine."""
+def load_taglines(base_dir, lang: str = "") -> List[str]:
+    """Sprüche aus `config/taglines.<Sprache>.txt`, sonst aus `config/taglines.txt` (für alle Sprachen ohne eigene Liste).
+    Einer pro Zeile, `#` beginnt einen Kommentar. Fehlen beide Dateien: keine."""
+    if lang.isalpha():
+        own = _read_taglines(base_dir / "config" / ("taglines.%s.txt" % lang))
+        if own:
+            return own
+    return _read_taglines(base_dir / "config" / "taglines.txt")
+
+
+def _read_taglines(path) -> List[str]:
     try:
-        with open(base_dir / "config" / "taglines.txt", "rb") as fh:
+        with open(path, "rb") as fh:
             text = fh.read(256 * 1024).decode("utf-8", "replace")
     except OSError:
         return []
@@ -50,7 +59,7 @@ def _extras(s) -> str:
     """Was unter eine eigene Nachricht kommt: Signatur und, wenn eingeschaltet, eine zufällige Tagline."""
     body = _signature(s)
     user = s.server.db.get_user(s.user["id"])
-    lines = load_taglines(s.server.base_dir) if user and user["tagline"] else []
+    lines = load_taglines(s.server.base_dir, s.lang) if user and user["tagline"] else []
     return body + ("\n\n... " + random.choice(lines) if lines else "")
 
 

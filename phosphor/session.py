@@ -479,7 +479,7 @@ class Session:
             return {"protocol": pick} if pick in profile.PROTOCOLS and pick else {}
         if name == "tagline":
             from .messages import load_taglines
-            if not load_taglines(self.server.base_dir):
+            if not load_taglines(self.server.base_dir, self.lang):
                 return {}
             return {"tagline": int(await self.confirm("pref.tagline", False))}
         if name == "screen":

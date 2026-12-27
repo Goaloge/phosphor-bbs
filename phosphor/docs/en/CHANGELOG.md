@@ -1,5 +1,11 @@
 # Changes by version
 
+## 1.0.3 (2026-12-27)
+
+- **New:** taglines per language (`config/taglines.de.txt`, `taglines.en.txt`).
+- **Changed:** the selection bar colour is no longer a menu item for callers. It is set in the backend only; earlier personal choices no longer apply.
+- **Changed:** transfer protocol, controls, language, theme and your own details are now picked from a list instead of cycling.
+
 ## 1.0.2 (2026-12-27)
 
 - **Changed:** real name and birth date can only be entered in the profile while empty. After that only the sysop changes them.

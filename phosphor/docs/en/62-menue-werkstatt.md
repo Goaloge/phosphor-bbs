@@ -102,7 +102,7 @@ To add a new item (for example "MRC chat" with the action `door:C`): "+ Item", e
 
 - **Key (hotkey):** the "Taste" field of the menu item, one character. You may assign any key, digits and symbols too.
 - **Colour of an item:** "Farbe" at the menu item, for example `|07` or `|14`.
-- **Colour of the selection bar:** for everyone in **Einstellungen → Farbe des Auswahlbalkens** (`bar_color`), for one menu in the menu editor, for one item in the "Balken" field. Every caller can change it in their profile (action `set_bar_color`); their choice wins.
+- **Colour of the selection bar:** for everyone in **Einstellungen → Farbe des Auswahlbalkens** (`bar_color`), for one menu in the menu editor, for one item in the "Balken" field. Callers cannot change it.
 
 ## Questions, conditions, login and logoff (since 0.65.0)
 

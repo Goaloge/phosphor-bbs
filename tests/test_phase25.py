@@ -391,14 +391,16 @@ class FlowTests(test_phase2.Phase2Tests):
         c.send("P")
         await c.expect("My Profile")
         c.send("E")
-        await c.expect("First name")
-        c.send(ENTER)
+        await c.expect("Number")
+        c.send("2" + ENTER)                                                  # in der Liste: E-Mail
         await c.expect("E-mail")
         c.send("neu@example.org" + ENTER)
         await c.expect("New address: it must be verified again")
-        await c.expect("Location")
-        c.send(ENTER)
         await c.expect("press any key")
+        c.send(" ")
+        await c.expect("Number")
+        c.send(ENTER)
+        await c.expect("My Profile")
         u = self.db.get_user(self.alice)
         self.assertEqual((u["email"], u["email_verified"]), ("neu@example.org", 0))
 
@@ -410,13 +412,13 @@ class FlowTests(test_phase2.Phase2Tests):
         c.send("P")
         await c.expect("My Profile")
         c.send("E")
-        await c.expect("First name")
-        c.send(ENTER)
+        await c.expect("Number")
+        c.send("2" + ENTER)
         await c.expect("E-mail")
         c.send("ALT@example.org" + ENTER)                                    # nur andere Schreibweise
-        await c.expect("Location")
+        await c.expect("Number")
         c.send(ENTER)
-        await c.expect("press any key")
+        await c.expect("My Profile")
         self.assertEqual(self.db.get_user(self.alice)["email_verified"], 1)
 
     async def test_profile_shows_the_status(self):
