@@ -1,5 +1,9 @@
 # Änderungen nach Version
 
+## 0.97.1 (2026-12-27)
+
+- Download-Pakete: Jedes hat eine eigene `FILE_ID.DIZ` mit System und Installationsschritt.
+
 ## 0.97.0 (2026-12-27)
 
 - Beim Lesen von Nachrichten und Post steht eine ANSI-Kopfgrafik (`head_read`, im ANSI-Editor änderbar). Neuer Willkommenstext für neue Benutzer.

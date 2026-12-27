@@ -1,5 +1,9 @@
 # Changes by version
 
+## 0.97.1 (2026-12-27)
+
+- Download packages: each one carries its own `FILE_ID.DIZ` naming the system and how to install it.
+
 ## 0.97.0 (2026-12-27)
 
 - Reading messages and mail now shows an ANSI header picture (`head_read`, editable in the ANSI editor). New welcome mail for new users.

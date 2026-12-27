@@ -29,15 +29,21 @@ DIZ_BULLETS = [
     "FidoNet: BinkP, echo, netmail, TIC,|AreaFix/FileFix, many networks",
     "Doors: native, DOS, socket (MRC chat)",
     "QWK, ZMODEM, web terminal, SSH, panel",
-    "German + English; Win/Mac/Linux/Pi",
-    "Python 3.9+, no extras. MIT license",
 ]
+# System -> (Untertitel, Zeilen zum Paket); ohne System die allgemeine Fassung im Projektordner
+DIZ_SYSTEMS = {
+    None: ("Telnet/SSH BBS in pure Python", ["German + English; Win/Mac/Linux/Pi", "Python 3.9+, no extras. MIT license"]),
+    "windows": ("Package for WINDOWS", ["German + English. Python 3.9+. MIT", "Start: Phosphor installieren.bat"]),
+    "macos": ("Package for macOS", ["German + English. Python 3.9+. MIT", "Start: Phosphor installieren.command"]),
+    "linux": ("Package for LINUX", ["German + English. Python 3.9+. MIT", "Start: sh phosphor-installieren.sh"]),
+    "debian": ("DEBIAN / UBUNTU / RASPBERRY PI", ["German + English. MIT license", "sudo apt install ./phosphor-bbs*.deb"]),
+}
 DIZ_WIDTH = 45
 
 
-def diz() -> bytes:
+def diz(system=None) -> bytes:
     """FILE_ID.DIZ mit der aktuellen Version: 45 Zeichen breit, 14 Zeilen, Rahmen und Blöcke in CP437, Zeilenende CR LF.
-    Liegt auch im Hauptordner des Projekts. Keine Steuerzeichen und keine ANSI-Farben: Die Datei soll überall lesbar bleiben."""
+    Jedes Paket bekommt seine Fassung (System und Installation), die allgemeine liegt im Hauptordner des Projekts. Keine Steuerzeichen und keine ANSI-Farben: Die Datei soll überall lesbar bleiben."""
     inner = DIZ_WIDTH - 2
 
     def row(text: str, center: bool = False) -> str:
@@ -48,14 +54,15 @@ def diz() -> bytes:
     bar = lambda l, r: l + "\u2550" * inner + r
     lines = [bar("\u2554", "\u2557"),
              row("\u2591\u2592\u2593\u2588 PHOSPHOR BBS v%s \u2588\u2593\u2592\u2591" % VERSION, True),
-             row("Telnet/SSH BBS in pure Python", True),
+             row(DIZ_SYSTEMS[system][0], True),
              bar("\u2560", "\u2563")]
-    for item in DIZ_BULLETS:
+    for item in DIZ_BULLETS + DIZ_SYSTEMS[system][1]:
         for n, part in enumerate(item.split("|")):
             lines.append(row((" \u25a0 " if n == 0 else "   ") + part))
     lines += [bar("\u2560", "\u2563"), row("github.com/Goaloge/phosphor-bbs", True), bar("\u255a", "\u255d")]
     data = ("\r\n".join(lines) + "\r\n").encode("cp437")
-    (ROOT / "FILE_ID.DIZ").write_bytes(data)
+    if system is None:
+        (ROOT / "FILE_ID.DIZ").write_bytes(data)
     return data
 
 
@@ -85,16 +92,17 @@ def archive(system, zipped=False):
         out = DIST / ("%s-linux.tar.gz" % top)
         with tarfile.open(out, "w:gz") as tar:
             for f, rel in files(names):
-                tar_add(tar, "%s/%s" % (top, rel), f.read_bytes(), 0o755 if rel.endswith(EXECUTABLE) else 0o644)
+                data = diz(system) if rel == "FILE_ID.DIZ" else f.read_bytes()
+                tar_add(tar, "%s/%s" % (top, rel), data, 0o755 if rel.endswith(EXECUTABLE) else 0o644)
     else:
         out = DIST / ("%s-%s.zip" % (top, system))
         with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
-            z.writestr("FILE_ID.DIZ", diz())
+            z.writestr("FILE_ID.DIZ", diz(system))
             for f, rel in files(names):
                 info = zipfile.ZipInfo("%s/%s" % (top, rel))
                 info.compress_type = zipfile.ZIP_DEFLATED
                 info.external_attr = (0o100755 if rel.endswith(EXECUTABLE) else 0o100644) << 16
-                z.writestr(info, f.read_bytes())
+                z.writestr(info, diz(system) if rel == "FILE_ID.DIZ" else f.read_bytes())
     return out
 
 
@@ -102,7 +110,7 @@ def deb_zip(package: Path) -> Path:
     """Das .deb in einem .zip mit FILE_ID.DIZ, damit es sich in einen Dateibereich hochladen lässt."""
     out = DIST / ("phosphor-bbs-%s-debian.zip" % VERSION)
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
-        z.writestr("FILE_ID.DIZ", diz())
+        z.writestr("FILE_ID.DIZ", diz("debian"))
         z.write(package, package.name)
     return out
 
