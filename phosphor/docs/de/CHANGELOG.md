@@ -1,5 +1,11 @@
 # Änderungen nach Version
 
+## 1.0.1 (2026-12-27)
+
+- **Behoben:** In der Nachrichtenliste stieß ein langer Betreff an den Namen. Die Spalten haben jetzt Abstand, der Betreff nutzt die freie Breite.
+- **Behoben:** Beim Lesen kam die Seitenpause zu früh und ließ unten Zeilen frei.
+- Die Zeile „weiter“ verschwindet nach dem Tastendruck und zerschneidet Text und Bilder nicht mehr.
+
 ## 1.0.0 (2026-12-27)
 
 **Die erste fertige Version.** Phosphor läuft im echten Betrieb: Anrufer über Telnet, SSH und Browser, Nachrichten und Dateien aus mehreren FidoNet-artigen Netzen, lokale Doors und Spiele auf DoorParty, verwaltet über die Steuer-Oberfläche, mit Handbuch auf Deutsch und Englisch.

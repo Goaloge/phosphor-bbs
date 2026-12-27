@@ -1,5 +1,11 @@
 # Changes by version
 
+## 1.0.1 (2026-12-27)
+
+- **Fixed:** in the message list a long subject ran into the name. The columns are now separated and the subject uses the free width.
+- **Fixed:** when reading, the page pause came too early and left lines empty at the bottom.
+- The “more” line disappears after the key press and no longer cuts text and pictures apart.
+
 ## 1.0.0 (2026-12-27)
 
 **The first finished release.** Phosphor is in real use: callers via Telnet, SSH and browser, messages and files from several FidoNet-style networks, local doors and games on DoorParty, run from the control panel, with a manual in German and English.

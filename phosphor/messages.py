@@ -87,17 +87,23 @@ def wrap_lines(lines: List[str], width: int) -> List[str]:
     return out
 
 
+async def _drop_more(s) -> None:
+    """Die Weiter-Zeile wieder entfernen, damit Text und Bilder ohne Lücke weiterlaufen (ohne ANSI: neue Zeile)."""
+    await s.term.send("\r\x1b[K" if s.term.ansi else "|07\n")
+
+
 async def _paged(s, lines: List[str], limit: int) -> bool:
     """Gibt Zeilen seitenweise aus. False = Benutzer hat mit Q abgebrochen."""
     count = 0
-    for line in wrap_lines(lines, max(20, s.term.width - 1)):
+    rows = wrap_lines(lines, max(20, s.term.width - 1))
+    for n, line in enumerate(rows, 1):
         await s.term.send(esc(line) + "\n")
         count += 1
-        if count >= limit:
+        if count >= limit and n < len(rows):                  # nach der letzten Zeile keine Pause
             count = 0
             await s.say("msg.more", nl=False)
             key = await s.term.read_key()
-            await s.term.send("|07\n")
+            await _drop_more(s)
             if key.upper() == "Q":
                 return False
     return True
@@ -256,7 +262,8 @@ async def _show_message(s, head_key: str, title: str, m: Dict[str, Any], idx: in
     await s.term.send("|11%s: |15%s\n|08%s|07\n" % (s.t("msg.hdr.subject"), esc(m["subject"]), rule))
     if note:
         await s.term.send(note + "|07\n")
-    await _paged(s, m["body"].split("\n"), max(5, s.term.height - 9 - head))
+    # 4 Kopfzeilen, 2 für die Befehlszeile darunter; der Rest gehört dem Text
+    await _paged(s, m["body"].split("\n"), max(5, s.term.height - 6 - head - (1 if note else 0)))
 
 
 def can_post(s, area: Dict[str, Any]) -> bool:
@@ -442,25 +449,36 @@ async def read_area(s, area: Dict[str, Any], scan: bool = False) -> None:
                 return
 
 
+def _list_header(text: str, wide: int) -> str:
+    """Kopfzeile der Liste an die Breite der Betreffspalte anpassen (die Sprachdatei rechnet mit 32 Zeichen)."""
+    at = text.find("#") - 2                              # erste sichtbare Spalte, hinter den Farbcodes
+    if at < 0 or len(text) < at + 52:
+        return text
+    name, date = at + 37, at + 52                        # dort beginnen „Von“ und „Datum“
+    return text[:name] + " " * (wide - 31) + text[name:date] + " " + text[date:] if wide >= 31 else text
+
+
 async def _list_messages(s, area: Dict[str, Any], ids: List[int], last: int, pos: int = 0) -> Optional[int]:
     """Nachrichtenliste. Mit Lightbar (scrollbar, Enter öffnet) liefert sie die gewählte Stelle in `ids`, -1 bei Q oder Esc,
     ohne Lightbar zeigt sie die Liste als Text und liefert None."""
     rows, where = [], []                                 # where[i]: Stelle der Zeile i in ids (gelöschte Nachrichten fehlen)
+    wide = max(20, s.term.width - 43)                    # der Betreff bekommt, was neben Name und Datum frei ist
+    header = _list_header(s.t("msg.list.header"), wide)
     for n, mid in enumerate(ids, 1):
         m = s.server.db.get_message(mid)
         if m:
             mark = "|10*" if mid > last and m["from_id"] != s.user["id"] else " "
-            rows.append("%s|07%3d |15%s|11%s|08%s" % (
-                mark, n, _col(m["subject"], 32), _col(m["from_handle"], 15), _ts(m["created"])))
+            rows.append("%s|07%3d |15%s |11%s |08%s" % (
+                mark, n, _col(m["subject"], wide), _col(m["from_handle"], 15), _ts(m["created"])))
             where.append(n - 1)
     if rows and listview.enabled(s):
-        head = "|09══[ |15%s|09 ]══|07\n%s\n" % (esc(area["name"]), s.t("msg.list.header"))
+        head = "|09══[ |15%s|09 ]══|07\n%s\n" % (esc(area["name"]), header)
         start = max(0, min(len(rows) - 1, next((i for i, w in enumerate(where) if w >= pos), len(rows) - 1)))
         ev, at = await listview.pick(s, len(rows), lambda i: [rows[i]], header=head, hint=s.t("msg.list.hint"),
-                                     start=start, layout=listview.Layout("head_messages", esc(area["name"]), s.t("msg.list.header")))
+                                     start=start, layout=listview.Layout("head_messages", esc(area["name"]), header))
         await s.term.send("|CL")
         return where[at] if ev == "enter" else -1
-    await s.say("msg.list.header")
+    await s.term.send(header + "|07\n")
     await _paged_raw(s, rows, max(5, s.term.height - 5))
     return None
 
@@ -475,7 +493,7 @@ async def _paged_raw(s, rows: List[str], limit: int) -> None:
             count = 0
             await s.say("msg.more", nl=False)
             key = await s.term.read_key()
-            await s.term.send("|07\n")
+            await _drop_more(s)
             if key.upper() == "Q":
                 return
 
@@ -878,7 +896,7 @@ async def _show_sent(s, m: Dict[str, Any], idx: int, total: int) -> None:
     await s.term.send("|11%s: |15%s   |11%s: |15%s   %s\n" % (
         s.t("msg.hdr.to"), esc(m["to_handle"]), s.t("msg.hdr.date"), _ts(m["created"]), state))
     await s.term.send("|11%s: |15%s\n|08%s|07\n" % (s.t("msg.hdr.subject"), esc(m["subject"]), rule))
-    await _paged(s, m["body"].split("\n"), max(5, s.term.height - 9))
+    await _paged(s, m["body"].split("\n"), max(5, s.term.height - 6))
 
 
 async def _delete_sent(s, m: Dict[str, Any]) -> None:
