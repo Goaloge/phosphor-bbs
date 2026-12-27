@@ -1,5 +1,9 @@
 # Änderungen nach Version
 
+## 0.99.4 (2026-12-27)
+
+- Die Listen des Hubs sind jetzt in **Nicht bestellt**, **Bestellt** und **Eingerichtet** gegliedert.
+
 ## 0.99.3 (2026-12-27)
 
 - Die Liste des Hubs zeigt neben jedem Brett und Dateibereich, ob es **bestellt** oder schon **eingerichtet** ist.

@@ -1,5 +1,9 @@
 # Changes by version
 
+## 0.99.4 (2026-12-27)
+
+- The hub’s lists are now grouped into **Not ordered**, **Ordered** and **Set up**.
+
 ## 0.99.3 (2026-12-27)
 
 - The hub’s list now shows next to every board and file area whether it is **ordered** or already **set up**.

@@ -1177,18 +1177,22 @@ function viewFtn(part) {
       try { items = (await api("/api/q/hub_list?robot=" + robot + "&address=" + encodeURIComponent(l.address))).items; } catch (e) { toast(e.message, true); }
       if (!items.length) return box.replaceChildren(el("div", {class:"row"}, el("span", {class:"h"}, "Noch keine Liste vom Hub. Erst „Liste anfordern“, dann „Jetzt abrufen“."), btn("Liste neu laden", load)));
       const rows = items.map(it => { const c = el("input", {type:"checkbox"});
-        return {tag: it.tag, c, node: el("label", {class:"row", style:"gap:6px"}, c, it.tag + "  " + it.desc,
-          it.state ? el("span", {class:"h"}, it.state === "done" ? "✓ eingerichtet" : "bestellt") : null)}; });
+        return {tag: it.tag, state: it.state || "", c, node: el("label", {class:"row", style:"gap:6px"}, c, it.tag + "  " + it.desc)}; });
+      const groups = [["", "Nicht bestellt"], ["ordered", "Bestellt, noch nichts angekommen"], ["done", "✓ Eingerichtet"]].map(([state, title]) => {
+        const mine = rows.filter(r => r.state === state);
+        return {mine, head: mine.length ? el("div", {style:"margin:10px 0 4px;font-weight:bold"}, title, " (" + mine.length + ")") : null};
+      });
       const search = el("input", {type:"search", placeholder:"Suchen", oninput: () => {
         const q = search.value.toLowerCase();
         for (const r of rows) r.node.classList.toggle("hide", !r.node.textContent.toLowerCase().includes(q));
+        for (const g of groups) if (g.head) g.head.classList.toggle("hide", g.mine.every(r => r.node.classList.contains("hide")));
       }});
       const send = key => { const t = rows.filter(r => r.c.checked).map(r => r.tag);
         if (!t.length) return toast("Erst etwas ankreuzen.", true); areafix(l, {[key]: t, robot}); };
       box.replaceChildren(el("div", {class:"row"}, search,
           btn("Alle ankreuzen", () => { const open = rows.filter(r => !r.node.classList.contains("hide")), on = open.some(r => !r.c.checked); for (const r of open) r.c.checked = on; }),
           btn("Liste neu laden", load)),
-        el("div", {class:"box", style:"display:block;max-height:260px;overflow:auto;padding:8px"}, rows.map(r => r.node)),
+        el("div", {class:"box", style:"display:block;max-height:260px;overflow:auto;padding:8px"}, groups.flatMap(g => [g.head, ...g.mine.map(r => r.node)])),
         el("div", {class:"row"}, btn("Angekreuzte bestellen", () => send("add")), btn("Angekreuzte abbestellen", () => send("remove"), "danger sm")));
     };
     load();
