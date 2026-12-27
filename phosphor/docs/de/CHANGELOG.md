@@ -1,5 +1,10 @@
 # Änderungen nach Version
 
+## 1.0.5 (2026-12-27)
+
+- **Neu:** Die Homepage kann das Browser-Terminal direkt in der Seite zeigen (Haken „Terminal in der Seite anzeigen“), mit Rahmen im Stil des Themes (`term_top`, `term_bottom`, im ANSI-Editor änderbar).
+- **Behoben:** Die Erklärung der Codes steht im Texteditor unten, damit die Vorschau beim Textfeld sichtbar bleibt.
+
 ## 1.0.4 (2026-12-27)
 
 - **Behoben:** Unter „Texte“ war eine angeklickte Farbe oft nicht in der Vorschau zu sehen. Sie färbt jetzt den markierten Text oder ersetzt den vorhandenen Farbcode.

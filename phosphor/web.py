@@ -37,6 +37,9 @@ SECURITY = {
     "Content-Security-Policy": "default-src 'self'; connect-src 'self' ws: wss:; frame-ancestors 'none'; "
                                "base-uri 'none'; form-action 'none'",
 }
+# Nur für /terminal und nur, wenn die eigene Homepage es einbettet: fremde Seiten dürfen es weiterhin nicht
+EMBEDDABLE = {"X-Frame-Options": "SAMEORIGIN",
+              "Content-Security-Policy": SECURITY["Content-Security-Policy"].replace("frame-ancestors 'none'", "frame-ancestors 'self'")}
 REASONS = {200: "OK", 101: "Switching Protocols", 400: "Bad Request", 401: "Unauthorized", 403: "Forbidden",
            404: "Not Found", 405: "Method Not Allowed", 413: "Payload Too Large", 429: "Too Many Requests"}
 
@@ -256,7 +259,9 @@ class WebServer:
             if found:
                 return 200, found[0], found[1], {}
         if method == "GET" and path in ("/", "/terminal") and cfg.web_terminal:
-            return 200, html, self._page("terminal.html"), {}
+            conf = homepage.settings(self.bbs.base_dir)
+            embed = path == "/terminal" and conf["enabled"] and conf["embed_terminal"]
+            return 200, html, self._page("terminal.html"), EMBEDDABLE if embed else {}
         if method == "GET" and path.startswith("/static/"):
             name = path[8:]
             if name in STATIC:

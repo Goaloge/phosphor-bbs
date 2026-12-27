@@ -2565,7 +2565,7 @@ function openText(item, data, done) {
   for (const m of data.mci) explain("|" + m.code, m.text);
   for (const f of item.fields) explain("{" + f + "}", "Platzhalter: die BBS setzt hier beim Anzeigen den Wert ein");
   body.append(mk("h", "Schlüssel: " + item.key),
-    el("h3", {}, "Vordergrund"), fgBox, el("h3", {}, "Hintergrund"), bgBox, el("h3", {}, "Codes und Platzhalter"), extra, legend,
+    el("h3", {}, "Vordergrund"), fgBox, el("h3", {}, "Hintergrund"), bgBox, el("h3", {}, "Codes und Platzhalter"), extra,
     el("div", {class:"h", style:"margin-top:6px"}, "Eine Farbe färbt den markierten Text; ohne Markierung ersetzt sie den Farbcode an der Einfügestelle, am Textende den letzten. Andere Codes werden eingefügt. |00–|15 sind Vordergrundfarben, |16–|23 Hintergründe. Platzhalter in {geschweiften Klammern} ersetzt die BBS beim Anzeigen; nur die hier angebotenen sind erlaubt."));
   function update(lang) {
     clearTimeout(timers[lang]);
@@ -2595,6 +2595,7 @@ function openText(item, data, done) {
       std ? el("div", {style:"margin:6px 0"}, std) : null,
       el("div", {class:"h", style:"margin:6px 0 4px"}, "Vorschau (80 Spalten, Beispielwerte):"), shows[lang]].filter(Boolean));
   }
+  body.append(el("h3", {}, "Was die Codes bedeuten"), legend);      // unten, damit die Vorschau beim Feld bleibt
   const save = el("button", {class:"b", onclick: async () => {
     const values = {};
     for (const l of langs) if (areas[l].value !== initial[l]) values[l] = areas[l].value;
@@ -2629,7 +2630,7 @@ function viewHomepage() {
     const area = (value, rows) => { const t = el("textarea", {rows, style:"width:100%"}); t.value = value; return t; };
     const box = key => el("input", {type:"checkbox", checked: !!c[key]});
     const pick = (value, list) => { const s = el("select", {style:"width:auto"}, list.map(([v, l]) => el("option", {value:v}, l))); s.value = value; return s; };
-    const flags = {enabled:box("enabled"), show_terminal:box("show_terminal"), show_address:box("show_address"), show_stats:box("show_stats"), show_files:box("show_files"), show_oneliners:box("show_oneliners")};
+    const flags = {enabled:box("enabled"), show_terminal:box("show_terminal"), show_address:box("show_address"), show_stats:box("show_stats"), show_files:box("show_files"), show_oneliners:box("show_oneliners"), embed_terminal:box("embed_terminal")};
     const title = text("title", 80, S.bbs_name || "Name der BBS"), tagline = text("tagline", 160), address = text("address", 120, "bbs.example.org"),
           intro = area(c.intro, 4), news = area(c.news, 6);
     const lang = pick(c.lang, [["", "wie die BBS"], ["de", "Deutsch"], ["en", "Englisch"]]);
@@ -2668,7 +2669,7 @@ function viewHomepage() {
       field("Homepage einschalten", flags.enabled), row(field("Webport", port, "0 = Webserver aus"), field("Erreichbar", host)),
       el("h3", {}, "Inhalt"), field("Überschrift", title), field("Unterzeile", tagline), field("Begrüßung", intro, "Leerzeile = neuer Absatz"),
       field("Neuigkeiten", news, "Leerzeile = neuer Absatz"), field("Adresse zum Anwählen", address, "Name oder IP, wie Anrufer die BBS erreichen"),
-      row(field("Knopf zum Browser-Terminal", flags.show_terminal), field("Telnet/SSH-Adresse", flags.show_address), field("Neue Dateien", flags.show_files), field("Zahlen", flags.show_stats), field("Oneliner (mit Namen)", flags.show_oneliners)),
+      row(field("Knopf zum Browser-Terminal", flags.show_terminal), field("Terminal in der Seite anzeigen", flags.embed_terminal), field("Telnet/SSH-Adresse", flags.show_address), field("Neue Dateien", flags.show_files), field("Zahlen", flags.show_stats), field("Oneliner (mit Namen)", flags.show_oneliners)),
       field("Sprache", lang),
       el("h3", {}, "Aussehen"), field("Design (Theme)", theme, "Farben, Logo und CSS gelten je Theme und liegen in themes/<Name>/web/."), field("Kopfbild", art, "Eine Anzeigedatei des Themes, als Grafik auf der Seite."),
       row(...Object.entries(colorNames).map(([k, label]) => field(label, colors[k]))),

@@ -9,7 +9,7 @@ Aktivieren mit `"web_port": 8080` in `config/bbs.json` (Standard: aus). Gebunden
 
 ## Homepage
 
-Der Webserver kann unter `/` eine Homepage zeigen, das Terminal liegt dann unter `/terminal`. Einrichten in der Oberfläche unter **Aussehen → Homepage**: einschalten, Webport und Erreichbarkeit wählen, Texte eintragen, **Speichern**. Port und Adresse gelten nach einem Neustart, Inhalt und Aussehen sofort.
+Der Webserver kann unter `/` eine Homepage zeigen, das Terminal liegt dann unter `/terminal`. Einrichten in der Oberfläche unter **Aussehen → Homepage**: einschalten, Webport und Erreichbarkeit wählen, Texte eintragen, **Speichern**. Port und Adresse gelten nach einem Neustart, Inhalt und Aussehen sofort. Mit **Terminal in der Seite anzeigen** öffnet der Knopf das Terminal direkt auf der Homepage statt auf einer eigenen Seite. Verbunden wird erst beim Klick, damit reine Besucher keinen Platz belegen. Der Rahmen darum besteht aus den Theme-Bildern `term_top` und `term_bottom` (im ANSI-Editor änderbar).
 
 **Inhalt:** Überschrift, Unterzeile, Begrüßung, Neuigkeiten, Adresse zum Anwählen und wahlweise Knopf zum Browser-Terminal, Telnet/SSH, neue Dateien, Zahlen, Oneliner (mit Namen, ab Werk aus). Dateien und Oneliner: Gezeigt werden nur Dateibereiche, die ein Gast sehen darf. Herunterladen geht über die Homepage nicht.
 

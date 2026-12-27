@@ -345,6 +345,8 @@
 "ZIP-Datei oder Ordner auf diesem Rechner angeben. Die BBS entpackt, sucht das Startprogramm und legt die Door an.": "Give a ZIP file or folder on this computer. The BBS unpacks it, finds the start program and creates the door.",
 "ZIP oder Ordner": "ZIP or folder",
 "Die Taste {} ist doppelt vergeben.": "The key {} is used twice.",
+ "Terminal in der Seite anzeigen": "Show the terminal inside the page",
+ "Was die Codes bedeuten": "What the codes mean",
  "Schriftfarbe (siehe Knöpfe oben)": "Text color (see buttons above)",
  "Hintergrundfarbe": "Background color",
  "Platzhalter: die BBS setzt hier beim Anzeigen den Wert ein": "Placeholder: the BBS fills in the value when shown",

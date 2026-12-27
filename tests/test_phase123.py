@@ -44,6 +44,18 @@ class HomepageTests(unittest.TestCase):
         self.assertIn("term.js", self.get("/terminal")[1])
         self.assertIn(":root{", self.get("/home.css")[1])
 
+    def test_terminal_inside_the_page_only_on_request(self):
+        from phosphor import web
+        self.assertNotIn("<iframe", homepage.render(self.base, Config(), self.db, dict(homepage.settings(self.base))))
+        conf = dict(homepage.settings(self.base), embed_terminal=True)
+        page = homepage.render(self.base, Config(), self.db, conf)
+        self.assertIn('target="bbsterm"', page)
+        self.assertIn('<iframe class="term" name="bbsterm"', page)
+        self.assertEqual(page.split('<div class="frame">', 1)[1].count("<svg"), 2)     # Kopf und Sockel des Themes
+        self.assertNotIn("src=", page.split("<iframe", 1)[1].split(">", 1)[0])      # verbindet erst beim Klick
+        self.assertIn("frame-ancestors 'self'", web.EMBEDDABLE["Content-Security-Policy"])
+        self.assertIn("frame-ancestors 'none'", web.SECURITY["Content-Security-Policy"])
+
     def test_private_areas_stay_private(self):
         uid = self.db.conn.execute("INSERT INTO users (handle,pw_hash,level,created) VALUES ('a','x',10,0)").lastrowid
         for tag, level, name in (("open", 0, "frei.zip"), ("closed", 50, "geheim.zip")):

@@ -21,7 +21,7 @@ ART_NAME = re.compile(r"^[A-Za-z0-9_-]{1,40}(\.[a-z]{2})?\.ans$")
 COLORS = {"bg": "#05070a", "panel": "#0d141c", "text": "#c8d6e5", "accent": "#4ade80", "link": "#7dd3fc"}
 HEX = re.compile(r"^#[0-9a-fA-F]{6}$")
 FLAGS = {"enabled": False, "show_terminal": True, "show_address": True, "show_stats": True, "show_files": True,
-         "show_oneliners": False}
+         "show_oneliners": False, "embed_terminal": False}
 TEXTS = {"design": (32, ""), "title": (80, ""), "tagline": (160, ""), "intro": (2000, ""), "news": (6000, ""),
          "address": (120, ""), "art": (60, "banner.ans"), "lang": (2, "")}
 LOGO_TYPES = {"png": ("image/png", b"\x89PNG"), "jpg": ("image/jpeg", b"\xff\xd8\xff"),
@@ -194,7 +194,14 @@ def render(base: Path, cfg: Any, db: Any, conf: Optional[Dict[str, Any]] = None,
     if c["intro"]:
         body.append('<section class="card intro">%s</section>' % _paragraphs(c["intro"]))
     if c["show_terminal"] and cfg.web_terminal:
-        body.append('<p class="call"><a class="button" href="/terminal">%s</a></p>' % e(w["terminal"]))
+        if c["embed_terminal"]:                              # das Terminal erscheint in der Seite, erst beim Klick (belegt sonst einen Platz)
+            # der Rahmen: zwei Bilder des Themes, im ANSI-Editor änderbar (term_top, term_bottom)
+            top, bottom = (art_svg(base, design, "term_%s.ans" % part, lang, cfg.bbs_name) for part in ("top", "bottom"))
+            body.append('<p class="call"><a class="button" href="/terminal" target="bbsterm">%s</a></p>'
+                        '<div class="frame">%s<iframe class="term" name="bbsterm" title="%s"></iframe>%s</div>'
+                        % (e(w["terminal"]), top, e(title), bottom))
+        else:
+            body.append('<p class="call"><a class="button" href="/terminal">%s</a></p>' % e(w["terminal"]))
     if c["show_address"]:
         host = c["address"] or "localhost"
         lines = []

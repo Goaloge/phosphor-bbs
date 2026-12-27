@@ -1,5 +1,10 @@
 # Changes by version
 
+## 1.0.5 (2026-12-27)
+
+- **New:** the home page can show the browser terminal inside the page (“Show the terminal inside the page”), framed in the theme’s style (`term_top`, `term_bottom`, editable in the ANSI editor).
+- **Fixed:** the code explanations sit at the bottom of the text editor so the preview stays next to the field.
+
 ## 1.0.4 (2026-12-27)
 
 - **Fixed:** under “Texts” a clicked color often did not show in the preview. It now colors the selected text or replaces the existing color code.

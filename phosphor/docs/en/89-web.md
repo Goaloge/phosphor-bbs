@@ -9,7 +9,7 @@
 ## Homepage
 
 The web server can show a homepage at `/`; the terminal then lives at `/terminal`. Set it up in the control panel under **Appearance → Homepage**: switch it on, choose web port and reachability, enter your texts, **save**. Port and address apply after a restart, content and look at once.
-
+ With **Show the terminal inside the page** the button opens the terminal right on the home page instead of a page of its own. It connects only on the click, so mere visitors take no node. The frame around it is made of the theme screens `term_top` and `term_bottom` (editable in the ANSI editor).
 **Content:** heading, tagline, welcome text, news, dial-in address and optionally the browser-terminal button, Telnet/SSH, new files, numbers and oneliners (with names, off by default). Only file areas a guest may see are listed. Files cannot be downloaded from the homepage.
 
 **Themes:** every theme can have a web design in `themes/<name>/web/`: `web.json` (colours `bg`, `panel`, `text`, `accent`, `link`), `style.css` and `logo.png`. The homepage page writes these into your instance. The header picture is one of the theme's screen files, such as `banner.ans`.

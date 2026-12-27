@@ -20,3 +20,7 @@ li span{opacity:.65;font-size:.9em}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;text-align:center}
 .stats b{display:block;font-size:1.6rem;color:var(--link)}
 footer{text-align:center;opacity:.45;font-size:.85em;margin-top:28px}
+.frame { margin: 0 0 1rem; }
+.frame svg { display: block; width: 100%; height: auto; margin: 0; }
+iframe.term { display: block; width: 100%; height: 34rem; box-sizing: border-box; background: #000;
+  border: 0 solid var(--accent); border-left-width: 6px; border-right-width: 6px; box-shadow: 0 0 18px -6px var(--accent); }
