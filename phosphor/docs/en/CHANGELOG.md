@@ -1,5 +1,10 @@
 # Changes by version
 
+## 1.0.4 (2026-12-27)
+
+- **Fixed:** under “Texts” a clicked color often did not show in the preview. It now colors the selected text or replaces the existing color code.
+- **New:** the text editor under “Texts” explains all codes and placeholders.
+
 ## 1.0.3 (2026-12-27)
 
 - **New:** taglines per language (`config/taglines.de.txt`, `taglines.en.txt`).

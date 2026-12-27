@@ -1,5 +1,10 @@
 # Änderungen nach Version
 
+## 1.0.4 (2026-12-27)
+
+- **Behoben:** Unter „Texte“ war eine angeklickte Farbe oft nicht in der Vorschau zu sehen. Sie färbt jetzt den markierten Text oder ersetzt den vorhandenen Farbcode.
+- **Neu:** Unter „Texte“ sind alle Codes und Platzhalter im Editor erklärt.
+
 ## 1.0.3 (2026-12-27)
 
 - **Neu:** Taglines je Sprache (`config/taglines.de.txt`, `taglines.en.txt`).

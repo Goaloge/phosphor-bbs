@@ -2477,6 +2477,26 @@ function insertAt(ta, s) {
   const a = ta.selectionStart == null ? ta.value.length : ta.selectionStart;      // vor die Markierung setzen, markierter Text bleibt erhalten
   ta.setRangeText(s, a, a, "end"); ta.focus(); ta.dispatchEvent(new Event("input"));
 }
+// Farbe so setzen, dass man sie in der Vorschau sieht: die Markierung färben, den Code an der Einfügestelle austauschen oder,
+// am Textende (dort hätte ein neuer Code nichts mehr zu färben), den letzten Farbcode derselben Art ersetzen.
+function colorEdit(text, a, b, code) {
+  const isBg = +code.slice(1) >= 16, same = [...text.matchAll(/\|(\d\d)/g)].filter(m => +m[1] < 24 && (+m[1] >= 16) === isBg);
+  if (b > a) {
+    const before = same.filter(m => m.index < a).pop(), back = before ? before[0] : isBg ? "|16" : "|07";
+    const inner = text.slice(a, b).replace(/\|(\d\d)/g, (m, n) => +n < 24 && (+n >= 16) === isBg ? "" : m);
+    const rest = text.slice(b);
+    return {text: text.slice(0, a) + code + inner + (rest ? back : "") + rest, at: a + code.length + inner.length};
+  }
+  let hit = same.find(m => a >= m.index && a <= m.index + 3);
+  if (!hit && a >= text.length) hit = same[same.length - 1];
+  if (hit) return {text: text.slice(0, hit.index) + code + text.slice(hit.index + 3), at: a};
+  if (a >= text.length) return {text: code + text, at: a + code.length};
+  return {text: text.slice(0, a) + code + text.slice(a), at: a + code.length};
+}
+function colorAt(ta, code) {
+  const r = colorEdit(ta.value, ta.selectionStart, ta.selectionEnd, code);
+  ta.value = r.text; ta.focus(); ta.setSelectionRange(r.at, r.at); ta.dispatchEvent(new Event("input"));
+}
 function viewTexts() {
   const tbody = el("tbody"), info = el("div", {class:"h"});
   let data = null;
@@ -2518,7 +2538,7 @@ function openText(item, data, done) {
   const mk = (cls, ...k) => el("div", {class:cls}, ...k);
   const keep = e => e.preventDefault();                          // Knöpfe nehmen dem Textfeld den Fokus nicht (Einfügestelle bleibt)
   const insertBtn = (label, ins, title, style) => {
-    const b = el("button", {class:"sw", title, onmousedown: keep, onclick: () => insertAt(cur || areas[langs[0]], ins)}, label);
+    const b = el("button", {class:"sw", title, onmousedown: keep, onclick: () => (/^\|[0-2]\d$/.test(ins) ? colorAt : insertAt)(cur || areas[langs[0]], ins)}, label);
     if (style) Object.assign(b.style, style);
     return b;
   };
@@ -2535,9 +2555,18 @@ function openText(item, data, done) {
   for (const m of data.control.filter(c => c.code !== "RS")) extra.append(insertBtn("|" + m.code, "|" + m.code, m.text));
   for (const m of data.mci) extra.append(insertBtn("|" + m.code, "|" + m.code, m.text + " (wird beim Anzeigen ersetzt)"));
   for (const f of item.fields) extra.append(insertBtn("{" + f + "}", "{" + f + "}", "Platzhalter dieses Textes", {fontFamily:"ui-monospace,Menlo,monospace"}));
+  // Erklärung zu jedem Code, sichtbar unter den Knöpfen (nicht nur als Hinweis beim Überfahren mit der Maus)
+  const legend = el("div", {style:"display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:2px 14px;font-size:12.5px;margin-top:8px"});
+  const explain = (code, text) => legend.append(el("div", {}, el("code", {style:"display:inline-block;min-width:4.6em"}, code), text));
+  explain("|00–|15", "Schriftfarbe (siehe Knöpfe oben)");
+  explain("|16–|23", "Hintergrundfarbe");
+  explain("|RS", "Farben zurücksetzen");
+  for (const m of data.control.filter(c => c.code !== "RS")) explain("|" + m.code, m.text);
+  for (const m of data.mci) explain("|" + m.code, m.text);
+  for (const f of item.fields) explain("{" + f + "}", "Platzhalter: die BBS setzt hier beim Anzeigen den Wert ein");
   body.append(mk("h", "Schlüssel: " + item.key),
-    el("h3", {}, "Vordergrund"), fgBox, el("h3", {}, "Hintergrund"), bgBox, el("h3", {}, "Codes und Platzhalter"), extra,
-    el("div", {class:"h", style:"margin-top:6px"}, "Ein Klick fügt den Code an der Textstelle ein. |00–|15 sind Vordergrundfarben, |16–|23 Hintergründe. Platzhalter in {geschweiften Klammern} ersetzt die BBS beim Anzeigen; nur die hier angebotenen sind erlaubt."));
+    el("h3", {}, "Vordergrund"), fgBox, el("h3", {}, "Hintergrund"), bgBox, el("h3", {}, "Codes und Platzhalter"), extra, legend,
+    el("div", {class:"h", style:"margin-top:6px"}, "Eine Farbe färbt den markierten Text; ohne Markierung ersetzt sie den Farbcode an der Einfügestelle, am Textende den letzten. Andere Codes werden eingefügt. |00–|15 sind Vordergrundfarben, |16–|23 Hintergründe. Platzhalter in {geschweiften Klammern} ersetzt die BBS beim Anzeigen; nur die hier angebotenen sind erlaubt."));
   function update(lang) {
     clearTimeout(timers[lang]);
     timers[lang] = setTimeout(async () => {
