@@ -90,6 +90,11 @@ class GuardTests(unittest.TestCase):
         self.assertEqual(calls, [("198.51.100.1", "rate")])
         self.assertTrue(g.connect("198.51.100.2"))                        # andere Adressen bleiben frei
 
+    def test_own_machine_is_never_rate_banned(self):
+        g = Guard(Config(conn_ban_count=1, conn_ban_window=120))
+        for ip in ("127.0.0.1", "::1", "::ffff:127.0.0.1"):
+            self.assertTrue(all(g.connect(ip) for _ in range(20)), ip)
+
     def test_off_by_default(self):
         g = Guard(Config())
         self.assertTrue(all(g.connect("198.51.100.1") for _ in range(50)))
@@ -200,6 +205,7 @@ class WireTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn(b"Dein Land ist gesperrt.", data)
         self.assertTrue(closed)
 
+    @mock.patch.object(Guard, "local", staticmethod(lambda ip: False))     # die Testanrufer kommen von 127.0.0.1
     async def test_connection_flood_gets_banned_then_rejected(self):
         port = await self.start(conn_ban_count=2, conn_ban_window=60, ban_minutes=5)
         for _ in range(2):

@@ -28,7 +28,7 @@ If you are reachable from outside, keep the Telnet port inside your local networ
 
 All settings are in the panel under Settings → "Benutzer & Anmeldung" (Users and login). They apply after a BBS restart and are **off by default**, so nothing changes until you want it.
 
-**Ban after too many connections** (`conn_ban_count`, `conn_ban_window`): if an address connects more often than allowed within a few seconds, it is banned for `ban_minutes`, even without a login attempt. This catches programs that only knock and hang up. Mystic's default is 4 in 120 seconds. The whitelist is exempt; the local login does not count.
+**Ban after too many connections** (`conn_ban_count`, `conn_ban_window`): if an address connects more often than allowed within a few seconds, it is banned for `ban_minutes`, even without a login attempt. This catches programs that only knock and hang up. Mystic's default is 4 in 120 seconds. The whitelist is exempt, and so are connections from the BBS machine itself (`127.0.0.1`); the local login does not count. If you forward callers through a program on the same machine, limit them there.
 
 **Time to log in** (`login_timeout`): callers who are not logged in after this many seconds are disconnected. Registration counts, so choose 120 to 300 seconds. This stops someone from holding a line without doing anything.
 

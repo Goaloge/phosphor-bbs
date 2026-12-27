@@ -1,5 +1,9 @@
 # Änderungen nach Version
 
+## 0.99.1 (2026-12-27)
+
+- **Behoben:** Die BBS sperrte sich bei aktiver Verbindungssperre selbst (`127.0.0.1`), weil die Statusprüfung der Steuerung mitgezählt wurde.
+
 ## 0.99.0 (2026-12-27)
 
 - **RLogin-Doors (DoorParty):** Neue Door-Art „Anderer Server“ reicht Anrufer an einen Spieleserver weiter, wahlweise durch einen eingebauten SSH-Tunnel. Beispiel unter Doors im Handbuch.

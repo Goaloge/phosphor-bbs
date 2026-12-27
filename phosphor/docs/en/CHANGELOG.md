@@ -1,5 +1,9 @@
 # Changes by version
 
+## 0.99.1 (2026-12-27)
+
+- **Fixed:** with the connection limit on, the BBS banned itself (`127.0.0.1`) because the control panel’s status check was counted.
+
 ## 0.99.0 (2026-12-27)
 
 - **RLogin doors (DoorParty):** a new door type “Another server” hands callers over to a game server, optionally through a built-in SSH tunnel. See the example under Doors in the manual.

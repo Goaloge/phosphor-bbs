@@ -30,7 +30,7 @@ Wer von außen erreichbar ist, sollte den Telnet-Port nur im lokalen Netz lassen
 
 Alle Einstellungen stehen in der Oberfläche unter Einstellungen → „Benutzer & Anmeldung“. Sie gelten nach einem Neustart der BBS und sind **standardmäßig aus**, damit sich nichts ändert, bis du es willst.
 
-**Sperre nach zu vielen Verbindungen** (`conn_ban_count`, `conn_ban_window`): Verbindet eine Adresse öfter als erlaubt innerhalb weniger Sekunden, wird sie für `ban_minutes` gesperrt, auch ohne Anmeldeversuch. Das fängt Programme, die nur anklopfen und auflegen. Mystic-Vorgabe ist 4 in 120 Sekunden. Die Whitelist ist ausgenommen; der lokale Login zählt nicht.
+**Sperre nach zu vielen Verbindungen** (`conn_ban_count`, `conn_ban_window`): Verbindet eine Adresse öfter als erlaubt innerhalb weniger Sekunden, wird sie für `ban_minutes` gesperrt, auch ohne Anmeldeversuch. Das fängt Programme, die nur anklopfen und auflegen. Mystic-Vorgabe ist 4 in 120 Sekunden. Die Whitelist ist ausgenommen, ebenso Verbindungen vom BBS-Rechner selbst (`127.0.0.1`); der lokale Login zählt nicht. Leitest du Anrufer über ein Programm auf demselben Rechner weiter, begrenze sie dort.
 
 **Zeit bis zur Anmeldung** (`login_timeout`): Wer nach so vielen Sekunden nicht angemeldet ist, wird getrennt. Die Registrierung zählt mit, wähle also 120 bis 300 Sekunden. Das verhindert, dass jemand eine Leitung belegt, ohne etwas zu tun.
 

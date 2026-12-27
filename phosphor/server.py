@@ -80,10 +80,15 @@ class Guard:
             except Exception:
                 log.exception("Sperr-Programm konnte nicht gestartet werden")
 
+    @staticmethod
+    def local(ip: str) -> bool:
+        """Dieser Rechner selbst: Statusprüfungen der Steuerung verbinden sich laufend und dürfen ihn nicht aussperren."""
+        return ip == "::1" or ip.startswith(("127.", "::ffff:127."))
+
     def connect(self, ip: str) -> bool:
         """Verbindung zählen. False, wenn die Adresse damit zu oft verbunden hat und jetzt gesperrt ist."""
         n = self.cfg.conn_ban_count
-        if n <= 0 or self.whitelisted(ip):
+        if n <= 0 or self.local(ip) or self.whitelisted(ip):
             return True
         now = time.time()
         recent = [t for t in self.seen.get(ip, []) if now - t < max(1, self.cfg.conn_ban_window)] + [now]
