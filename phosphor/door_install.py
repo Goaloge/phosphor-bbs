@@ -11,6 +11,7 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 import zipfile
 from pathlib import Path
 from typing import Any, Dict, List
@@ -119,6 +120,23 @@ def install(base: Path, source: str, name: str, key: str) -> Dict[str, Any]:
     return {"dir": str(game), "start": start, "setup": setup, "fossil": fossil, "programs": names}
 
 
+def desktop_env(env: Dict[str, str], platform: str = sys.platform, runtime: str = "", home: str = "") -> Dict[str, str]:
+    """Umgebung für ein sichtbares Fenster. Unter Linux läuft die Steuerung oft ohne Anzeige (Dienst, SSH);
+    dann wird die laufende Desktop-Sitzung desselben Benutzers verwendet. Gibt es keine, wird das gemeldet."""
+    env = dict(env)
+    if platform in ("darwin", "win32") or env.get("DISPLAY") or env.get("WAYLAND_DISPLAY"):
+        return env
+    run = Path(runtime or "/run/user/%d" % os.getuid())
+    sockets = sorted(p.name for p in run.glob("wayland-*") if not p.name.endswith(".lock")) if run.is_dir() else []
+    if not sockets:
+        raise ValueError("Auf dem Rechner der BBS läuft kein Desktop, ein Fenster kann nicht aufgehen.")
+    env.update(XDG_RUNTIME_DIR=str(run), WAYLAND_DISPLAY=sockets[0], DISPLAY=":0")
+    xauth = Path(home or os.path.expanduser("~")) / ".Xauthority"
+    if xauth.is_file():
+        env["XAUTHORITY"] = str(xauth)
+    return env
+
+
 def open_window(base: Path, key: str, program: str = "") -> None:
     """DOSBox-X sichtbar auf dem Spielordner öffnen (zum Einrichten). `program` muss dort liegen; "" = nur Eingabezeile."""
     cfg = Path(base) / "config" / "doors.json"
@@ -134,8 +152,15 @@ def open_window(base: Path, key: str, program: str = "") -> None:
     argv = [find_dosbox(str(door.get("dosbox") or "")), "-fastlaunch", "-c", 'mount c "%s"' % game, "-c", "c:"]
     if program:
         argv += ["-c", program]
+    env = desktop_env(dict(os.environ))
     try:
-        subprocess.Popen(argv, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                         start_new_session=True)
+        proc = subprocess.Popen(argv, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                                start_new_session=True, env=env)
     except OSError:
         raise ValueError("DOSBox-X wurde nicht gefunden. Bitte den Pfad in der Door eintragen.")
+    try:
+        code = proc.wait(timeout=1.5)                 # sofort wieder beendet: es ging kein Fenster auf
+    except subprocess.TimeoutExpired:
+        return
+    if code:
+        raise ValueError("DOSBox-X hat sich sofort beendet, es ging kein Fenster auf.")

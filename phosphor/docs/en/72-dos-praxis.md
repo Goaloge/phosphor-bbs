@@ -11,7 +11,7 @@
 3. Check the suggested start and setup programs.
 
 ## Set up
-1. "DOSBox zum Einrichten öffnen". The window appears on the BBS computer.
+1. "DOSBox zum Einrichten öffnen". The window appears on the screen of the BBS computer, not on the machine you use the backend from. If a Raspberry Pi has no monitor, you can see it in the browser with **Raspberry Pi Connect**: run `rpi-connect on` and `rpi-connect signin` on the Pi once, then choose “Screen sharing” on connect.raspberrypi.com.
 2. In the game's setup choose the dropfile type (`DOOR.SYS`, `DOOR32.SYS` or `DORINFO1.DEF`) and the folder `C:\NODE1`.
 3. Use COM1.
 4. Put the FOSSIL driver into the game folder and load it before the game in the start command.

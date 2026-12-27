@@ -1,5 +1,9 @@
 # Changes by version
 
+## 1.0.7 (2026-12-27)
+
+- **Fixed:** “Open DOSBox for setup” now shows the window on the BBS computer’s desktop even when the backend runs over SSH, and says so when no window can open.
+
 ## 1.0.6 (2026-12-27)
 
 - **New:** CD drive (Areas → CD drive): ISO files and copied BBS CDs become download-only file areas. See “Mounting BBS CDs”.

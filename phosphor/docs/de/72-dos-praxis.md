@@ -11,7 +11,7 @@
 3. Vorgeschlagenes Startprogramm und Einrichtungsprogramm prüfen.
 
 ## Einrichten
-1. „DOSBox zum Einrichten öffnen“. Das Fenster erscheint auf dem Rechner der BBS.
+1. „DOSBox zum Einrichten öffnen“. Das Fenster erscheint auf dem Bildschirm des BBS-Rechners, nicht auf dem Rechner, an dem du das Backend bedienst. Hat ein Raspberry Pi keinen Monitor, siehst du es mit **Raspberry Pi Connect** im Browser: auf dem Pi einmal `rpi-connect on` und `rpi-connect signin`, dann auf connect.raspberrypi.com „Screen sharing“ wählen.
 2. Im Setup des Spiels die Dropfile-Art wählen (`DOOR.SYS`, `DOOR32.SYS` oder `DORINFO1.DEF`) und den Ordner `C:\NODE1`.
 3. COM1 als Schnittstelle angeben.
 4. FOSSIL-Treiber in den Spielordner legen und im Startbefehl vor dem Spiel laden.

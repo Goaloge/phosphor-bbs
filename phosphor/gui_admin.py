@@ -725,7 +725,7 @@ class Data:
         from . import door_install
         door_install.open_window(self.base, str(key), str(program))
         self._audit("door setup window: %s %s" % (str(key)[:2], str(program)[:20]))
-        return {"ok": True, "message": "DOSBox-X wurde geöffnet. Nach dem Einrichten dort „exit“ eingeben."}
+        return {"ok": True, "message": "DOSBox-X läuft auf dem Bildschirm des BBS-Rechners. Nach dem Einrichten dort „exit“ eingeben."}
 
     # -- Benutzer
     @staticmethod

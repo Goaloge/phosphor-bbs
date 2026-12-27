@@ -1,5 +1,9 @@
 # Änderungen nach Version
 
+## 1.0.7 (2026-12-27)
+
+- **Behoben:** „DOSBox zum Einrichten öffnen“ zeigt das Fenster auch dann auf dem Desktop des BBS-Rechners, wenn das Backend über SSH läuft, und meldet, wenn keins aufgehen kann.
+
 ## 1.0.6 (2026-12-27)
 
 - **Neu:** CD-Laufwerk (Bereiche → CD-Laufwerk): ISO-Dateien und kopierte BBS-CDs werden zu Dateibereichen, nur zum Herunterladen. Siehe „BBS-CDs einbinden“.
