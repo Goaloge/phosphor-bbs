@@ -135,7 +135,7 @@ async def browse(s, kind: str, open_area: OpenArea, title_key: str, header_key: 
                 label = ("  " if item["id"] in off else "* ") + label       # * = abonniert
             return s.t("list.row.area" if what == "a" else "list.row.folder", nr="%2d" % (n + 1), name=esc(label[:22].ljust(22)),
                        total="%5d" % item["total"], new="%4d" % new, newcolor=s.t("list.new" if new else "list.zero"),
-                       desc=esc(item["description"][:30]))
+                       desc=esc(item["description"][:max(0, s.term.width - 42)]))   # bis an den Rahmen
 
         extra = await pre_header() if pre_header else ""
         if kind == "m" and (only or word):

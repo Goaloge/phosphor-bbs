@@ -1,5 +1,9 @@
 # Änderungen nach Version
 
+## 0.99.2 (2026-12-27)
+
+- Bereichslisten: Die Beschreibung reicht jetzt bis an den Rahmen und wird nicht mehr nach 30 Zeichen abgeschnitten.
+
 ## 0.99.1 (2026-12-27)
 
 - **Behoben:** Die BBS sperrte sich bei aktiver Verbindungssperre selbst (`127.0.0.1`), weil die Statusprüfung der Steuerung mitgezählt wurde.

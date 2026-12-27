@@ -1,5 +1,9 @@
 # Changes by version
 
+## 0.99.2 (2026-12-27)
+
+- Area lists: descriptions now run up to the frame instead of being cut after 30 characters.
+
 ## 0.99.1 (2026-12-27)
 
 - **Fixed:** with the connection limit on, the BBS banned itself (`127.0.0.1`) because the control panel’s status check was counted.
