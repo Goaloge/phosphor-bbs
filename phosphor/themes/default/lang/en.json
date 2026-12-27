@@ -68,6 +68,7 @@
   "profile.since": "Member since",
   "profile.lang": "Language",
   "profile.lang.set": "|10Language is now: |15{lang}",
+  "profile.fixed": "(only the sysop can change this)",
   "profile.saved": "|10Profile saved.",
   "pw.old": "|11Current password: ",
   "pw.new": "|11New password: ",

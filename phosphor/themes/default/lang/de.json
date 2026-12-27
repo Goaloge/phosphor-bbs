@@ -68,6 +68,7 @@
   "profile.since": "Mitglied seit",
   "profile.lang": "Sprache",
   "profile.lang.set": "|10Sprache ist jetzt: |15{lang}",
+  "profile.fixed": "(ändert nur der Sysop)",
   "profile.saved": "|10Profil gespeichert.",
   "pw.old": "|11Aktuelles Passwort: ",
   "pw.new": "|11Neues Passwort: ",

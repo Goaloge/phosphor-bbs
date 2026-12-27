@@ -61,7 +61,7 @@ class Session:
     def level(self) -> int:
         return self.user["level"] if self.user else 0
 
-    def t(self, key: str, **kw: Any) -> str:
+    def t(self, key: str, /, **kw: Any) -> str:
         return self.theme.t(self.lang, key, **kw)
 
     @property
@@ -140,7 +140,7 @@ class Session:
             self.warned = True
             await self.say("limits.time.warn", min=left // 60 + 1)
 
-    async def say(self, key: str, nl: bool = True, **kw: Any) -> None:
+    async def say(self, key: str, /, nl: bool = True, **kw: Any) -> None:
         await self.term.send(self.t(key, **kw) + ("|07\n" if nl else ""), self.ctx())
 
     async def head(self, screen: str, key: str, clear: bool = False, keep: bool = False, **kw: Any) -> None:

@@ -1,5 +1,10 @@
 # Changes by version
 
+## 1.0.2 (2026-12-27)
+
+- **Changed:** real name and birth date can only be entered in the profile while empty. After that only the sysop changes them.
+- **Fixed:** “switch language” disconnected the caller.
+
 ## 1.0.1 (2026-12-27)
 
 - **Fixed:** in the message list a long subject ran into the name. The columns are now separated and the subject uses the free width.

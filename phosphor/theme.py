@@ -146,7 +146,7 @@ class Theme:
         self._plugin_items.append(item)
         self._plugin_log.append(("item", menu_id, dict(item)))
 
-    def t(self, lang: str, key: str, **kw: Any) -> str:
+    def t(self, lang: str, key: str, /, **kw: Any) -> str:
         text = (self._lang.get(lang, {}).get(key) or self._lang.get(self.fallback(lang), {}).get(key)
                 or self._lang.get("en", {}).get(key) or key)
         if kw:

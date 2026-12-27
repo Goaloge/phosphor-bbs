@@ -121,7 +121,7 @@ GROUPS = [
         "netjoin": ("Netzname", "Anrufer beantragen eine Adresse in einem Netz dieser BBS (Aufnahme in der Oberfläche).", "Callers apply for an address in a network of this BBS (approved in the control panel)."),
         "ranks": ("", "Zeigt die Rangtabelle mit Bedingungen, Vorteilen und dem eigenen Stand (Aufstieg durch Nutzung).", "Shows the rank table with requirements, benefits and your own progress (promotion through use)."),
         "profile_info": ("", "Zeigt die eigenen Daten, Zähler, Gruppen und gegebenenfalls das Ratio-Guthaben.", "Shows your data, counters, groups and, if enabled, ratio credit."),
-        "edit_profile": ("", "Ändert die Angaben, die bei der Registrierung gefragt werden (`reg_fields`).", "Edits the registration details (`reg_fields`)."),
+        "edit_profile": ("", "Ändert die Angaben, die bei der Registrierung gefragt werden (`reg_fields`). Echter Name und Geburtsdatum nur, solange sie leer sind.", "Edits the registration details (`reg_fields`). Real name and birth date only while they are empty."),
         "toggle_lang": ("", "Wechselt zur nächsten angebotenen Sprache und speichert sie im Konto.", "Switches to the next offered language and saves it to the account."),
         "change_password": ("", "Passwort ändern; die Richtlinie aus den Einstellungen gilt.", "Change password; the configured policy applies."),
         "set_tagline": ("", "Schaltet die Tagline ein oder aus: ein zufälliger Spruch aus `config/taglines.txt` unter eigenen Nachrichten und Post.",

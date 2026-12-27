@@ -1,5 +1,10 @@
 # Änderungen nach Version
 
+## 1.0.2 (2026-12-27)
+
+- **Geändert:** Echter Name und Geburtsdatum lassen sich im Profil nur eintragen, solange sie leer sind. Danach ändert sie nur der Sysop.
+- **Behoben:** „Sprache wechseln“ trennte die Verbindung.
+
 ## 1.0.1 (2026-12-27)
 
 - **Behoben:** In der Nachrichtenliste stieß ein langer Betreff an den Namen. Die Spalten haben jetzt Abstand, der Betreff nutzt die freie Breite.

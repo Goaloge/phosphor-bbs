@@ -8,6 +8,7 @@ import time
 from . import access, auth, barcolor, levels, profile, verify
 from .files import human
 from .menus import action
+from .db import real_name_of
 from .terminal import clean_text, esc
 
 
@@ -231,8 +232,13 @@ async def change_password(s, arg: str) -> None:
 @action("edit_profile")
 async def edit_profile(s, arg: str) -> None:
     cfg = s.server.config
+    me = s.server.db.get_user(s.user["id"])
     for field in profile.active_fields(cfg):
-        prompt_key, _label, width = profile.FIELDS[field]
+        prompt_key, label, width = profile.FIELDS[field]
+        # Name und Geburtsdatum stehen nach dem ersten Eintragen fest; ändern kann sie nur der Sysop im Backend
+        if field in ("real_name", "birthdate") and me[field] and (field == "birthdate" or real_name_of(dict(me))):
+            await s.term.send("|11%s: |15%s |08%s|07\n" % (s.t(label), esc(me[field]), s.t("profile.fixed")))
+            continue
         if field == "real_name":                              # leer = unverändert
             name = await s._ask_name(False)
             if name:
