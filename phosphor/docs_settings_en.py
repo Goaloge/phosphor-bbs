@@ -103,6 +103,7 @@ ratio_enabled|Enable ratios|Downloads cost credit earned by uploading.
 ratio_factor|Ratio factor|2 = 2 bytes of download per byte uploaded.
 ratio_start_mb|Starting credit (MB)|
 file_max_mb|Largest upload (MB)|
+upload_min_free_mb|Keep free (MB)|Uploads are refused if less space would remain. 0 = do not check.
 upload_approval|Uploads need approval|Uploads of normal users are only visible to the sysop first.
 files_dir|Central file folder|One subfolder per file area. Empty = data/files/areas. Existing files are not moved.
 file_roots|Additional allowed folders|Comma separated. File areas must lie below data/files or one of these.

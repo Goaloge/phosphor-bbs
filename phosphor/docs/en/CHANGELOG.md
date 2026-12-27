@@ -1,5 +1,10 @@
 # Changes by version
 
+## 1.0.9 (2026-12-27)
+
+- **New:** Uploads always leave a minimum of free space (`upload_min_free_mb`, default 500 MB).
+- **New:** The nodelist browser searches the lists of all networks together; cleanup keeps the last four of each list.
+
 ## 1.0.8 (2026-12-27)
 
 - **Fixed:** Long area and folder names are no longer cut after 22 characters in the list; the footer fits into 80 columns.

@@ -345,6 +345,8 @@
 "ZIP-Datei oder Ordner auf diesem Rechner angeben. Die BBS entpackt, sucht das Startprogramm und legt die Door an.": "Give a ZIP file or folder on this computer. The BBS unpacks it, finds the start program and creates the door.",
 "ZIP oder Ordner": "ZIP or folder",
 "Die Taste {} ist doppelt vergeben.": "The key {} is used twice.",
+  "Mindestens frei lassen (MB)": "Keep free (MB)",
+  "Uploads werden abgelehnt, wenn danach weniger Platz frei wäre. 0 = nicht prüfen.": "Uploads are refused if less space would remain. 0 = do not check.",
   "Beschreibungen neu einlesen": "Read descriptions again",
   "Beschreibungen gelesen: {}": "Descriptions read: {}",
   "DOSBox-X läuft auf dem Bildschirm des BBS-Rechners. Nach dem Einrichten dort „exit“ eingeben.": "DOSBox-X is running on the screen of the BBS computer. Type “exit” there when you are done.",

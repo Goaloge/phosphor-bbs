@@ -27,7 +27,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
 from . import control, nodediff
-from .nodelist import Nodelist, NodelistError, find_latest
+from .nodelist import Nodelist, NodelistError, find_latest, merged, prune
 
 log = logging.getLogger("phosphor.ftn")
 MAX_PACKET = 8 * 1024 * 1024
@@ -1083,6 +1083,11 @@ class FtnManager:
         log.info("Nodelist geladen: %s, %d Knoten", path.name, len(nl))
         return "loaded %s (%d nodes)" % (path.name, len(nl))
 
+    def all_nodes(self) -> Optional[Nodelist]:
+        """Die Nodelisten aller Netze zusammen (für den Browser)."""
+        managers = self.all()
+        return merged([m.nodelist for m in managers if m.nodelist is not None], [m.nodelist_dir for m in managers])
+
     def endpoint(self, link: Link) -> Optional[Tuple[str, int]]:
         """Wohin verbinden? Eingetragener Host, sonst (bei use_nodelist) Adresse und Port aus der Nodelist."""
         if link.host:
@@ -1105,9 +1110,7 @@ class FtnManager:
             shutil.move(str(path), str(self.bad / ("%d_%s" % (time.time(), path.name))))
             return
         os.replace(path, self.nodelist_dir / path.name)
-        old = sorted((p for p in self.nodelist_dir.iterdir() if p.is_file()), key=lambda p: p.stat().st_mtime)
-        for p in old[:-4]:
-            p.unlink(missing_ok=True)                       # nur die letzten vier Listen behalten
+        prune(self.nodelist_dir)                            # je Liste nur die letzten vier behalten
         res["nodelist"] += 1
         self.server.audit("ftn: new nodelist %s (%d nodes)" % (path.name, len(nl)))
         self.reload_nodelist(force=True)
@@ -2100,7 +2103,7 @@ def _node_lines(n) -> str:
 @action("nodelist")
 async def nodelist_search(s, arg: str) -> None:
     mgr = getattr(s.server, "ftn", None)
-    nl = mgr.nodelist if mgr is not None else None
+    nl = mgr.all_nodes() if mgr is not None else None
     if nl is None:
         await s.say("nodelist.off")
         return await s.pause()

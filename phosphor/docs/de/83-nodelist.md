@@ -12,3 +12,5 @@ Die FidoNet-Nodelist (Format FTS-5000) liegt als Datei in `data/ftn/nodelist/`: 
   - von Hand: `python3 -m phosphor nodediff NODEDIFF.010` (das laufende BBS lädt die neue Liste innerhalb von 30 Sekunden)
   Es bleiben die letzten vier Listen. Die Diff muss die ganze Basisliste abdecken (Befehle `C`, `D`, `A`), sonst wird sie abgelehnt. Die CRC der Diff selbst wird nicht verlangt, weil allein die CRC der neuen Liste zählt.
 - **Nicht dabei:** Pointlisten, ARC/ARJ-Archive und automatisches Abholen per FREQ. Der Nodediff-Code ist nur gegen selbst erzeugte Dateien getestet, nicht gegen eine echte FidoNet-Nodediff. Die CRC-Prüfung folgt der üblichen CRC-16-Variante, ist aber nur gegen selbst erzeugte Listen getestet, nicht gegen eine echte Nodelist. Bei einer echten Liste bitte zuerst im Sysop-Menü den CRC-Status ansehen, bevor du `nodelist_accept_inbound` einschaltest.
+
+**Mehrere Netze:** Jedes Netz hat seinen eigenen Ordner für Nodelisten. Der Browser für Anrufer durchsucht alle zusammen; steht eine Adresse in zwei Listen, gilt die Hauptliste. Netmail wird weiter gegen die Liste des jeweiligen Netzes geprüft. Aufgeräumt wird je Liste (die letzten vier).

@@ -148,9 +148,22 @@ async def send_files(s, files: List[Tuple[str, Path]]) -> List[Tuple[str, Path]]
     return files if ok else []
 
 
-async def _receive_into(s, proto: str, tmp: Path) -> Tuple[List[Tuple[Optional[str], Path]], str]:
-    max_size = s.server.config.file_max_mb * 1024 * 1024
-    await s.say("xfer.start.up", mb=s.server.config.file_max_mb)
+def upload_limit(cfg, *folders: Path) -> int:
+    """Wie groß ein Upload jetzt sein darf: `file_max_mb`, aber nie so groß, dass weniger als `upload_min_free_mb` frei bliebe."""
+    limit = cfg.file_max_mb * 1024 * 1024
+    if cfg.upload_min_free_mb <= 0:
+        return limit
+    for folder in folders:
+        folder = Path(folder)
+        while not folder.exists() and folder != folder.parent:
+            folder = folder.parent
+        limit = min(limit, shutil.disk_usage(str(folder)).free - cfg.upload_min_free_mb * 1024 * 1024)
+    return max(0, limit)
+
+
+async def _receive_into(s, proto: str, tmp: Path, max_size: int = 0) -> Tuple[List[Tuple[Optional[str], Path]], str]:
+    max_size = max_size or s.server.config.file_max_mb * 1024 * 1024
+    await s.say("xfer.start.up", mb=max(1, max_size // (1024 * 1024)))
     await s.stream.negotiate_binary()
     ch = xfer.TelnetChannel(s.stream)
     got: List[Tuple[Optional[str], Path]] = []
@@ -260,14 +273,20 @@ async def ingest(s, area: Dict[str, Any], name: Optional[str], path: Path) -> No
 async def do_upload(s, area: Dict[str, Any]) -> None:
     if s.level < area["upload_level"] or not s.server.db.acs_ok(area.get("upload_acs", ""), s.user["id"], s.level):
         return await s.say("msg.noaccess")
+    room = upload_limit(s.server.config, s.server.tmp_dir, s.server.storage.area_dir(area))
+    if not room:
+        return await s.say("files.reject.full")
     proto = await choose_protocol(s, "up")
     if proto is None:
         return
     with tempfile.TemporaryDirectory(dir=str(s.server.tmp_dir)) as tmp:
-        got, reason = await _receive_into(s, proto, Path(tmp))
+        got, reason = await _receive_into(s, proto, Path(tmp), room)
         if not got:
             return await s.say("xfer.failed", why=esc(reason))
         for name, path in got:
+            if path.stat().st_size > room:                      # sz/rz begrenzt nur grob
+                await s.say("files.reject.full")
+                continue
             await ingest(s, area, name, path)
 
 

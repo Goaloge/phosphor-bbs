@@ -209,6 +209,67 @@ class Nodelist:
         return out
 
 
+LIST_RE = re.compile(r"^(.+)\.(\d{3}|z\d\d|zip)(\.\d+)?$", re.I)
+KEEP_PER_LIST = 4
+
+
+def lists_in(directory: Path) -> Dict[str, List[Path]]:
+    """Nodelisten eines Ordners, je Name (ohne die Tagesnummer) von alt nach neu."""
+    out: Dict[str, List[Path]] = {}
+    directory = Path(directory)
+    if directory.is_dir():
+        for p in directory.iterdir():
+            m = LIST_RE.match(p.name)
+            if m and p.is_file() and not p.is_symlink():
+                out.setdefault(m.group(1).lower(), []).append(p)
+    return {k: sorted(v, key=lambda p: (p.stat().st_mtime, p.name)) for k, v in out.items()}
+
+
+def prune(directory: Path) -> None:
+    """Von jeder Liste nur die letzten vier behalten; die Listen anderer Netze bleiben unberührt."""
+    for files in lists_in(directory).values():
+        for p in files[:-KEEP_PER_LIST]:
+            p.unlink(missing_ok=True)
+
+
+_cache: Dict[str, Tuple[Tuple[float, int], Optional["Nodelist"]]] = {}
+
+
+def _cached(path: Path) -> Optional["Nodelist"]:
+    st = path.stat()
+    key = (st.st_mtime, st.st_size)
+    hit = _cache.get(str(path))
+    if not hit or hit[0] != key:
+        try:
+            hit = (key, Nodelist.load(path))
+        except (NodelistError, OSError):
+            hit = (key, None)
+        _cache[str(path)] = hit
+    return hit[1]
+
+
+def merged(first: List["Nodelist"], directories: List[Path]) -> Optional["Nodelist"]:
+    """Alle Listen aller Netze als eine. `first` sind die schon geladenen Hauptlisten, sie haben Vorrang."""
+    parts = list(first)
+    seen = {(n.path or "").lower() for n in parts}
+    for directory in directories:
+        for files in lists_in(directory).values():
+            if files[-1].name.lower() in seen and any(n.path.lower() == files[-1].name.lower() for n in first):
+                continue
+            nl = _cached(files[-1])
+            if nl is not None:
+                parts.append(nl)
+    if len(parts) < 2:
+        return parts[0] if parts else None
+    out = Nodelist()
+    for nl in parts:
+        for key, node in nl.nodes.items():
+            out.nodes.setdefault(key, node)
+    out.title = " + ".join(dict.fromkeys((n.path or "?").split(".")[0] for n in parts))
+    out.loaded = time.time()
+    return out
+
+
 def find_latest(directory: Path, pattern: str) -> Optional[Path]:
     """Neueste passende Datei (ohne Rücksicht auf Groß-/Kleinschreibung; `.part` und Links werden ignoriert)."""
     best, best_key = None, None

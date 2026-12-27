@@ -333,7 +333,10 @@ class _Conn:
                 return self.out("553 Choose a file area")
             if user["level"] < area["upload_level"] or not db.acs_ok(area.get("upload_acs", ""), user["id"], user["level"]):
                 return self.out("550 Permission denied")
-            if not await self.receive(path, cfg.file_max_mb * 1024 * 1024):
+            room = files.upload_limit(cfg, path.parent, self.bbs.storage.area_dir(area))
+            if not room:
+                return self.out("452 Not enough free disk space")
+            if not await self.receive(path, room):
                 return
             why = await self.add_upload(area, files.safe_name(name), path)
             self.out("550 " + why if why else "226 Upload stored")

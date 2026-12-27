@@ -1,5 +1,10 @@
 # Änderungen nach Version
 
+## 1.0.9 (2026-12-27)
+
+- **Neu:** Uploads lassen immer einen Mindestplatz frei (`upload_min_free_mb`, Voreinstellung 500 MB).
+- **Neu:** Der Nodelist-Browser durchsucht die Listen aller Netze zusammen; beim Aufräumen bleiben je Liste die letzten vier.
+
 ## 1.0.8 (2026-12-27)
 
 - **Behoben:** Lange Namen von Bereichen und Ordnern werden in der Liste nicht mehr nach 22 Zeichen abgeschnitten; die Fußzeile passt in 80 Spalten.

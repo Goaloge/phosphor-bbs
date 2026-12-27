@@ -184,6 +184,7 @@
   "files.stored.pending": "|10|15{name}|10 was saved and will appear after the sysop has approved it. Thank you!",
   "files.reject.empty": "|12{name}: empty file, ignored.",
   "files.reject.store": "|12{name}: the file could not be stored. Please tell the sysop.",
+  "files.reject.full": "|12Not enough free disk space. Please tell the sysop.|07",
   "files.reject.dup": "|12{name}: this file already exists on the board.",
   "files.reject.zip": "|12{name}: the ZIP archive is damaged and was rejected.",
   "files.reject.scan": "|12{name}: rejected by the security check.",

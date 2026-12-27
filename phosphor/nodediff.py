@@ -14,10 +14,9 @@ import time
 from pathlib import Path
 from typing import List, Optional, Tuple
 
-from .nodelist import MAX_FILE, MAX_LINES, Nodelist, NodelistError, crc16, find_latest, read_raw
+from .nodelist import MAX_FILE, MAX_LINES, Nodelist, NodelistError, crc16, find_latest, read_raw, prune
 
 CMD_RE = re.compile(r"^([ACD])(\d{1,7})$", re.I)
-KEEP = 4                                                   # so viele Listen bleiben im Ordner
 
 
 def _lines(data: bytes) -> Tuple[List[bytes], bool]:
@@ -106,8 +105,5 @@ def apply_file(directory: Path, pattern: str, diff_path: Path) -> Tuple[Path, No
     tmp.write_bytes(result)
     os.replace(tmp, target)
     nl = Nodelist.load(target)
-    old_files = sorted((p for p in directory.iterdir() if p.is_file() and not p.name.endswith(".part")),
-                       key=lambda p: p.stat().st_mtime)
-    for p in old_files[:-KEEP]:
-        p.unlink(missing_ok=True)
+    prune(directory)
     return target, nl, False

@@ -184,6 +184,7 @@
   "files.stored.pending": "|15{name}|10 wurde gespeichert und erscheint, sobald der Sysop sie freigegeben hat. Danke!",
   "files.reject.empty": "|12{name}: leere Datei, ignoriert.",
   "files.reject.store": "|12{name}: Die Datei konnte nicht gespeichert werden. Bitte sag dem Sysop Bescheid.",
+  "files.reject.full": "|12Zu wenig freier Platz auf dem Datenträger. Bitte sag dem Sysop Bescheid.|07",
   "files.reject.dup": "|12{name}: diese Datei gibt es auf der Mailbox schon.",
   "files.reject.zip": "|12{name}: das ZIP-Archiv ist beschädigt und wurde abgelehnt.",
   "files.reject.scan": "|12{name}: von der Sicherheitsprüfung abgelehnt.",

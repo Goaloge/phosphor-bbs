@@ -21,6 +21,6 @@ Download (mehrere Dateien auf einmal, z. B. `1,3-5`) und Upload.
 
 Der Client muss Binärübertragung über Telnet unterstützen (SyncTERM, NetRunner, Tera Term u. a. tun das).
 Uploads normaler Benutzer werden **erst nach Freigabe** durch den Sysop sichtbar (Sysop-Menü → „Uploads freigeben“;
-abschaltbar mit `upload_approval: false`). Geprüft werden: Größe (`file_max_mb`), Duplikate (SHA-256),
+abschaltbar mit `upload_approval: false`). Geprüft werden: freier Platz (`upload_min_free_mb`), Größe (`file_max_mb`), Duplikate (SHA-256),
 ZIP-Integrität, `FILE_ID.DIZ` als Beschreibungsvorschlag und optional ein Virenscanner
 (`scan_command`, z. B. `clamscan --no-summary {file}`; schlägt der Befehl fehl, wird die Datei abgelehnt).

@@ -145,6 +145,7 @@ GROUPS: List[Tuple[str, List[Tuple[str, str, str, str, int, int]]]] = [
     ]),
     ("Dateien", [
         ("file_max_mb", "int", "Größte Upload-Datei (MB)", "", 1, 100000),
+        ("upload_min_free_mb", "int", "Mindestens frei lassen (MB)", "Uploads werden abgelehnt, wenn danach weniger Platz frei wäre. 0 = nicht prüfen.", 0, 1000000),
         ("upload_approval", "bool", "Uploads erst nach Freigabe", "Uploads normaler Benutzer sieht erst der Sysop.", 0, 0),
         ("files_dir", "str", "Zentraler Dateiordner", "Je Dateibereich ein Unterordner darin. Leer = data/files/areas. Beispiele: /Volumes/Platte/BBS, /srv/bbs/files, D:\\BBS\\Files. Vorhandene Dateien werden nicht verschoben.", 0, 400),
         ("file_roots", "paths", "Weitere erlaubte Ordner", "Durch Komma getrennt. Dateibereiche dürfen nur unterhalb von data/files oder eines dieser Ordner liegen, z. B. /Volumes/BBS-Platte.", 0, 0),
@@ -303,7 +304,7 @@ SUBTABS = {
         ("BBS-Liste", "bbslist_level bbslist_dial bbslist_dial_level bbslist_approval"),
     ],
     "Dateien": [
-        ("Hochladen", "file_max_mb upload_approval files_dir file_roots echo_subscribed scan_command sz_path rz_path"),
+        ("Hochladen", "file_max_mb upload_min_free_mb upload_approval files_dir file_roots echo_subscribed scan_command sz_path rz_path"),
         ("Beschreibungen", "desc_sources desc_audio index_files index_format index_desc_first index_desc_char index_wrap index_update index_delete import_uploader import_no_desc import_ignore"),
         ("Entpacken", "archivers extract_max_mb extract_max_files extract_max_ratio"),
     ],

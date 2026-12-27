@@ -82,6 +82,7 @@ class Config:
     ban_after_fails: int = 8         # Fehlversuche pro IP innerhalb 10 Minuten
     ban_minutes: int = 15
     file_max_mb: int = 50            # größte erlaubte Upload-Datei
+    upload_min_free_mb: int = 500    # so viel Platz muss auf dem Datenträger nach einem Upload frei bleiben (0 = egal)
     upload_approval: bool = True     # Uploads normaler Benutzer erst nach Freigabe sichtbar
     scan_command: str = ""           # optional, z. B. "clamscan --no-summary {file}"
     desc_sources: List[str] = field(default_factory=lambda: ["desc", "file_id", "desc_sdi", "descript_ion", "index", "comment"])
