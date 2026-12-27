@@ -1,5 +1,9 @@
 # Änderungen nach Version
 
+## 0.99.3 (2026-12-27)
+
+- Die Liste des Hubs zeigt neben jedem Brett und Dateibereich, ob es **bestellt** oder schon **eingerichtet** ist.
+
 ## 0.99.2 (2026-12-27)
 
 - Bereichslisten: Die Beschreibung reicht jetzt bis an den Rahmen und wird nicht mehr nach 30 Zeichen abgeschnitten.

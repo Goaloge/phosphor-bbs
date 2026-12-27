@@ -1177,7 +1177,8 @@ function viewFtn(part) {
       try { items = (await api("/api/q/hub_list?robot=" + robot + "&address=" + encodeURIComponent(l.address))).items; } catch (e) { toast(e.message, true); }
       if (!items.length) return box.replaceChildren(el("div", {class:"row"}, el("span", {class:"h"}, "Noch keine Liste vom Hub. Erst „Liste anfordern“, dann „Jetzt abrufen“."), btn("Liste neu laden", load)));
       const rows = items.map(it => { const c = el("input", {type:"checkbox"});
-        return {tag: it.tag, c, node: el("label", {class:"row", style:"gap:6px"}, c, it.tag + "  " + it.desc)}; });
+        return {tag: it.tag, c, node: el("label", {class:"row", style:"gap:6px"}, c, it.tag + "  " + it.desc,
+          it.state ? el("span", {class:"h"}, it.state === "done" ? "✓ eingerichtet" : "bestellt") : null)}; });
       const search = el("input", {type:"search", placeholder:"Suchen", oninput: () => {
         const q = search.value.toLowerCase();
         for (const r of rows) r.node.classList.toggle("hide", !r.node.textContent.toLowerCase().includes(q));

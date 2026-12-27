@@ -345,6 +345,8 @@
 "ZIP-Datei oder Ordner auf diesem Rechner angeben. Die BBS entpackt, sucht das Startprogramm und legt die Door an.": "Give a ZIP file or folder on this computer. The BBS unpacks it, finds the start program and creates the door.",
 "ZIP oder Ordner": "ZIP or folder",
 "Die Taste {} ist doppelt vergeben.": "The key {} is used twice.",
+"bestellt": "ordered",
+"✓ eingerichtet": "\u2713 set up",
 "Anderer Server (RLogin, z. B. DoorParty)": "Another server (RLogin, e.g. DoorParty)",
 "Bei DoorParty: dp.throwbackbbs.com": "For DoorParty: dp.throwbackbbs.com",
 "System-Kürzel": "System tag",

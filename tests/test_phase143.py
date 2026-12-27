@@ -57,9 +57,30 @@ class HubListTests(unittest.TestCase):
                 "networks": [{"name": "retro", "address": "80:49/1", "links": [link("80:49/0")]}]}))
             (net / "auto_areas.json").write_text(json.dumps({"desc": {"f": {"NODELIST": "Nodelist"}, "m": {"RN_TALK": "Talk"}}}))
             data = Data(base)
-            self.assertEqual(data.hub_list("80:49/0", "FileFix")["items"], [{"tag": "NODELIST", "desc": "Nodelist"}])
+            self.assertEqual(data.hub_list("80:49/0", "FileFix")["items"], [{"tag": "NODELIST", "desc": "Nodelist", "state": ""}])
             self.assertEqual(data.hub_list("80:49/0")["items"][0]["tag"], "RN_TALK")
             self.assertEqual(data.hub_list("2:240/8001", "FileFix")["items"], [])
+
+    def test_hub_list_marks_ordered_and_set_up(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            (base / "config").mkdir()
+            net = base / "data" / "ftn"
+            net.mkdir(parents=True)
+            (base / "config" / "ftn.json").write_text(json.dumps({"enabled": True, "address": "2:240/1",
+                "links": [{"name": "Hub", "address": "2:240/8001", "host": "x"}]}))
+            (net / "auto_areas.json").write_text(json.dumps({"areas": {"A": "a"}, "files": {"F": "f"},
+                "desc": {"m": {"A": "1", "B": "2", "C": "3"}, "f": {"F": "1", "G": "2"}}}))
+            db = Database(base / "data" / "bbs.db")
+            uid = db.create_user("Sysop", "geheim123") if hasattr(db, "create_user") else 1
+            db.add_netmail_out(uid, "AreaFix", "2:240/8001", "x", "+A\n+B\n+C")
+            db.add_netmail_out(uid, "AreaFix", "2:240/8001", "x", "-C")
+            db.add_netmail_out(uid, "FileFix", "2:240/8001", "x", "+G")
+            db.conn.commit()
+            db.close()
+            state = lambda robot: {i["tag"]: i["state"] for i in Data(base).hub_list("2:240/8001", robot)["items"]}
+            self.assertEqual(state("AreaFix"), {"A": "done", "B": "ordered", "C": ""})
+            self.assertEqual(state("FileFix"), {"F": "done", "G": "ordered"})
 
 
 class GalleryBarTests(Base):

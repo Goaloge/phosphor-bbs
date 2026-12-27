@@ -1,5 +1,9 @@
 # Changes by version
 
+## 0.99.3 (2026-12-27)
+
+- The hub’s list now shows next to every board and file area whether it is **ordered** or already **set up**.
+
 ## 0.99.2 (2026-12-27)
 
 - Area lists: descriptions now run up to the frame instead of being cut after 30 characters.

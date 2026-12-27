@@ -565,15 +565,39 @@ class Data:
             if any(l.address == want for l in cfg.links):
                 if cfg is not main:
                     root = root / "nets" / cfg.name
+                net = cfg
                 break
         else:
             return {"items": []}                                  # noch nicht gespeichert
         kind = "f" if robot == "FileFix" else "m"
         try:
-            descs = json.loads((root / "auto_areas.json").read_text(encoding="utf-8"))["desc"][kind]
-            return {"items": [{"tag": t, "desc": str(d)} for t, d in sorted(descs.items())]}
+            auto = json.loads((root / "auto_areas.json").read_text(encoding="utf-8"))
+            descs = auto["desc"][kind]
+            done, ordered = self._hub_state(net, str(want), robot, auto)
+            return {"items": [{"tag": t, "desc": str(d),
+                               "state": "done" if t.upper() in done and ordered.get(t.upper(), "+") == "+" else
+                                        "ordered" if ordered.get(t.upper()) == "+" else ""}
+                              for t, d in sorted(descs.items())]}
         except (OSError, ValueError, KeyError, TypeError, AttributeError):
             return {"items": []}
+
+    def _hub_state(self, net, address: str, robot: str, auto: Dict[str, Any]):
+        """(schon eingerichtete Tags, {Tag: "+"/"-"} laut den eigenen Bestellungen an diese Gegenstelle)."""
+        files = robot == "FileFix"
+        done = {str(t).upper() for t in (net.tic_areas if files else net.areas)}
+        done |= {str(t).upper() for t in (auto.get("files" if files else "areas") or {})}
+        ordered: Dict[str, str] = {}
+        try:
+            with self._db() as db:
+                if not files:
+                    done |= {str(r[0]).upper() for r in db.conn.execute("SELECT echotag FROM msg_areas WHERE echotag IS NOT NULL")}
+                for r in db.conn.execute("SELECT body FROM netmail_out WHERE to_name=? AND to_addr=? ORDER BY id", (robot, address)):
+                    for line in str(r[0]).split("\n"):
+                        if line[:1] in ("+", "-"):
+                            ordered[line[1:].strip().upper()] = line[0]
+        except ValueError:                                        # noch keine Datenbank
+            pass
+        return done, ordered
 
     def poll_log(self, address: str = "") -> Dict[str, Any]:
         """Die Zeilen des letzten Anrufs bei dieser Gegenstelle aus fidopoll.log (siehe pollog.py)."""
