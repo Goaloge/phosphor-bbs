@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from . import choice
+from . import report
 from . import holidays
 
 import asyncio
@@ -609,6 +610,7 @@ class Session:
         self.apply_prefs()
         log.info("node %d: neuer Benutzer %s", self.node, handle)
         self._registration_mails(self.user)
+        report.new_user(cfg, self.user, self.via)
         await self.server.plugins.emit("user_registered", session=self, user=self.user)
         await self.say("reg.done")
         if verify.active(cfg):

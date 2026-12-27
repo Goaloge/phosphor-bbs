@@ -9,7 +9,7 @@ import time
 from pathlib import Path
 
 from . import backup
-from . import advert, filenews
+from . import advert, filenews, report
 
 from . import qwknet
 from .terminal import esc
@@ -238,6 +238,7 @@ class Scheduler:
             try:
                 filenews.tick(self.server)
                 advert.tick(self.server)
+                report.tick(self.server)
             except Exception:
                 log.exception("Dateimeldung")
             try:

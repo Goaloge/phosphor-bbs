@@ -62,3 +62,11 @@ In der Oberfläche unter **Info-Texte** legst du beliebig viele Mitteilungen an.
 - **Ab Stufe** und **Von/Bis:** wer ihn sieht und in welchem Zeitraum.
 
 Die Reihenfolge änderst du mit den Pfeilen. Lange Texte erscheinen seitenweise. Danach **Speichern**; ein Neustart ist nicht nötig. Mit dem Menübefehl **infotexts** können Anrufer alles nachlesen. Die festen Anzeigen `login1` bis `login9` funktionieren weiter.
+
+## E-Mails an den Sysop
+
+Unter **Einstellungen → Benutzer & Anmeldung → E-Mail-Berichte**:
+
+- `report_email`: deine Adresse. Voraussetzung ist der Mail-Versand (`relay_host`, `relay_from`).
+- `notify_email_new_user`: E-Mail bei jeder neuen Anmeldung, mit Handle, Ort und Verbindung. E-Mail-Adresse, Klarname und IP stehen nicht darin.
+- `report_days`: Statistik alle N Tage (7 = wöchentlich): Anrufe, neue Benutzer, neue Nachrichten und Dateien, offene Freigaben, aktivste Bretter, freier Platz. Die erste Mail geht gleich nach dem Einschalten raus.

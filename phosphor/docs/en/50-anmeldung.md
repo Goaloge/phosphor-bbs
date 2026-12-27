@@ -69,3 +69,11 @@ Create any number of notices under **Info-Texte** in the control panel. For each
 - **From level** and **from/to date:** who sees it and when.
 
 Use the arrows to change the order. Long texts are paged. Then **save**; no restart needed. The menu command **infotexts** lets callers read them again. The fixed screens `login1` to `login9` keep working.
+
+## E-mail to the sysop
+
+Under **Settings → Users & login → E-mail reports**:
+
+- `report_email`: your address. Outgoing mail (`relay_host`, `relay_from`) must be set up.
+- `notify_email_new_user`: e-mail on every new registration with handle, place and connection. No e-mail address, real name or IP.
+- `report_days`: statistics every N days (7 = weekly): calls, new users, new messages and files, pending approvals, busiest boards, free space. The first mail is sent right after switching on.

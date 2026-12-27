@@ -74,6 +74,9 @@ verify_daily|New codes per account and day|
 min_age|Minimum age|0 = none. Otherwise the birth date is required.
 notify_sysop_new_user|Notify sysops of registrations|They receive mail with name, e-mail, place and origin.
 welcome_mail|Welcome mail to new users|
+report_email|E-mail address for reports|The BBS sends you mail there. Needs relay_host and relay_from (outgoing mail).
+notify_email_new_user|E-mail on new registrations|With handle, place and connection; without e-mail address, real name and IP.
+report_days|E-mail statistics every (days)|7 = weekly, 0 = off. The first mail is sent right after switching on.
 max_logins_per_user|Simultaneous logins per account|0 = unlimited, 1 = only one. Sysops are exempt.
 login_attempts|Login attempts per call|
 idle_timeout|Idle time before hang-up (seconds)|

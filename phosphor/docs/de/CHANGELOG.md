@@ -1,5 +1,9 @@
 # Änderungen nach Version
 
+## 1.0.10 (2026-12-28)
+
+- **Neu:** E-Mail an den Sysop bei jeder neuen Anmeldung (`notify_email_new_user`) und Statistik per E-Mail, etwa wöchentlich (`report_days`), an `report_email`.
+
 ## 1.0.9 (2026-12-27)
 
 - **Neu:** Uploads lassen immer einen Mindestplatz frei (`upload_min_free_mb`, Voreinstellung 500 MB).

@@ -117,6 +117,9 @@ GROUPS: List[Tuple[str, List[Tuple[str, str, str, str, int, int]]]] = [
         ("min_age", "int", "Mindestalter", "0 = kein Mindestalter. Sonst wird das Geburtsdatum verlangt.", 0, 120),
         ("notify_sysop_new_user", "bool", "Sysops bei Registrierung benachrichtigen", "Sie bekommen eine Post mit Name, E-Mail, Ort und Herkunft.", 0, 0),
         ("welcome_mail", "bool", "Willkommens-Post an neue Benutzer", "", 0, 0),
+        ("report_email", "str", "E-Mail-Adresse für Berichte", "Dorthin schickt die BBS dir Mails. Braucht relay_host und relay_from (Mail-Versand).", 0, 200),
+        ("notify_email_new_user", "bool", "E-Mail bei neuer Anmeldung", "Mit Handle, Ort und Verbindung; ohne E-Mail-Adresse, Klarname und IP.", 0, 0),
+        ("report_days", "int", "Statistik per E-Mail alle (Tage)", "7 = wöchentlich, 0 = aus. Die erste Mail geht gleich nach dem Einschalten raus.", 0, 365),
         ("max_logins_per_user", "int", "Gleichzeitige Anmeldungen je Konto", "0 = unbegrenzt, 1 = nur eine. Sysops sind ausgenommen.", 0, 20),
         ("login_attempts", "int", "Anmeldeversuche pro Anruf", "", 1, 20),
         ("idle_timeout", "int", "Leerlauf bis Auflegen (Sekunden)", "", 30, 86400),
@@ -292,6 +295,7 @@ SUBTABS = {
         ("Registrierung", "allow_new_users new_user_level new_user_groups min_age newuser_password system_password notify_sysop_new_user welcome_mail"),
         ("Fragen", "reg_fields reg_required reg_question1 reg_question2 reg_question3"),
         ("Passwörter", "min_password pw_require_upper pw_require_digit pw_require_symbol pw_max_age_days password_reset"),
+        ("E-Mail-Berichte", "report_email notify_email_new_user report_days"),
         ("E-Mail-Prüfung", "email_verify verify_level verify_minutes verify_daily"),
         ("Anmelden", "matrix_login start_menu mouse max_logins_per_user login_attempts idle_timeout login_timeout ftp_anonymous"),
         ("Sperren", "dnsbl block_countries ban_after_fails ban_minutes conn_ban_count conn_ban_window ban_command"),
@@ -370,7 +374,7 @@ def validate_config(values: Dict[str, Any], base: Config, instance: Optional[Pat
                         raise ValueError("Ein Name (blue, cyan, green, red, magenta, brown, gray, black) oder ein Code wie |17|15")
                 if key == "theme" and not re.fullmatch(r"[A-Za-z0-9_.-]+", v):
                     raise ValueError("Nur Buchstaben, Ziffern, _ . -")
-                if key == "relay_from" and v and not re.fullmatch(r"[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+", v):
+                if key in ("relay_from", "report_email") and v and not re.fullmatch(r"[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+", v):
                     raise ValueError("Keine gültige E-Mail-Adresse")
             elif kind == "text":
                 if not isinstance(v, str):

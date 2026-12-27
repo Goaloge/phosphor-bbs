@@ -75,6 +75,9 @@ class Config:
     points_daily_max: int = 100      # höchstens so viele am Tag (0 = unbegrenzt)
     min_age: int = 0                 # Mindestalter, braucht das Feld birthdate in reg_fields (0 = aus)
     notify_sysop_new_user: bool = True   # Sysops bekommen bei jeder Registrierung eine Post
+    report_email: str = ""           # Adresse, an die die BBS dem Sysop Mails schickt (braucht relay_host und relay_from)
+    notify_email_new_user: bool = False  # E-Mail an report_email bei jeder neuen Anmeldung
+    report_days: int = 0             # Statistik per E-Mail an report_email alle N Tage (7 = wöchentlich, 0 = aus)
     welcome_mail: bool = True        # neue Benutzer bekommen eine Willkommens-Post
     max_logins_per_user: int = 0     # gleichzeitige Anmeldungen je Konto (0 = unbegrenzt); Sysops ausgenommen
     login_attempts: int = 3
