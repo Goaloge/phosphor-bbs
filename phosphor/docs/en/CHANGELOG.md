@@ -1,5 +1,9 @@
 # Changes by version
 
+## 0.99.0 (2026-12-27)
+
+- **RLogin doors (DoorParty):** a new door type “Another server” hands callers over to a game server, optionally through a built-in SSH tunnel. See the example under Doors in the manual.
+
 ## 0.98.0 (2026-12-27)
 
 - **Notes on the door menu:** System → Doors now says why a game is missing from the menu “doors” (key taken, no fixed item, more games than places on the picture) and which menu items point to a door that does not exist.

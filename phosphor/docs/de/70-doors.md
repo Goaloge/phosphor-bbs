@@ -45,3 +45,19 @@ Danach „Prüfen & speichern“. Die Änderung gilt beim nächsten Öffnen des 
 ## Wenn ein Spiel im Menü fehlt
 
 System → Doors zeigt oben **Hinweise zum Door-Menü**: eine schon belegte Taste, ein fehlender fester Menüpunkt (dann unter „Menüs“ einen Punkt mit `door:Taste` ergänzen), mehr Spiele als Plätze im Bild oder ein Menüpunkt für ein Door, das es nicht gibt. Die Hinweise erscheinen beim Öffnen der Seite und nach dem Speichern.
+
+## Spiele auf einem anderen Server (RLogin, DoorParty)
+
+System → Doors → **+ Neue Door**, Art **Anderer Server (RLogin)**. Die BBS startet dabei kein Programm, sie reicht den Anrufer weiter. Für DoorParty brauchst du zuerst eigene Zugangsdaten: auf `bbs.throwbackbbs.com` anmelden und im Hauptmenü **apply for DoorParty!** wählen.
+
+| Feld | DoorParty |
+|---|---|
+| RLogin-Server / Port | `dp.throwbackbbs.com` / `513` |
+| System-Kürzel | von DoorParty, ohne eckige Klammern |
+| Spiel-Kennung | zum Beispiel `bordello` oder `lord`, leer für das Menü |
+| SSH-Tunnel: Server / Port | `dp.throwbackbbs.com` / `2022` |
+| SSH-Benutzer / Passwort | von DoorParty |
+
+- Der Tunnel braucht das Paket `asyncssh`. Beim ersten Verbinden merkt sich die BBS den Schlüssel des Servers (`config/rlogin_hostkey_…`); ändert er sich, verbindet sie nicht mehr. Lösche die Datei nur, wenn der Betreiber den Wechsel bestätigt.
+- Jeder Benutzer bekommt ein eigenes, festes Passwort beim Spieleserver. Es wird aus `config/rlogin_secret` abgeleitet. Die Datei gehört in die Sicherung: Ohne sie erkennt der Server deine Benutzer nicht wieder.
+- Das SSH-Passwort steht im Klartext in `config/doors.json`.

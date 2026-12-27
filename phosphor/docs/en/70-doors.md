@@ -45,3 +45,19 @@ Then "Check & save". The change applies the next time the games menu opens.
 ## When a game is missing from the menu
 
 System → Doors shows **Notes on the door menu** at the top: a key already taken, a missing fixed menu item (add one with `door:key` under “Menus”), more games than places on the picture, or a menu item for a door that does not exist. The notes appear when you open the page and after saving.
+
+## Games on another server (RLogin, DoorParty)
+
+System → Doors → **+ New door**, type **Another server (RLogin)**. The BBS runs no program here, it hands the caller over. For DoorParty you first need your own credentials: sign up on `bbs.throwbackbbs.com` and choose **apply for DoorParty!** in the main menu.
+
+| Field | DoorParty |
+|---|---|
+| RLogin server / port | `dp.throwbackbbs.com` / `513` |
+| System tag | from DoorParty, without square brackets |
+| Game code | for example `bordello` or `lord`, empty for the menu |
+| SSH tunnel: server / port | `dp.throwbackbbs.com` / `2022` |
+| SSH user / password | from DoorParty |
+
+- The tunnel needs the `asyncssh` package. On the first connection the BBS remembers the server's key (`config/rlogin_hostkey_…`); if it changes, it no longer connects. Delete the file only if the operator confirms the change.
+- Every user gets their own fixed password on the game server, derived from `config/rlogin_secret`. Keep that file in your backups: without it the server will not recognise your users.
+- The SSH password is stored in clear text in `config/doors.json`.

@@ -1292,15 +1292,18 @@ function viewDoors() {
     const cmd = () => { d.command = [prog.value].concat(args.value.split("\n").filter(x => x !== "")); touch(); };
     prog.addEventListener("input", cmd); args.addEventListener("input", cmd);
     const enc = el("select", {}, el("option", {value:"utf8"}, "UTF-8"), el("option", {value:"cp437"}, "CP437 (alte DOS-Spiele)"));
-    const dos = d.type === "dos";
-    enc.value = String(d.encoding || (dos ? "cp437" : "utf8")).toLowerCase() === "cp437" ? "cp437" : "utf8";
-    const kind = el("select", {}, el("option", {value:""}, "Programm auf diesem Rechner"), el("option", {value:"dos"}, "DOS-Door (DOSBox-X)"));
-    kind.value = dos ? "dos" : "";
+    const dos = d.type === "dos", rl = d.type === "rlogin";
+    enc.value = String(d.encoding || (dos || rl ? "cp437" : "utf8")).toLowerCase() === "cp437" ? "cp437" : "utf8";
+    const kind = el("select", {}, el("option", {value:""}, "Programm auf diesem Rechner"), el("option", {value:"dos"}, "DOS-Door (DOSBox-X)"),
+      el("option", {value:"rlogin"}, "Anderer Server (RLogin, z. B. DoorParty)"));
+    kind.value = dos ? "dos" : rl ? "rlogin" : "";
     kind.addEventListener("change", () => {
-      if (kind.value) { d.type = "dos"; d.encoding = "cp437"; if (!("single" in d)) d.single = true; if (!(d.command || [])[0]) delete d.command; }
+      if (kind.value === "dos") { d.type = "dos"; d.encoding = "cp437"; if (!("single" in d)) d.single = true; if (!(d.command || [])[0]) delete d.command; }
       else delete d.type;
+      if (kind.value === "rlogin") { d.type = "rlogin"; delete d.single; if (!(d.command || [])[0]) delete d.command; }
       touch(); draw();
     });
+    const secret = inp(d, "ssh_password"); secret.type = "password"; secret.autocomplete = "new-password";
     const many = el("textarea", {rows:3, spellcheck:"false", placeholder:"START.BAT {node}", style:"font-family:monospace"}); many.value = d.dos_command || "";
     many.addEventListener("input", () => { d.dos_command = many.value; touch(); });
     const box = key => { const c = el("input", {type:"checkbox"}); c.checked = !!d[key]; c.addEventListener("change", () => { d[key] = c.checked; touch(); }); return c; };
@@ -1315,7 +1318,15 @@ function viewDoors() {
       el("div", {class:"grid"},
         field("Art", kind),
         field("Taste im Menü", inp(d, "key"), "Ein Buchstabe oder eine Ziffer"), field("Name", inp(d, "name")),
-        dos ? [field("Spielordner", pickable(inp(d, "dos_dir", {ph:"/Pfad/zum/Spiel"}), "dir"), "Wird in DOS zu Laufwerk C:"),
+        rl ? [field("RLogin-Server", inp(d, "rlogin_host"), "Bei DoorParty: dp.throwbackbbs.com"),
+               field("RLogin-Port", inp(d, "rlogin_port", {type:"number", ph:"513"})),
+               field("System-Kürzel", inp(d, "rlogin_tag"), "Bekommst du vom Betreiber des Servers, ohne eckige Klammern"),
+               field("Spiel-Kennung", inp(d, "rlogin_code", {ph:"bordello"}), "Leer = Auswahlmenü des Servers"),
+               field("SSH-Tunnel: Server", inp(d, "ssh_host"), "Leer = ohne Tunnel. Der Tunnel braucht das Paket asyncssh."),
+               field("SSH-Port", inp(d, "ssh_port", {type:"number", ph:"22"})),
+               field("SSH-Benutzer", inp(d, "ssh_user")),
+               field("SSH-Passwort", secret, "Steht im Klartext in config/doors.json")]
+        : dos ? [field("Spielordner", pickable(inp(d, "dos_dir", {ph:"/Pfad/zum/Spiel"}), "dir"), "Wird in DOS zu Laufwerk C:"),
                field("Startbefehl (DOS)", many, "Eine Zeile je Befehl. {node} = Leitung, {drop} = Ordner der Dropfiles (C:\\NODE1)"),
                field("Pfad zu DOSBox-X", pickable(inp(d, "dosbox", {ph:"automatisch"}), "file"), "Leer = selbst suchen")]
         : [field("Programm", pickable(prog, "file"), "Voller Pfad zum Programm. {python} = das Python der BBS."),
@@ -1326,8 +1337,8 @@ function viewDoors() {
         field("Zeichensatz des Programms", enc),
         field("Zugriffs-Ausdruck", inp(d, "acs"), "Leer = keine zusätzliche Bedingung"),
         field("Nur für diese Gruppen", groups, "Namen mit Komma getrennt. Leer = alle")),
-      checkRow(box("single"), "Nur ein Anrufer zur Zeit", "Für Spiele, die nicht mehrfach laufen können."),
-      dos ? checkRow(box("window"), "DOSBox-Fenster zeigen", "Zum Einrichten und zur Fehlersuche.")
+      rl ? null : checkRow(box("single"), "Nur ein Anrufer zur Zeit", "Für Spiele, die nicht mehrfach laufen können."),
+      rl ? null : dos ? checkRow(box("window"), "DOSBox-Fenster zeigen", "Zum Einrichten und zur Fehlersuche.")
           : [checkRow(pty, "Pseudo-Terminal", "Für Programme mit Vollbild (curses). Nur Mac und Linux."), checkRow(echo, "Eingaben anzeigen", "Nur ohne Pseudo-Terminal."),
             checkRow(box("socket"), "Socket-Handle statt Pipes", "Für Door32-Programme, die ein Handle erwarten (zum Beispiel uMRC). Die Nummer steht in DOOR32.SYS und als {socket}. Nur Mac und Linux.")],
       el("div", {class:"row"}, dos ? el("button", {type:"button", class:"b sec sm", onclick: async () => {
@@ -1377,7 +1388,7 @@ function viewDoors() {
         const keys = doors.map(d => String(d.key || "").toUpperCase());
         const twice = keys.find((k, i) => k && keys.indexOf(k) !== i);
         if (twice) throw new Error("Die Taste " + twice + " ist doppelt vergeben.");
-        if (doors.some(d => d.type !== "dos" && !(d.command || [])[0])) throw new Error("Jede Door braucht ein Programm.");
+        if (doors.some(d => d.type !== "dos" && d.type !== "rlogin" && !(d.command || [])[0])) throw new Error("Jede Door braucht ein Programm.");
         const r = await act(save, () => api("/api/file", {name:"doors", text: JSON.stringify(doors)})); dirty = false;
         warnings = (r && r.warnings) || []; draw();
       } catch (e) { info.textContent = e.message; info.style.color = "var(--bad)"; }

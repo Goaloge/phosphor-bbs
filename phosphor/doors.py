@@ -37,7 +37,7 @@ import time
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
-from . import points
+from . import points, rlogin
 from . import barcolor, choice
 from .menus import LogoutRequest, action, run_menu
 from .telnet import Disconnected, IdleTimeout
@@ -76,6 +76,8 @@ def door_problem(d: Dict[str, Any]) -> str:
         if not str(d.get("dos_command") or "").strip():
             return "dos_command (Startbefehl) fehlt."
         return ""
+    if d.get("type") == "rlogin":
+        return rlogin.problem(d)
     cmd = d.get("command")
     if not (isinstance(cmd, list) and cmd and all(isinstance(c, str) for c in cmd)):
         return "command muss eine Liste von Texten sein."
@@ -254,6 +256,13 @@ async def _run_door(s, door: Dict[str, Any]) -> int:
     cap = int(door.get("max_minutes") or 0)
     if cap:
         minutes = min(minutes, cap)
+    if door.get("type") == "rlogin":                  # kein Programm, keine Dropfiles: nur weiterreichen
+        folder.rmdir()
+        code = await rlogin.run(s, door, time.time() + minutes * 60,
+                                _Transcoder(str(door.get("encoding", "cp437")).lower(), s.term.mode), _closing)
+        if code < 0:
+            await s.say("door.fail")
+        return code
     # `"socket": true`: Das Programm bekommt statt Pipes ein Socket-Handle (wie Mystic, DOOR32.SYS Zeile 2). Nur macOS/Linux.
     pair = None
     if door.get("socket") and os.name != "nt" and door.get("type") != "dos":

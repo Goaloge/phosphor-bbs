@@ -1,5 +1,9 @@
 # Änderungen nach Version
 
+## 0.99.0 (2026-12-27)
+
+- **RLogin-Doors (DoorParty):** Neue Door-Art „Anderer Server“ reicht Anrufer an einen Spieleserver weiter, wahlweise durch einen eingebauten SSH-Tunnel. Beispiel unter Doors im Handbuch.
+
 ## 0.98.0 (2026-12-27)
 
 - **Hinweise zum Door-Menü:** System → Doors sagt jetzt, warum ein Spiel im Menü „doors“ fehlt (Taste belegt, fester Menüpunkt fehlt, mehr Spiele als Plätze im Bild) und welche Menüpunkte auf ein Door zeigen, das es nicht gibt.
