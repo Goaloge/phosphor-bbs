@@ -94,3 +94,7 @@ Settings (backend, also in `bbs.json`):
 - `filenews_lang`: language of the message.
 
 Only approved files a **new user** may see are listed, at most 100, grouped by area. If there is nothing new, nothing is posted. After switching it on the first message goes out right away and covers the last `filenews_days` days. You can also trigger it with the event "Announce new files". The sender is the sysop account; nets that require real names need one. Check the rules of a foreign net board before posting there, many do not allow advertising.
+
+## Posting an advertisement to boards
+
+Settings → Basics → **Advertisement** (Einstellungen → Grundlagen → Werbetext): interval in days (`ad_days`, `0` = off), boards (`ad_boards`), subject and text (`ad_text`, up to 4000 characters). `{bbs}` and `{sysop}` are replaced. Restart the BBS after saving; the first message then goes out right away. You can also trigger it with the event “Werbetext verteilen”. The sender is the sysop account. Only post ads to boards that allow them (usually named `…ADS` or `…BBSADS`).

@@ -766,6 +766,7 @@ function viewConfig() {
         else if (S.choices && S.choices[f.key] && S.choices[f.key].length) inp = checkList(S.choices[f.key], v, mark);
         else if (f.kind === "list" || f.kind === "paths" || f.kind === "globs") inp = el("input", {type:"text", value:v.join(", "), oninput: mark});
         else if (f.kind === "lines") { inp = el("textarea", {rows:6, spellcheck:"false", oninput: mark}); inp.value = v.join("\n"); }
+        else if (f.kind === "text") { inp = el("textarea", {rows:12, spellcheck:"false", oninput: mark}); inp.value = v; }
         else if (f.kind === "time") inp = el("input", {type:"text", value:v, placeholder:"HH:MM", oninput: mark});
         else inp = el("input", {type:"text", value:v, oninput: mark});
         if (inp.tagName !== "DIV") inp.id = "c_" + f.key;

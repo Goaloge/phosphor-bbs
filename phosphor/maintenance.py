@@ -9,7 +9,7 @@ import time
 from pathlib import Path
 
 from . import backup
-from . import filenews
+from . import advert, filenews
 
 from . import qwknet
 from .terminal import esc
@@ -107,7 +107,11 @@ async def job_filenews(server) -> str:
     return filenews.post(server)
 
 
-JOBS = {"filenews": job_filenews, "massupload": job_massupload, "backup": job_backup, "cleanup": job_cleanup, "purge": job_purge}
+async def job_advert(server) -> str:
+    return advert.post(server)
+
+
+JOBS = {"advert": job_advert, "filenews": job_filenews, "massupload": job_massupload, "backup": job_backup, "cleanup": job_cleanup, "purge": job_purge}
 
 
 async def run_job(server, name: str) -> str:
@@ -233,6 +237,7 @@ class Scheduler:
             await self.poll_qwk(time.time())
             try:
                 filenews.tick(self.server)
+                advert.tick(self.server)
             except Exception:
                 log.exception("Dateimeldung")
             try:

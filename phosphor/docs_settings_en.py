@@ -23,6 +23,10 @@ filenews_days|Announce new files every (days)|0 = off. A message is only posted 
 filenews_boards|Boards for the file announcement|The ticked boards. Net boards send it to the network.
 filenews_areas|Only announce these file areas|Nothing ticked = all a new user may see.
 filenews_lang|Language of the file announcement|German or English.
+ad_days|Post the advertisement every (days)|0 = off. Many networks allow ads only in certain boards.
+ad_boards|Boards for the advertisement|The ticked boards. Net boards send it to the network.
+ad_subject|Subject of the advertisement|Empty = name of the BBS.
+ad_text|Advertisement text|{bbs} and {sysop} are replaced by the name of the BBS and of the sysop.
 holiday_screens|Show holiday screens|On holidays callers see a theme screen (holiday_<name>) on their first call of the day.
 holiday_days|Own holidays|Comma separated, e.g. 23.05 = birthday, 24.12-26.12 = festive. The screen is then holiday_birthday.
 page_bell|Bell when the sysop is paged|Adds a beep in the sysop's terminal to the banner.

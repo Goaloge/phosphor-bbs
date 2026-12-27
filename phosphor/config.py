@@ -141,6 +141,10 @@ class Config:
     filenews_boards: List[str] = field(default_factory=list)   # Kürzel oder Echoname der Bretter
     filenews_areas: List[str] = field(default_factory=list)    # nur diese Dateibereiche (leer = alle für neue Benutzer sichtbaren)
     filenews_lang: str = "de"        # Sprache der Meldung
+    ad_days: int = 0                 # alle so viele Tage den Werbetext in Bretter schreiben (0 = aus)
+    ad_boards: List[str] = field(default_factory=list)         # Kürzel oder Echoname der Bretter
+    ad_subject: str = ""             # Betreff, leer = Name der BBS
+    ad_text: str = ""                # der Werbetext; {bbs} und {sysop} werden ersetzt
     holiday_screens: bool = True     # an Feiertagen nach der Anmeldung das Bild holiday_<name> zeigen (erster Anruf des Tages)
     holiday_days: List[str] = field(default_factory=list)   # eigene Tage: "23.05 = bbsgeburtstag", "24.12-26.12 = festtage"
     bbslist_dial: bool = False       # aus der BBS-Liste andere BBSen anwählen (Taste D): Telnet, nur öffentliche Adressen

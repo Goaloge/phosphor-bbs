@@ -62,6 +62,10 @@ GROUPS: List[Tuple[str, List[Tuple[str, str, str, str, int, int]]]] = [
         ("filenews_boards", "list", "Bretter für die Dateimeldung", "Die angekreuzten Bretter. Netzbretter schicken die Meldung ins Netz.", 0, 0),
         ("filenews_areas", "list", "Nur diese Dateibereiche melden", "Nichts angekreuzt = alle, die ein neuer Benutzer sehen darf.", 0, 0),
         ("filenews_lang", "lang", "Sprache der Dateimeldung", "Deutsch oder Englisch.", 0, 0),
+        ("ad_days", "int", "Werbetext verteilen alle (Tage)", "0 = aus. Viele Netze erlauben Werbung nur in bestimmten Brettern.", 0, 365),
+        ("ad_boards", "list", "Bretter für den Werbetext", "Die angekreuzten Bretter. Netzbretter schicken den Text ins Netz.", 0, 0),
+        ("ad_subject", "str", "Betreff des Werbetexts", "Leer = Name der BBS.", 0, 60),
+        ("ad_text", "text", "Werbetext", "{bbs} und {sysop} werden durch den Namen der BBS und des Sysops ersetzt.", 0, 4000),
         ("holiday_screens", "bool", "Feiertagsbilder zeigen", "An Feiertagen sehen Anrufer beim ersten Anruf des Tages ein Bild des Themes (holiday_<name>).", 0, 0),
         ("holiday_days", "list", "Eigene Feiertage", "Durch Komma getrennt, z. B. 23.05 = bbsgeburtstag, 24.12-26.12 = festtage. Das Bild heißt dann holiday_bbsgeburtstag.", 0, 0),
         ("page_bell", "bool", "Glockenton beim Sysop-Ruf", "Beim Ruf kommt zusätzlich zum Banner ein Piepton im Terminal des Sysops.", 0, 0),
@@ -281,6 +285,7 @@ SUBTABS = {
         ("Sysop-Ruf", "page_hours page_bell page_wait_minutes"),
         ("Feiertage", "holiday_screens holiday_days"),
         ("Dateimeldung", "filenews_days filenews_boards filenews_areas filenews_lang"),
+        ("Werbetext", "ad_days ad_boards ad_subject ad_text"),
     ],
     "Benutzer & Anmeldung": [
         ("Registrierung", "allow_new_users new_user_level new_user_groups min_age newuser_password system_password notify_sysop_new_user welcome_mail"),
@@ -366,6 +371,14 @@ def validate_config(values: Dict[str, Any], base: Config, instance: Optional[Pat
                     raise ValueError("Nur Buchstaben, Ziffern, _ . -")
                 if key == "relay_from" and v and not re.fullmatch(r"[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+", v):
                     raise ValueError("Keine gültige E-Mail-Adresse")
+            elif kind == "text":
+                if not isinstance(v, str):
+                    raise ValueError("Text erwartet")
+                v = v.replace("\r\n", "\n").replace("\r", "\n").rstrip()
+                if any(ord(c) < 32 and c not in "\n\t" for c in v):
+                    raise ValueError("Steuerzeichen sind nicht erlaubt")
+                if len(v) > hi:
+                    raise ValueError("Höchstens %d Zeichen" % hi)
             elif kind == "time":
                 if not isinstance(v, str) or (v.strip() and not TIME_RE.match(v.strip())):
                     raise ValueError("Format HH:MM (z. B. 03:30) oder leer")

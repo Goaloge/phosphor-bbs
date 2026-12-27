@@ -1,5 +1,9 @@
 # Änderungen nach Version
 
+## 0.100.0 (2026-12-27)
+
+- **Werbetext verteilen:** Ein eigener Text deiner BBS geht in einstellbarem Abstand in die gewählten Bretter (Einstellungen → Grundlagen → Werbetext).
+
 ## 0.99.4 (2026-12-27)
 
 - Die Listen des Hubs sind jetzt in **Nicht bestellt**, **Bestellt** und **Eingerichtet** gegliedert.

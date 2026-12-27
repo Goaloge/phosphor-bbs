@@ -21,7 +21,7 @@ MAX_EVENTS = 50
 MAX_TIMEOUT = 6 * 3600
 MAX_OUTPUT = 2000          # so viel vom Ende der Ausgabe landet im Protokoll
 # Eingebaute Aktionen (statt eines Programms): Name -> Beschreibung für die Oberfläche
-ACTIONS = {"backup": "Sicherung", "cleanup": "Wartung", "purge": "Bereinigung", "massupload": "Mass-Upload", "filenews": "Neue Dateien melden", "poll": "Uplinks abrufen",
+ACTIONS = {"backup": "Sicherung", "cleanup": "Wartung", "purge": "Bereinigung", "massupload": "Mass-Upload", "filenews": "Neue Dateien melden", "advert": "Werbetext verteilen", "poll": "Uplinks abrufen",
            "areafix": "AreaFix: Brettliste anfordern", "filefix": "FileFix: Bereichsliste anfordern",
            "notice": "Durchsage an alle", "post": "Textdatei in ein Brett posten", "logoff": "Anrufer warnen und abmelden"}
 # Was die Aktion tut, in einem Satz (für die Oberfläche)
@@ -30,6 +30,7 @@ ACTION_HELP = {
     "cleanup": "Entfernt alte Anruf-Einträge, liegengebliebene temporäre und verwaiste Dateien und prüft, ob alle Dateien erreichbar sind.",
     "purge": "Löscht Nachrichten nach den Aufbewahrungsregeln, bereinigt inaktive Konten und stuft abgelaufene Konten herab.",
     "filenews": "Schreibt sofort die Meldung über neue Dateien in die eingestellten Bretter.",
+    "advert": "Schreibt sofort den Werbetext in die eingestellten Bretter.",
     "massupload": "Trägt neue Dateien aus den Ordnern der Dateibereiche in die Filebase ein.",
     "poll": "Ruft die Uplinks an, holt neue Post und Dateien ab und schickt ausgehende Post.",
     "areafix": "Fordert bei einer Gegenstelle die Liste der Bretter an (%LIST); sie geht beim nächsten Abruf raus, die Antwort liefert Beschreibungen.",

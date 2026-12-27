@@ -96,3 +96,7 @@ Einstellungen (Backend, auch in `bbs.json`):
 - `filenews_lang`: Sprache der Meldung.
 
 Genannt werden nur freigegebene Dateien, die ein **neuer Benutzer** sehen darf, höchstens 100, nach Bereichen sortiert. Gibt es nichts Neues, wird nichts geschrieben. Nach dem Einschalten geht die erste Meldung gleich raus und umfasst die letzten `filenews_days` Tage. Sofort auslösen kannst du sie auch mit dem Ereignis „Neue Dateien melden“. Absender ist das Sysop-Konto; in Netzen mit Echtnamenpflicht braucht es einen echten Namen. Sprich dich vor dem Versand in fremde Netzbretter mit dem Netz ab, viele Bretter erlauben keine Werbung.
+
+## Werbetext in Bretter verteilen
+
+Einstellungen → Grundlagen → **Werbetext**: Abstand in Tagen (`ad_days`, `0` = aus), Bretter (`ad_boards`), Betreff und Text (`ad_text`, höchstens 4000 Zeichen). `{bbs}` und `{sysop}` werden ersetzt. Nach dem Speichern die BBS neu starten; die erste Nachricht geht dann gleich raus. Sofort auslösen kannst du ihn auch mit dem Ereignis „Werbetext verteilen“. Absender ist das Sysop-Konto. Schreibe Werbung nur in Bretter, die sie erlauben (meist heißen sie `…ADS` oder `…BBSADS`).

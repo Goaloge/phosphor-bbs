@@ -475,7 +475,7 @@ class Data:
         """Bretter und Dateibereiche zum Ankreuzen (Einstellungen der Dateimeldung), nach Ordnern geordnet."""
         out: Dict[str, List[Dict[str, str]]] = {}
         with self._db() as db:
-            for key, table, kind in (("filenews_boards", "msg_areas", "m"), ("filenews_areas", "file_areas", "f")):
+            for key, table, kind in (("filenews_boards", "msg_areas", "m"), ("filenews_areas", "file_areas", "f"), ("ad_boards", "msg_areas", "m")):
                 folders = {f["id"]: f["name"] for f in db.list_folders(kind)}
                 echo = "a.echotag" if kind == "m" else "''"
                 rows = db.conn.execute("SELECT a.tag, a.name, a.folder_id, %s AS echotag FROM %s a" % (echo, table)).fetchall()

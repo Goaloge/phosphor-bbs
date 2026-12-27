@@ -1,5 +1,9 @@
 # Changes by version
 
+## 0.100.0 (2026-12-27)
+
+- **Posting an advertisement:** your BBS’s own text goes to the chosen boards at a set interval (Einstellungen → Grundlagen → Werbetext).
+
 ## 0.99.4 (2026-12-27)
 
 - The hub’s lists are now grouped into **Not ordered**, **Ordered** and **Set up**.
