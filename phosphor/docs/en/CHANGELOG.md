@@ -1,5 +1,9 @@
 # Changes by version
 
+## 1.0.6 (2026-12-27)
+
+- **New:** CD drive (Areas → CD drive): ISO files and copied BBS CDs become download-only file areas. See “Mounting BBS CDs”.
+
 ## 1.0.5 (2026-12-27)
 
 - **New:** the home page can show the browser terminal inside the page (“Show the terminal inside the page”), framed in the theme’s style (`term_top`, `term_bottom`, editable in the ANSI editor).

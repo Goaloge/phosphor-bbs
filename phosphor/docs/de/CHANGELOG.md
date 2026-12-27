@@ -1,5 +1,9 @@
 # Änderungen nach Version
 
+## 1.0.6 (2026-12-27)
+
+- **Neu:** CD-Laufwerk (Bereiche → CD-Laufwerk): ISO-Dateien und kopierte BBS-CDs werden zu Dateibereichen, nur zum Herunterladen. Siehe „BBS-CDs einbinden“.
+
 ## 1.0.5 (2026-12-27)
 
 - **Neu:** Die Homepage kann das Browser-Terminal direkt in der Seite zeigen (Haken „Terminal in der Seite anzeigen“), mit Rahmen im Stil des Themes (`term_top`, `term_bottom`, im ANSI-Editor änderbar).

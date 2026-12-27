@@ -1900,11 +1900,11 @@ function viewAreas() {
     try {
       const [m, f] = await Promise.all([api("/api/q/areas?kind=m"), api("/api/q/areas?kind=f")]);
       // Reiter statt zweier langer Listen untereinander; die Wahl bleibt nach dem Speichern erhalten
-      const lists = {m: baseCard("m", "Nachrichtenbereiche", m, load), f: baseCard("f", "Dateibereiche", f, load)};
+      const lists = {m: baseCard("m", "Nachrichtenbereiche", m, load), f: baseCard("f", "Dateibereiche", f, load), c: cdCard(load)};
       const bar = el("div", {class:"subtabs", role:"tablist", "aria-label":"Ansicht"}), shown = el("div");
       const show = id => {
         areasTab = id;
-        bar.replaceChildren(...[["m", "Nachrichtenbereiche"], ["f", "Dateibereiche"]].map(([i, l]) => el("button", {type:"button", role:"tab", class: i === id ? "act" : "", "aria-selected": String(i === id), onclick: () => show(i)}, l)));
+        bar.replaceChildren(...[["m", "Nachrichtenbereiche"], ["f", "Dateibereiche"], ["c", "CD-Laufwerk"]].map(([i, l]) => el("button", {type:"button", role:"tab", class: i === id ? "act" : "", "aria-selected": String(i === id), onclick: () => show(i)}, l)));
         shown.replaceChildren(lists[id]);
       };
       show(areasTab);
@@ -1915,6 +1915,54 @@ function viewAreas() {
   }
   load();
   return cards;
+}
+function cdCard(done) {
+  const box = el("div", {class:"card"});
+  const mb = n => (n / 1048576).toFixed(n < 10485760 ? 1 : 0) + " MB";
+  async function load() {
+    let d;
+    try { d = await api("/api/q/cds"); } catch (e) { toast(e.message, true); return; }
+    const source = el("input", {type:"text", list:"cdshelf", "aria-label":"ISO-Datei oder CD-Ordner", placeholder:"ISO-Datei oder CD-Ordner", value: d.shelf[0] || "", style:"flex:1;min-width:260px"});
+    const title = el("input", {type:"text", maxlength:26, "aria-label":"Titel", placeholder:"Titel", style:"width:220px"});
+    const read = el("input", {type:"number", min:0, max:255, value:0, style:"width:80px"}), dl = el("input", {type:"number", min:0, max:255, value:10, style:"width:80px"});
+    const out = el("div");
+    const look = el("button", {type:"button", class:"b sec", onclick: async () => {             // ohne act(): das baut die Seite neu und die Vorschau wäre weg
+      out.replaceChildren();
+      look.disabled = true;
+      try {
+      const p = await op("cd_preview", {source: source.value});
+      if (!title.value) title.value = p.title;
+      const insert = el("button", {type:"button", class:"b", onclick: () => act(insert, async () => {
+        const r = await op("cd_insert", {source: p.source, title: title.value, read_level: read.value, download_level: dl.value});
+        toast("CD eingelegt."); load(); done();
+      })}, "CD einlegen");
+      out.replaceChildren(
+        el("p", {}, el("b", {}, String(p.files)), " ", "Dateien", " · ", el("b", {}, String(p.areas)), " ", "Verzeichnisse", " · ", mb(p.size)),
+        el("div", {style:"max-height:220px;overflow:auto"}, ...p.folders.map(f => el("div", {class:"h"}, f.path + " (" + f.count + ")"))),
+        el("div", {class:"row", style:"gap:12px;align-items:center;flex-wrap:wrap;margin-top:8px"},
+          el("label", {}, "Sichtstufe", " ", read), el("label", {}, "Download-Stufe", " ", dl), insert));
+      } catch (e) { toast(e.message, true); }
+      look.disabled = false;
+    }}, "Ansehen");
+    box.replaceChildren(
+      el("h3", {}, "CD-Laufwerk"),
+      el("p", {class:"h"}, "BBS-CDs als Dateibereiche einbinden. Die CD wird nur gelesen; Uploads sind gesperrt. ISO-Dateien oder CD-Ordner hierhin legen:"),
+      el("code", {}, d.drive),
+      el("datalist", {id:"cdshelf"}, ...d.shelf.map(s => el("option", {value: s}))),
+      el("div", {class:"row", style:"gap:8px;flex-wrap:wrap;margin-top:10px"}, source, title, look),
+      out,
+      el("h3", {}, "Eingelegt"),
+      d.discs.length ? el("div", {}, ...d.discs.map(c => {
+        const eject = el("button", {type:"button", class:"b danger sm", onclick: async () => {
+          if (!(await askConfirm("CD auswerfen? Die Dateibereiche verschwinden, die CD-Datei bleibt liegen.", {ok:"Auswerfen"}))) return;
+          act(eject, async () => { await op("cd_eject", {id: c.id}); toast("CD ausgeworfen."); load(); done(); });
+        }}, "Auswerfen");
+        return el("div", {class:"row", style:"gap:8px;justify-content:space-between;padding:4px 0"},
+          el("span", {}, el("b", {}, c.title), " · " + c.files + " · " + mb(c.size) + " · " + c.source + (c.missing ? " (fehlt)" : "")), eject);
+      })) : el("p", {class:"h"}, "Noch keine CD eingelegt."));
+  }
+  load();
+  return box;
 }
 function folderPaths(folders) {
   const by = new Map(folders.map(f => [f.id, f])); const out = new Map();

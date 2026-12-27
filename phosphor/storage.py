@@ -19,6 +19,8 @@ import time
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
+from . import cdrom
+
 log = logging.getLogger("phosphor.storage")
 
 MAX_PATH = 400
@@ -108,9 +110,19 @@ class Storage:
         """Wo die Datei liegt. Wird aus der Datenbank neu gelesen, damit eine ältere Liste nach einem Umzug nicht ins Leere zeigt."""
         row = self.db.get_file(file["id"]) or file
         stored = row.get("stored") or ""
+        if stored.startswith(cdrom.PREFIX):                  # Datei auf einer eingelegten CD
+            return cdrom.path_for(self.base, stored)
         return self._abs(stored) if stored else self.legacy / str(row["id"])
 
+    def _on_cd(self, file: Dict[str, Any]) -> str:
+        stored = file.get("stored")
+        if stored is None:
+            stored = (self.db.get_file(file["id"]) or {}).get("stored")
+        return stored if (stored or "").startswith(cdrom.PREFIX) else ""
+
     def available(self, file: Dict[str, Any]) -> bool:
+        if self._on_cd(file):                                # nicht erst aus der ISO holen, nur nachsehen
+            return cdrom.available(self, self._on_cd(file))
         p = self.path(file)
         return p.is_file() and not p.is_symlink() and (not (file.get("stored") or "") or self.allowed(p))
 
@@ -179,7 +191,7 @@ class Storage:
     def refile(self, file_id: int) -> Optional[Path]:
         """Nach Umbenennen oder Verschieben die Datei auf der Platte nachziehen. Alte Nummern-Dateien bleiben, wie sie sind."""
         f = self.db.get_file(file_id)
-        if not f or not f.get("stored"):
+        if not f or not f.get("stored") or self._on_cd(f):
             return None
         src = self.path(f)
         if not src.is_file() or src.is_symlink():
@@ -199,6 +211,8 @@ class Storage:
 
     def delete(self, file: Dict[str, Any]) -> None:
         """Datei von der Platte entfernen. Muss vor dem Löschen des Datenbankeintrags aufgerufen werden (oder mit der alten Zeile)."""
+        if self._on_cd(file):                                # die CD bleibt, wie sie ist
+            return
         p = self.path(file)
         try:
             if p.is_file() and not p.is_symlink() and (p.parent == self.legacy or self.allowed(p)):
@@ -212,7 +226,7 @@ class Storage:
         for f in self.db.files_for_storage():
             result["checked"] += 1
             there = self.available(f)
-            size = self.path(f).stat().st_size if there else f["size"]
+            size = self.path(f).stat().st_size if there and not self._on_cd(f) else f["size"]
             if not there:
                 result["offline"] += 1
             elif f["offline"]:
@@ -251,6 +265,8 @@ class Storage:
         claimed: Dict[str, set] = {}
         areas = {a["id"]: a for a in self.db.all_areas("f")}
         for f in self.db.files_for_storage():
+            if self._on_cd(f):
+                continue
             if f["stored"] and not include_placed:
                 continue
             area = areas.get(f["area_id"])

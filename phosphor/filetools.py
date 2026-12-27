@@ -95,6 +95,8 @@ def _known(storage: Any) -> Set[Tuple[int, int]]:
     """Geräte-/Inode-Paare aller Dateien, die schon in der Datenbank stehen."""
     out: Set[Tuple[int, int]] = set()
     for f in storage.db.files_for_storage():
+        if (f["stored"] or "").startswith("cd:"):
+            continue
         try:
             st = storage.path(f).stat()
         except OSError:

@@ -89,7 +89,7 @@ def _date(v: Any, label: str) -> Optional[int]:
 
 
 class Data:
-    READS = {"users", "user", "groups", "levels", "areas", "polls", "bbslist", "menus", "menu", "screens", "screen_get", "art_load", "texts", "overview", "online", "sysopchat", "poll_state", "event_state", "poll_log", "held_state", "hub_list", "stats", "network", "events", "themes", "plugins", "homepage", "netadmin", "infotexts"}
+    READS = {"users", "user", "groups", "levels", "areas", "polls", "bbslist", "menus", "menu", "screens", "screen_get", "art_load", "texts", "overview", "online", "sysopchat", "poll_state", "event_state", "poll_log", "held_state", "hub_list", "stats", "network", "events", "themes", "plugins", "homepage", "netadmin", "infotexts", "cds"}
     WRITES = {"infotexts_save", "infotexts_preview", "netadmin_settings", "netadmin_accept", "netadmin_reject", "netadmin_nodelist", "user_create", "user_update", "user_password", "user_groups", "user_credits", "user_delete",
               "group_save", "group_delete", "group_members", "levels_save", "mass_upload", "mass_start", "area_save", "area_delete",
               "folder_save", "folder_delete", "reorder", "poll_create", "poll_close", "poll_delete",
@@ -97,7 +97,8 @@ class Data:
               "text_save", "text_reset", "text_preview", "kick", "sysopchat_act", "areafix", "poll_now", "event_run", "door_install", "door_window", "browse", "make_dir", "arrange",
               "theme_create", "theme_delete", "theme_set", "language_create", "language_delete", "language_set",
               "plugin_enable", "plugin_settings", "plugin_install", "plugin_remove", "allow_root",
-              "homepage_save", "homepage_look", "homepage_preview"}
+              "homepage_save", "homepage_look", "homepage_preview",
+              "cd_preview", "cd_insert", "cd_eject"}
 
     def __init__(self, base: Path):
         self.progress: Dict[str, Any] = {}      # Stand eines langen Vorgangs, von der Oberfläche nebenher abgefragt
@@ -640,6 +641,53 @@ class Data:
         from .storage import Storage
         cfg = self._config()
         return Storage(self.base, None, cfg.file_roots, cfg.files_dir)
+
+    # --- CD-Laufwerk -------------------------------------------------------------------------------------------
+    def cds(self) -> Dict[str, Any]:
+        from . import cdrom
+        drive = cdrom.drive_dir(self.base)
+        drive.mkdir(parents=True, exist_ok=True)
+        inserted = cdrom.discs(self.base)
+        used = {str(Path(d["source"])) for d in inserted.values()}
+        shelf = [str(p) for p in sorted(drive.iterdir(), key=lambda p: p.name.lower())
+                 if not p.name.startswith(".") and not p.is_symlink() and (p.is_dir() or p.suffix.lower() == ".iso")]
+        return {"ok": True, "drive": str(drive), "shelf": [p for p in shelf if p not in used],
+                "discs": [dict(d, id=k, missing=not Path(d["source"]).exists()) for k, d in inserted.items()]}
+
+    def cd_preview(self, source: str = "") -> Dict[str, Any]:
+        from . import cdrom
+        try:
+            return {"ok": True, **cdrom.preview(self._file_storage(), str(source))}
+        except OSError as exc:
+            raise ValueError("Nicht lesbar: %s" % exc)
+
+    def cd_insert(self, source: str = "", title: str = "", read_level: Any = 0, download_level: Any = 10) -> Dict[str, Any]:
+        from . import cdrom
+        from .db import Database
+        from .storage import Storage
+        cfg = self._config()
+        read_level, download_level = _int(read_level, "Sichtstufe", 0, 255), _int(download_level, "Download-Stufe", 0, 255)
+        db = Database(self.base / "data" / "bbs.db")
+        try:
+            sysop = db.conn.execute("SELECT id FROM users ORDER BY level DESC, id LIMIT 1").fetchone()
+            if not sysop:
+                raise ValueError("Es gibt noch keinen Benutzer.")
+            storage = Storage(self.base, db, cfg.file_roots, cfg.files_dir)
+            return {"ok": True, **cdrom.insert(db, storage, cfg, sysop["id"], str(source), _text(title, "Titel", 26),
+                                              read_level, download_level)}
+        except OSError as exc:
+            raise ValueError("Nicht lesbar: %s" % exc)
+        finally:
+            db.close()
+
+    def cd_eject(self, id: Any = None) -> Dict[str, Any]:
+        from . import cdrom
+        from .db import Database
+        db = Database(self.base / "data" / "bbs.db")
+        try:
+            return {"ok": True, **cdrom.eject(db, self.base, str(_int(id, "CD", 1, 10**9)))}
+        finally:
+            db.close()
 
     def browse(self, path: str = "", mode: str = "dir", area: Any = False) -> Dict[str, Any]:
         from . import gui_browse
