@@ -41,3 +41,7 @@ In the control panel, **System → Doors** starts with the card "Order and visib
 - A **key used twice** is marked red. Saving only works once every key appears once.
 
 Then "Check & save". The change applies the next time the games menu opens.
+
+## When a game is missing from the menu
+
+System → Doors shows **Notes on the door menu** at the top: a key already taken, a missing fixed menu item (add one with `door:key` under “Menus”), more games than places on the picture, or a menu item for a door that does not exist. The notes appear when you open the page and after saving.

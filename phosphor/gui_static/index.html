@@ -1276,7 +1276,7 @@ function viewFtn(part) {
 const prompts = {};                                        // Taste -> gefundenes Einrichtungsprogramm
 function viewDoors() {
   const root = el("div", {}, el("div", {class:"card"}, "Lade …"));
-  let doors = [], note = "";
+  let doors = [], note = "", warnings = [];
   const touch = () => { dirty = true; };
   function inp(d, key, o) {
     o = o || {};
@@ -1378,15 +1378,18 @@ function viewDoors() {
         const twice = keys.find((k, i) => k && keys.indexOf(k) !== i);
         if (twice) throw new Error("Die Taste " + twice + " ist doppelt vergeben.");
         if (doors.some(d => d.type !== "dos" && !(d.command || [])[0])) throw new Error("Jede Door braucht ein Programm.");
-        await act(save, () => api("/api/file", {name:"doors", text: JSON.stringify(doors)})); dirty = false;
+        const r = await act(save, () => api("/api/file", {name:"doors", text: JSON.stringify(doors)})); dirty = false;
+        warnings = (r && r.warnings) || []; draw();
       } catch (e) { info.textContent = e.message; info.style.color = "var(--bad)"; }
     }}, "Prüfen & speichern");
     root.replaceChildren(el("div", {class:"card"}, el("p", {class:"sub"}, "Externe Programme, die Anrufer starten können. Doors laufen mit den Rechten der BBS, also nur Programme eintragen, denen du vertraust.")),
+      warnings.length ? el("div", {class:"card"}, el("h2", {}, "Hinweise zum Door-Menü"), ...warnings.map(w => el("div", {class:"wn"}, w)),
+        el("button", {type:"button", class:"b sec sm", onclick: () => { if (dirty) return toast("Erst speichern.", true); go("menus"); }}, "Menüs öffnen")) : null,
       orderCard(), installCard(), ...doors.map(card),
       el("div", {class:"card"}, el("div", {class:"row"}, save,
         el("button", {type:"button", class:"b sec", onclick: () => { doors.push({key:"", name:"", level:10}); touch(); draw(); }}, "+ Neue Door"), info)));
   }
-  api("/api/file?name=doors").then(r => { doors = JSON.parse(r.text); if (!Array.isArray(doors)) throw new Error("keine Liste"); draw(); })
+  api("/api/file?name=doors").then(r => { warnings = r.warnings || []; doors = JSON.parse(r.text); if (!Array.isArray(doors)) throw new Error("keine Liste"); draw(); })
     .catch(e => root.replaceChildren(el("div", {class:"card"}, el("p", {}, "doors.json ist nicht lesbar: " + e.message),
       el("button", {class:"b sec", onclick: () => go("doorsraw")}, "Datei als Text öffnen"))));
   return root;

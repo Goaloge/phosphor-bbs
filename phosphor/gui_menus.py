@@ -13,7 +13,7 @@ import json
 import os
 import re
 from pathlib import Path
-from typing import Any, Callable, Dict, List, Optional
+from typing import Tuple, Any, Callable, Dict, List, Optional
 
 from .config import Config
 from . import ansiart, pluginpkg
@@ -191,6 +191,58 @@ class MenuStore:
                  for d in load_doors(self.base) if not d.get("hidden")]
         return {"menus": out, "languages": langs, "actions": self._actions(), "catalog": self._catalog(), "theme": self._theme_name(),
                 "games": games}
+
+    def door_warnings(self) -> List[str]:
+        """Warum fehlt ein Spiel im Menü „doors“? Belegte Tasten, fehlende oder verwaiste feste Punkte, zu wenig Plätze."""
+        from .doors import load_doors
+        from .menus import door_layout, specs, split_cond
+        theme = self._effective()
+        menu = theme.menus().get("doors")
+        if menu is None:                                  # ohne Menü zeigt die BBS einfach alle Spiele
+            return []
+        doors = load_doors(self.base)
+        shown = [d for d in doors if not d.get("hidden")]
+        keys: Dict[str, str] = {}                         # Taste -> Text des festen Punkts
+        started: set = set()                              # Kennungen, die ein fester Punkt startet
+        targets: List[Tuple[str, str]] = []
+        for item in menu.get("items") or []:
+            key = str(item.get("key", "")).upper()
+            text = theme.t(self._langs(theme)[0], str(item.get("text", "")))
+            keys[key] = text
+            for one in specs(item.get("actions") or item.get("action")):
+                _, name, arg = split_cond(one)
+                if name == "door" and arg.strip():
+                    started.add(arg.strip().upper())
+                    targets.append((text, arg.strip().upper()))
+        out: List[str] = []
+        layout = door_layout(menu)
+        if layout is not None:                            # die Spiele werden selbst eingefügt
+            placed = 0
+            for d in shown:
+                key = str(d["key"]).upper()
+                if key in started:
+                    continue
+                if key[:1] in keys:
+                    out.append("„%s“ wird nicht angezeigt: Die Taste %s ist im Menü „doors“ schon durch „%s“ belegt." % (d["name"], key[:1], keys[key[:1]]))
+                elif not (d.get("x") and d.get("y")):
+                    placed += 1
+            slots = len(layout["x"]) * layout["rows"]
+            if menu.get("screen") and placed > slots:
+                out.append("Das Bild hat nur %d Plätze für %d Spiele: Anrufer sehen statt des Bildes die Liste." % (slots, placed))
+        else:
+            for d in shown:
+                key = str(d["key"]).upper()
+                if key in started:
+                    continue
+                if key in keys:
+                    out.append("„%s“ fehlt im Menü „doors“, und die Taste %s ist dort schon durch „%s“ belegt. Andere Taste wählen und unter „Menüs“ ergänzen." % (d["name"], key, keys[key]))
+                else:
+                    out.append("„%s“ fehlt im Menü „doors“: unter „Menüs“ einen Punkt mit der Aktion door:%s ergänzen." % (d["name"], key))
+        known = {str(d["key"]).upper() for d in doors}
+        for text, target in targets:
+            if target not in known:
+                out.append("Der Menüpunkt „%s“ startet door:%s, dieses Door gibt es nicht." % (text, target))
+        return out
 
     def menu(self, id: str) -> Dict[str, Any]:
         theme, built = self._effective(), self._builtin()

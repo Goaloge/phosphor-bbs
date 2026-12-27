@@ -1014,7 +1014,18 @@ def make_handler(state: GuiState):
             fn, default = files[name]
             p = state.base / "config" / fn
             exists = p.exists()
-            return {"name": name, "file": fn, "exists": exists, "text": p.read_text(encoding="utf-8") if exists else default}
+            out = {"name": name, "file": fn, "exists": exists, "text": p.read_text(encoding="utf-8") if exists else default}
+            if name == "doors":
+                out["warnings"] = self._door_warnings()
+            return out
+
+        def _door_warnings(self) -> List[str]:
+            from .gui_menus import MenuStore
+            try:
+                return MenuStore(state.base).door_warnings()
+            except (OSError, ValueError, KeyError, TypeError, AttributeError):      # ein kaputtes Menü darf die Door-Seite nicht sperren
+                log.exception("Door-Warnungen nicht ermittelbar")
+                return []
 
         def api_backupinfo(self) -> Dict[str, Any]:
             cfg = state.load_config()
@@ -1124,7 +1135,8 @@ def make_handler(state: GuiState):
             with state.lock:
                 atomic_write(state.base / "config" / fn, clean)
             running = state.bbs.status()["running"]
-            return {"ok": True, "text": clean, "message": "%s gespeichert (Vorversion als %s.bak)." % (fn, fn)
+            return {"ok": True, "text": clean, "warnings": self._door_warnings() if name == "doors" else [],
+                    "message": "%s gespeichert (Vorversion als %s.bak)." % (fn, fn)
                     + (" Zum Übernehmen die BBS neu starten." if running else "")}
 
         def api_start(self, _d: Dict[str, Any]) -> Dict[str, Any]:

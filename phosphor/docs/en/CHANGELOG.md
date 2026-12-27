@@ -1,5 +1,9 @@
 # Changes by version
 
+## 0.98.0 (2026-12-27)
+
+- **Notes on the door menu:** System → Doors now says why a game is missing from the menu “doors” (key taken, no fixed item, more games than places on the picture) and which menu items point to a door that does not exist.
+
 ## 0.97.1 (2026-12-27)
 
 - Download packages: each one carries its own `FILE_ID.DIZ` naming the system and how to install it.

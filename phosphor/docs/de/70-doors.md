@@ -41,3 +41,7 @@ In der Steuer-Oberfläche steht unter **System → Doors** oben die Karte „Rei
 - Eine **doppelt vergebene Taste** wird rot markiert. Gespeichert wird erst, wenn jede Taste nur einmal vorkommt.
 
 Danach „Prüfen & speichern“. Die Änderung gilt beim nächsten Öffnen des Spielemenüs.
+
+## Wenn ein Spiel im Menü fehlt
+
+System → Doors zeigt oben **Hinweise zum Door-Menü**: eine schon belegte Taste, ein fehlender fester Menüpunkt (dann unter „Menüs“ einen Punkt mit `door:Taste` ergänzen), mehr Spiele als Plätze im Bild oder ein Menüpunkt für ein Door, das es nicht gibt. Die Hinweise erscheinen beim Öffnen der Seite und nach dem Speichern.

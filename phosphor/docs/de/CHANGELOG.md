@@ -1,5 +1,9 @@
 # Änderungen nach Version
 
+## 0.98.0 (2026-12-27)
+
+- **Hinweise zum Door-Menü:** System → Doors sagt jetzt, warum ein Spiel im Menü „doors“ fehlt (Taste belegt, fester Menüpunkt fehlt, mehr Spiele als Plätze im Bild) und welche Menüpunkte auf ein Door zeigen, das es nicht gibt.
+
 ## 0.97.1 (2026-12-27)
 
 - Download-Pakete: Jedes hat eine eigene `FILE_ID.DIZ` mit System und Installationsschritt.
