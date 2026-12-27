@@ -11,7 +11,7 @@ Old BBS CDs (shareware collections) can be offered as file areas, straight from 
 2. In the backend open **Areas → CD drive**, choose the file and click **Look inside**: you see the number of files and directories.
 3. Set title, visibility level and download level, then **Insert disc**.
 
-A folder **“CD: title”** appears with one file area per directory. Descriptions come from the index files on the disc (`FILES.BBS`, `00_INDEX.TXT` …) and from `FILE_ID.DIZ` inside ZIP archives.
+A folder **“CD: title”** appears with one file area per directory. Descriptions come from the index files on the disc (`FILES.BBS`, `00_INDEX.TXT` …) from the file database `FILES.DAT` (for example on Night Owl CDs) and from `FILE_ID.DIZ` inside ZIP archives. For a disc that is already inserted, **Read descriptions again** fetches them without touching the areas.
 
 ## Good to know
 

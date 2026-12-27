@@ -98,7 +98,7 @@ class Data:
               "theme_create", "theme_delete", "theme_set", "language_create", "language_delete", "language_set",
               "plugin_enable", "plugin_settings", "plugin_install", "plugin_remove", "allow_root",
               "homepage_save", "homepage_look", "homepage_preview",
-              "cd_preview", "cd_insert", "cd_eject"}
+              "cd_preview", "cd_insert", "cd_eject", "cd_describe"}
 
     def __init__(self, base: Path):
         self.progress: Dict[str, Any] = {}      # Stand eines langen Vorgangs, von der Oberfläche nebenher abgefragt
@@ -675,6 +675,20 @@ class Data:
             storage = Storage(self.base, db, cfg.file_roots, cfg.files_dir)
             return {"ok": True, **cdrom.insert(db, storage, cfg, sysop["id"], str(source), _text(title, "Titel", 26),
                                               read_level, download_level)}
+        except OSError as exc:
+            raise ValueError("Nicht lesbar: %s" % exc)
+        finally:
+            db.close()
+
+    def cd_describe(self, id: Any = None) -> Dict[str, Any]:
+        from . import cdrom
+        from .db import Database
+        from .storage import Storage
+        cfg = self._config()
+        db = Database(self.base / "data" / "bbs.db")
+        try:
+            storage = Storage(self.base, db, cfg.file_roots, cfg.files_dir)
+            return {"ok": True, **cdrom.redescribe(db, storage, cfg, str(_int(id, "CD", 1, 10**9)))}
         except OSError as exc:
             raise ValueError("Nicht lesbar: %s" % exc)
         finally:

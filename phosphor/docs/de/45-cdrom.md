@@ -11,7 +11,7 @@ Alte BBS-CDs (Shareware-Sammlungen) lassen sich als Dateibereiche anbieten: dire
 2. Im Backend **Bereiche → CD-Laufwerk** öffnen, die Datei wählen und auf **Ansehen** klicken: Du siehst die Zahl der Dateien und Verzeichnisse.
 3. Titel, Sichtstufe und Download-Stufe einstellen, dann **CD einlegen**.
 
-Es entsteht ein Ordner **„CD: Titel“** mit einem Dateibereich je Verzeichnis. Beschreibungen kommen aus den Indexdateien der CD (`FILES.BBS`, `00_INDEX.TXT` …) und aus `FILE_ID.DIZ` in ZIP-Archiven.
+Es entsteht ein Ordner **„CD: Titel“** mit einem Dateibereich je Verzeichnis. Beschreibungen kommen aus den Indexdateien der CD (`FILES.BBS`, `00_INDEX.TXT` …) aus der Dateidatenbank `FILES.DAT` (zum Beispiel auf den Night-Owl-CDs) und aus `FILE_ID.DIZ` in ZIP-Archiven. Für eine schon eingelegte CD holt **Beschreibungen neu einlesen** sie nach, ohne die Bereiche anzutasten.
 
 ## Gut zu wissen
 

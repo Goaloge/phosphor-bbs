@@ -99,6 +99,20 @@ class CdTests(unittest.TestCase):
             bad.write_bytes(b"\0" * 20 * S)
             iso9660.entries(bad)
 
+    def test_catalog_of_night_owl_discs(self):
+        def record(name, folder, short, long):
+            body = bytearray(220)
+            body[0:len(name)] = name
+            body[17:17 + len(folder) + 3] = b"H:\\" + folder
+            body[96:96 + len(short)] = short
+            body[156:156 + len(long)] = long
+            return b"\xfa\xfa" + len(body).to_bytes(2, "little") * 2 + bytes(body)
+        data = b"a\0kopf" + record(b"DOOM.ZIP", b"GAMES", b"Kurz", b"Das lange Spiel") + record(b"X.ZIP", b"001A", b"Nur kurz", b"")
+        self.assertEqual(cdrom.parse_catalog(data), {("GAMES", "doom.zip"): "Das lange Spiel", ("001A", "x.zip"): "Nur kurz"})
+        self.insert()
+        self.db.conn.execute("UPDATE files SET description=''")
+        self.assertEqual(cdrom.redescribe(self.db, self.storage, self.cfg, "1")["changed"], 2)
+
     def test_insert_read_and_eject(self):
         result = self.insert()
         self.assertEqual((result["files"], result["areas"], result["described"]), (3, 2, 2))

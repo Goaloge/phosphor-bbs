@@ -1957,8 +1957,12 @@ function cdCard(done) {
           if (!(await askConfirm("CD auswerfen? Die Dateibereiche verschwinden, die CD-Datei bleibt liegen.", {ok:"Auswerfen"}))) return;
           act(eject, async () => { await op("cd_eject", {id: c.id}); toast("CD ausgeworfen."); load(); done(); });
         }}, "Auswerfen");
+        const again = el("button", {type:"button", class:"b sec sm", onclick: () => act(again, async () => {
+          const r = await op("cd_describe", {id: c.id});
+          toast("Beschreibungen gelesen: " + r.described);
+        })}, "Beschreibungen neu einlesen");
         return el("div", {class:"row", style:"gap:8px;justify-content:space-between;padding:4px 0"},
-          el("span", {}, el("b", {}, c.title), " · " + c.files + " · " + mb(c.size) + " · " + c.source + (c.missing ? " (fehlt)" : "")), eject);
+          el("span", {}, el("b", {}, c.title), " · " + c.files + " · " + mb(c.size) + " · " + c.source + (c.missing ? " (fehlt)" : "")), el("span", {class:"row", style:"gap:8px"}, again, eject));
       })) : el("p", {class:"h"}, "Noch keine CD eingelegt."));
   }
   load();

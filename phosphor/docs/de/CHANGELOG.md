@@ -1,5 +1,10 @@
 # Änderungen nach Version
 
+## 1.0.8 (2026-12-27)
+
+- **Behoben:** Lange Namen von Bereichen und Ordnern werden in der Liste nicht mehr nach 22 Zeichen abgeschnitten; die Fußzeile passt in 80 Spalten.
+- **Neu:** Das CD-Laufwerk liest die Dateidatenbank `FILES.DAT` (Night-Owl-CDs) und kann die Beschreibungen einer eingelegten CD nachladen.
+
 ## 1.0.7 (2026-12-27)
 
 - **Behoben:** „DOSBox zum Einrichten öffnen“ zeigt das Fenster auch dann auf dem Desktop des BBS-Rechners, wenn das Backend über SSH läuft, und meldet, wenn keins aufgehen kann.

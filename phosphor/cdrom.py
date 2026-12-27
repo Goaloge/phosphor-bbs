@@ -206,6 +206,75 @@ def _diz(source: Path, entry: iso9660.Entry) -> str:
     return ""
 
 
+def _text(record: bytes, at: int) -> str:
+    return record[at:at + 200].split(b"\0")[0].decode("cp437", "replace").strip() if len(record) > at else ""
+
+
+def parse_catalog(data: bytes) -> Dict[Tuple[str, str], str]:
+    """Die Dateidatenbank mancher Sammlungen (`FILES.DAT`, u. a. auf den Night-Owl-CDs): Sätze mit Kennung FA FA,
+    doppelt angegebener Länge, Dateiname, Ordner, Kurz- und Langbeschreibung. Schlüssel: (Ordner, Dateiname)."""
+    out: Dict[Tuple[str, str], str] = {}
+    at = data.find(b"\xfa\xfa")
+    while at >= 0:
+        size = data[at + 2:at + 4]
+        if size == data[at + 4:at + 6] and len(size) == 2:
+            record = data[at:at + 6 + int.from_bytes(size, "little")]
+            name = _text(record, 6).lower()
+            desc = _text(record, 162) or _text(record, 102)
+            where = record.find(b":\\")
+            folder = _text(record, where + 2).upper() if where > 0 else ""
+            if name and desc:
+                out[(folder, name)] = descriptions.clean(desc, False)
+        at = data.find(b"\xfa\xfa", at + 2)
+    return out
+
+
+def _catalog(source: Path, found: Dict[str, iso9660.Entry]) -> Dict[Tuple[str, str], str]:
+    for rel, entry in found.items():
+        if rel.rpartition("/")[2].lower() == "files.dat" and 0 < entry.size <= 20 * 1024 * 1024:
+            with _read(source, entry) as fh:
+                out = parse_catalog(fh.read())
+            if out:
+                return out
+    return {}
+
+
+def _describe(source: Path, entry: iso9660.Entry, listed: Dict[str, str], catalog: Dict[Tuple[str, str], str]) -> str:
+    folder, _, short = entry.path.rpartition("/")
+    return (listed.get(short.lower()) or catalog.get((folder.upper(), short.lower())) or _diz(source, entry)
+            )[:descriptions.FULL_DESC]
+
+
+def redescribe(db: Any, storage: Any, cfg: Any, cid: str) -> Dict[str, Any]:
+    """Die Beschreibungen einer eingelegten CD neu lesen; Bereiche, Trennzeilen und Zähler bleiben."""
+    disc = discs(storage.base).get(str(cid))
+    if disc is None:
+        raise CdError("Diese CD ist nicht eingelegt.")
+    source = check_source(storage, disc["source"])
+    found = contents(source)
+    catalog = _catalog(source, found)
+    rows = {r["stored"].split(":", 2)[2]: (r["id"], r["description"]) for r in map(dict, db.conn.execute(
+        "SELECT id, stored, description FROM files WHERE stored LIKE ?", ("%s%d:%%" % (PREFIX, int(cid)),)))}
+    changed = described = 0
+    db.conn.execute("BEGIN")
+    try:
+        for entries in _groups(found).values():
+            listed = _listing(source, entries, cfg)
+            for entry in entries:
+                if entry.path not in rows:
+                    continue
+                desc = _describe(source, entry, listed, catalog)
+                described += bool(desc)
+                if desc and desc != rows[entry.path][1]:
+                    db.conn.execute("UPDATE files SET description=? WHERE id=?", (desc, rows[entry.path][0]))
+                    changed += 1
+        db.conn.execute("COMMIT")
+    except BaseException:
+        db.conn.execute("ROLLBACK")
+        raise
+    return {"files": len(rows), "described": described, "changed": changed}
+
+
 def insert(db: Any, storage: Any, cfg: Any, uploader_id: int, text: str, title: str = "",
            read_level: int = 0, download_level: int = 10) -> Dict[str, Any]:
     """Die CD als Ordner „CD: Titel“ mit einem Dateibereich je Verzeichnis anlegen."""
@@ -226,6 +295,7 @@ def insert(db: Any, storage: Any, cfg: Any, uploader_id: int, text: str, title: 
         cid = str(int(cid) + 1)
     newest = int(time.time()) - OLD
     described = 0
+    catalog = _catalog(source, found)
     db.conn.execute("BEGIN")
     try:
         folder = db.create_folder("f", None, "CD: " + title, "Nur zum Herunterladen")
@@ -238,9 +308,9 @@ def insert(db: Any, storage: Any, cfg: Any, uploader_id: int, text: str, title: 
             listed = _listing(source, entries, cfg)
             for entry in entries:
                 short = entry.path.rpartition("/")[2]
-                desc = listed.get(short.lower()) or _diz(source, entry)
+                desc = _describe(source, entry, listed, catalog)
                 described += bool(desc)
-                fid = db.add_file(area, short, desc[:descriptions.FULL_DESC], entry.size, "", uploader_id)
+                fid = db.add_file(area, short, desc, entry.size, "", uploader_id)
                 db.conn.execute("UPDATE files SET stored=?, uploaded=? WHERE id=?",
                                 ("%s%s:%s" % (PREFIX, cid, entry.path), min(entry.date or newest, newest), fid))
         known[cid] = {"source": str(source), "title": title, "folder": folder, "inserted": int(time.time()),

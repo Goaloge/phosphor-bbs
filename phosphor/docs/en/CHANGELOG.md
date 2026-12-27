@@ -1,5 +1,10 @@
 # Changes by version
 
+## 1.0.8 (2026-12-27)
+
+- **Fixed:** Long area and folder names are no longer cut after 22 characters in the list; the footer fits into 80 columns.
+- **New:** The CD drive reads the file database `FILES.DAT` (Night Owl CDs) and can reload the descriptions of an inserted disc.
+
 ## 1.0.7 (2026-12-27)
 
 - **Fixed:** “Open DOSBox for setup” now shows the window on the BBS computer’s desktop even when the backend runs over SSH, and says so when no window can open.

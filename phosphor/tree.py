@@ -6,6 +6,8 @@ Ordner, in denen mindestens ein für sie sichtbarer Bereich liegt; Sysops sehen 
 """
 from __future__ import annotations
 
+import re
+
 from typing import Any, Awaitable, Callable, Dict, List, Optional, Tuple
 
 from . import listview
@@ -36,6 +38,16 @@ def entries(db, kind: str, level: int, user_id: int):
             fid, depth = f["parent_id"] if f["parent_id"] in by_id else None, depth + 1
     shown = [f for f in folders if f["id"] not in hidden and (f["areas_inside"] or level >= 200)]
     return shown, areas, by_id
+
+
+def name_width(labels: List[str], columns: int) -> int:
+    """Breite der Namensspalte: so breit wie der längste Name (mindestens 22), solange die Zahlen noch daneben passen."""
+    return min(max([22] + [len(x) for x in labels]), max(22, columns - 41))
+
+
+def widen(header: str, extra: int) -> str:
+    """Die Spaltenüberschrift mitwachsen lassen: die erste große Lücke (hinter „Bereich“) wird länger."""
+    return re.sub(r" {3,}", lambda m: m.group(0) + " " * extra, header, count=1)
 
 
 def heading_line(title: str, columns: int, template: str = "", char: str = "") -> str:
@@ -124,18 +136,26 @@ async def browse(s, kind: str, open_area: OpenArea, title_key: str, header_key: 
                 above[n] = heading_line(title, s.term.width, s.t("list.heading"), s.t("list.heading.char"))
             previous = title
 
+        def label_of(what: str, item: Dict[str, Any]) -> str:
+            label = "[+] " + item["name"] if what == "f" else item["name"]
+            if kind == "m" and what == "a":
+                label = ("  " if item["id"] in off else "* ") + label       # * = abonniert
+            return label
+
+        wide = name_width([label_of(what, item) for what, item in rows], s.term.width)
+        gap = 1 if wide > 22 else 0                                      # lange Namen: Abstand zur Zahl
+        columns = widen(s.t(header_key), wide + gap - 22)
+
         def lines(n: int) -> List[str]:
             return ([listview.HEADING + above[n]] if n in above else []) + [line(n)]
 
         def line(n: int) -> str:
             what, item = rows[n]
             new = item[key_new if what == "a" else "new"]
-            label = "[+] " + item["name"] if what == "f" else item["name"]
-            if kind == "m" and what == "a":
-                label = ("  " if item["id"] in off else "* ") + label       # * = abonniert
-            return s.t("list.row.area" if what == "a" else "list.row.folder", nr="%2d" % (n + 1), name=esc(label[:22].ljust(22)),
+            label = label_of(what, item)
+            return s.t("list.row.area" if what == "a" else "list.row.folder", nr="%2d" % (n + 1), name=esc(label[:wide].ljust(wide) + " " * gap),
                        total="%5d" % item["total"], new="%4d" % new, newcolor=s.t("list.new" if new else "list.zero"),
-                       desc=esc(item["description"][:max(0, s.term.width - 42)]))   # bis an den Rahmen
+                       desc=esc(item["description"][:max(0, s.term.width - 20 - wide - gap)]))   # bis an den Rahmen
 
         extra = await pre_header() if pre_header else ""
         if kind == "m" and (only or word):
@@ -143,11 +163,11 @@ async def browse(s, kind: str, open_area: OpenArea, title_key: str, header_key: 
             shown += [s.t("tree.sub.filter.find", word=esc(word))] if word else []
             extra = (extra or "") + s.t("tree.sub.filter", what=" · ".join(shown)) + "\n"
         path = s.t("tree.path", path=esc(" / ".join(breadcrumb(by_id, cur)))) + "\n" if cur is not None else ""
-        head = s.t(title_key) + "\n" + (extra or "") + path + s.t(header_key) + "\n"
+        head = s.t(title_key) + "\n" + (extra or "") + path + columns + "\n"
         if rows and listview.enabled(s):                                  # Lightbar: Pfeile, Bild auf/ab, Enter öffnet
             info = [x for x in (extra or "").split("\n") + path.split("\n") if x]
             layout = listview.Layout("head_messages" if kind == "m" else "head_files", listview.plain_title(s.t(title_key)),
-                                     s.t(header_key), tuple(info))
+                                     columns, tuple(info))
             ev, at = await listview.pick(s, len(rows), lines, header=head, hint=s.t("tree.hint.sub" if kind == "m" else "tree.hint"),
                                          keys="SFAN/" if kind == "m" else "", start=last.get(cur, 0), layout=layout)
             if ev in ("S", "A", "N"):
