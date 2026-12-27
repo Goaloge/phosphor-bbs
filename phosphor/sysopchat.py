@@ -14,6 +14,7 @@ import secrets
 import time
 from typing import Dict, List, NamedTuple, Optional, Tuple
 
+from . import push
 from . import listview
 from .chat import in_hours
 from .menus import action
@@ -572,7 +573,9 @@ async def call_sysop(s) -> None:
         return await s.say("chat.page.wait")
     from . import control
     if not sysops_online(server, s) and not control.panel_alive(server.base_dir):
+        push.send(cfg, "missed", s.user, s.via)
         return await s.say("chat.page.none")
+    push.send(cfg, "page", s.user, s.via)
     call = calls[s] = Call(s)
     _recent(server)[call.id] = call
     call.alerts = asyncio.ensure_future(_alert_loop(call))

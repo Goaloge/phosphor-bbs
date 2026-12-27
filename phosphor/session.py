@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from . import choice
-from . import report
+from . import push, report
 from . import holidays
 
 import asyncio
@@ -611,6 +611,7 @@ class Session:
         log.info("node %d: neuer Benutzer %s", self.node, handle)
         self._registration_mails(self.user)
         report.new_user(cfg, self.user, self.via)
+        push.send(cfg, "new_user", self.user, self.via)
         await self.server.plugins.emit("user_registered", session=self, user=self.user)
         await self.say("reg.done")
         if verify.active(cfg):
@@ -719,6 +720,7 @@ class Session:
             raise LogoutRequest()
         log.info("node %d: %s angemeldet von %s", self.node, user["handle"], self.ip)
         await self.server.plugins.emit("login", session=self)
+        push.send(self.server.config, "login", self.user, self.via)
         if previous:
             when = profile.format_time(previous)
             await self.say("login.welcome", last=when)

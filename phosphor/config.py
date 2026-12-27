@@ -78,6 +78,10 @@ class Config:
     report_email: str = ""           # Adresse, an die die BBS dem Sysop Mails schickt (braucht relay_host und relay_from)
     notify_email_new_user: bool = False  # E-Mail an report_email bei jeder neuen Anmeldung
     report_days: int = 0             # Statistik per E-Mail an report_email alle N Tage (7 = wöchentlich, 0 = aus)
+    ntfy_url: str = ""               # Push aufs Handy: volle ntfy-Adresse, z. B. https://ntfy.sh/mein-geheimes-thema (leer = aus)
+    push_login: bool = True          # Push, wenn sich jemand (kein Sysop) einloggt
+    push_new_user: bool = True       # Push bei neuer Anmeldung
+    push_page: bool = True           # Push beim Sysop-Ruf
     welcome_mail: bool = True        # neue Benutzer bekommen eine Willkommens-Post
     max_logins_per_user: int = 0     # gleichzeitige Anmeldungen je Konto (0 = unbegrenzt); Sysops ausgenommen
     login_attempts: int = 3

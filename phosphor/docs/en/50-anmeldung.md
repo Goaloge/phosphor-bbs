@@ -77,3 +77,11 @@ Under **Settings → Users & login → E-mail reports**:
 - `report_email`: your address. Outgoing mail (`relay_host`, `relay_from`) must be set up.
 - `notify_email_new_user`: e-mail on every new registration with handle, place and connection. No e-mail address, real name or IP.
 - `report_days`: statistics every N days (7 = weekly): calls, new users, new messages and files, pending approvals, busiest boards, free space. The first mail is sent right after switching on.
+
+## Push to your phone (ntfy)
+
+1. Install the **ntfy** app (iPhone or Android) and subscribe to a topic with a long random name.
+2. Under **Settings → Users & login → Push notifications** set `ntfy_url` to `https://ntfy.sh/<your topic>`.
+3. Choose what is reported: `push_login`, `push_new_user`, `push_page`.
+
+A topic has no password: whoever knows the name can read it. Only handle, connection type and time are sent. Sysop logins are not reported. If somebody pages the sysop while nobody is available, you still get a push.

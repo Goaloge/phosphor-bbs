@@ -1,5 +1,9 @@
 # Änderungen nach Version
 
+## 1.0.11 (2026-12-28)
+
+- **Neu:** Push-Meldungen aufs Handy über ntfy (`ntfy_url`): Login, neue Anmeldung, Sysop-Ruf.
+
 ## 1.0.10 (2026-12-28)
 
 - **Neu:** E-Mail an den Sysop bei jeder neuen Anmeldung (`notify_email_new_user`) und Statistik per E-Mail, etwa wöchentlich (`report_days`), an `report_email`.

@@ -70,3 +70,11 @@ Unter **Einstellungen → Benutzer & Anmeldung → E-Mail-Berichte**:
 - `report_email`: deine Adresse. Voraussetzung ist der Mail-Versand (`relay_host`, `relay_from`).
 - `notify_email_new_user`: E-Mail bei jeder neuen Anmeldung, mit Handle, Ort und Verbindung. E-Mail-Adresse, Klarname und IP stehen nicht darin.
 - `report_days`: Statistik alle N Tage (7 = wöchentlich): Anrufe, neue Benutzer, neue Nachrichten und Dateien, offene Freigaben, aktivste Bretter, freier Platz. Die erste Mail geht gleich nach dem Einschalten raus.
+
+## Push aufs Handy (ntfy)
+
+1. Die App **ntfy** installieren (iPhone oder Android) und ein Thema mit einem langen Zufallsnamen abonnieren.
+2. Unter **Einstellungen → Benutzer & Anmeldung → Push-Meldungen** bei `ntfy_url` `https://ntfy.sh/<dein Thema>` eintragen.
+3. Wählen, was gemeldet wird: `push_login`, `push_new_user`, `push_page`.
+
+Ein Thema hat kein Passwort: Wer den Namen kennt, liest mit. Gesendet werden nur Handle, Verbindungsart und Uhrzeit. Sysop-Logins werden nicht gemeldet. Ruft jemand den Sysop, während niemand erreichbar ist, kommt trotzdem ein Push.

@@ -1,5 +1,9 @@
 # Changes by version
 
+## 1.0.11 (2026-12-28)
+
+- **New:** push notifications to your phone via ntfy (`ntfy_url`): login, new registration, sysop page.
+
 ## 1.0.10 (2026-12-28)
 
 - **New:** E-mail to the sysop on every new registration (`notify_email_new_user`) and statistics by e-mail, e.g. weekly (`report_days`), to `report_email`.

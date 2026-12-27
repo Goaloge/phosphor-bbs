@@ -116,6 +116,10 @@ GROUPS: List[Tuple[str, List[Tuple[str, str, str, str, int, int]]]] = [
         ("verify_daily", "int", "Neue Codes pro Konto und Tag", "", 1, 50),
         ("min_age", "int", "Mindestalter", "0 = kein Mindestalter. Sonst wird das Geburtsdatum verlangt.", 0, 120),
         ("notify_sysop_new_user", "bool", "Sysops bei Registrierung benachrichtigen", "Sie bekommen eine Post mit Name, E-Mail, Ort und Herkunft.", 0, 0),
+        ("ntfy_url", "str", "ntfy-Adresse für Push", "z. B. https://ntfy.sh/ein-langer-zufallsname. Dasselbe Thema in der ntfy-App abonnieren. Leer = aus.", 0, 200),
+        ("push_login", "bool", "Push bei Login", "Eigene Logins (Sysop) werden nicht gemeldet.", 0, 0),
+        ("push_new_user", "bool", "Push bei neuer Anmeldung", "", 0, 0),
+        ("push_page", "bool", "Push beim Sysop-Ruf", "", 0, 0),
         ("welcome_mail", "bool", "Willkommens-Post an neue Benutzer", "", 0, 0),
         ("report_email", "str", "E-Mail-Adresse für Berichte", "Dorthin schickt die BBS dir Mails. Braucht relay_host und relay_from (Mail-Versand).", 0, 200),
         ("notify_email_new_user", "bool", "E-Mail bei neuer Anmeldung", "Mit Handle, Ort und Verbindung; ohne E-Mail-Adresse, Klarname und IP.", 0, 0),
@@ -296,6 +300,7 @@ SUBTABS = {
         ("Fragen", "reg_fields reg_required reg_question1 reg_question2 reg_question3"),
         ("Passwörter", "min_password pw_require_upper pw_require_digit pw_require_symbol pw_max_age_days password_reset"),
         ("E-Mail-Berichte", "report_email notify_email_new_user report_days"),
+        ("Push-Meldungen", "ntfy_url push_login push_new_user push_page"),
         ("E-Mail-Prüfung", "email_verify verify_level verify_minutes verify_daily"),
         ("Anmelden", "matrix_login start_menu mouse max_logins_per_user login_attempts idle_timeout login_timeout ftp_anonymous"),
         ("Sperren", "dnsbl block_countries ban_after_fails ban_minutes conn_ban_count conn_ban_window ban_command"),
@@ -374,6 +379,8 @@ def validate_config(values: Dict[str, Any], base: Config, instance: Optional[Pat
                         raise ValueError("Ein Name (blue, cyan, green, red, magenta, brown, gray, black) oder ein Code wie |17|15")
                 if key == "theme" and not re.fullmatch(r"[A-Za-z0-9_.-]+", v):
                     raise ValueError("Nur Buchstaben, Ziffern, _ . -")
+                if key == "ntfy_url" and v and not re.fullmatch(r"https?://[^\s]+/[^\s]+", v):
+                    raise ValueError("Volle Adresse mit Thema erwartet, z. B. https://ntfy.sh/thema")
                 if key in ("relay_from", "report_email") and v and not re.fullmatch(r"[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+", v):
                     raise ValueError("Keine gültige E-Mail-Adresse")
             elif kind == "text":

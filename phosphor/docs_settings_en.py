@@ -73,6 +73,10 @@ verify_minutes|Code valid (minutes)|
 verify_daily|New codes per account and day|
 min_age|Minimum age|0 = none. Otherwise the birth date is required.
 notify_sysop_new_user|Notify sysops of registrations|They receive mail with name, e-mail, place and origin.
+ntfy_url|ntfy address for push|e.g. https://ntfy.sh/a-long-random-name. Subscribe to the same topic in the ntfy app. Empty = off.
+push_login|Push on login|Your own (sysop) logins are not reported.
+push_new_user|Push on new registration|
+push_page|Push on sysop page|
 welcome_mail|Welcome mail to new users|
 report_email|E-mail address for reports|The BBS sends you mail there. Needs relay_host and relay_from (outgoing mail).
 notify_email_new_user|E-mail on new registrations|With handle, place and connection; without e-mail address, real name and IP.
