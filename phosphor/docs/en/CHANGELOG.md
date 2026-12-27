@@ -1,5 +1,11 @@
 # Changes by version
 
+## 1.0.0 (2026-12-27)
+
+**The first finished release.** Phosphor is in real use: callers via Telnet, SSH and browser, messages and files from several FidoNet-style networks, local doors and games on DoorParty, run from the control panel, with a manual in German and English.
+
+- Compared with 0.100.0 only the tests were improved.
+
 ## 0.100.0 (2026-12-27)
 
 - **Posting an advertisement:** your BBS’s own text goes to the chosen boards at a set interval (Einstellungen → Grundlagen → Werbetext).

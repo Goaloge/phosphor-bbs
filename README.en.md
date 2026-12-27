@@ -22,7 +22,7 @@ A **bulletin board system for telnet, SSH and the browser**, written in pure Pyt
 | Messages | Areas, private mail, full-screen editor with quoting, drafts and spell check, search, offline mail (QWK/QWKE) |
 | Files | Xmodem, Ymodem, Zmodem, queue, `FILE_ID.DIZ`, mass upload, archive viewing and extraction, ANSI gallery, folders on external disks |
 | Chat | Rooms, private chat, split-screen sysop chat with page banner, watching and taking over by the sysop |
-| Doors | Drop files, your own programs, DOS games via DOSBox-X; included: the multiplayer games **Funkstille** and **Spurlos** |
+| Doors | Drop files, your own programs, DOS games via DOSBox-X, game servers via RLogin (e.g. DoorParty); included: the multiplayer games **Funkstille** and **Spurlos** |
 | Networks | FidoNet (echomail, netmail, BinkP, hub, AreaFix, FileFix, TIC, nodelist), several networks side by side, QWK networking |
 | Services | NNTP, POP3, incoming SMTP, FTP (also anonymous), outgoing telnet, scheduled events |
 | Administration | Browser control panel, sysop menu, groups and access expressions, ratios, backup, logs |
@@ -31,6 +31,10 @@ A **bulletin board system for telnet, SSH and the browser**, written in pure Pyt
 
 ## Recently added
 
+- **Version 1.0**
+- **Advertisement** posted to chosen boards
+- **RLogin doors** with an SSH tunnel, for example for DoorParty
+- **Hub lists** show what is ordered and set up
 - **Control panel in German and English**
 - **Subscribing to boards** right in the board list
 - **Backups** with a second target (USB, network drive, cloud folder) in the control panel
@@ -89,7 +93,7 @@ Classic telnet is **not encrypted**, passwords travel in plain text. For the int
 
 ## Status and limits
 
-A hobby project under development. Developed and tested mainly on macOS and a Raspberry Pi. **Windows and other Linux systems have seen little testing**, as has interoperation with other FidoNet software. Bug reports are welcome.
+A hobby project, in real use since version 1.0. Developed and tested mainly on macOS and a Raspberry Pi. **Windows and other Linux systems have seen little testing**, as has interoperation with other FidoNet software. Bug reports are welcome.
 
 ## Documentation
 

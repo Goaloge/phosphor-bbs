@@ -1,10 +1,13 @@
 """Große Bündel (Rückstau) werden Paket für Paket verarbeitet, unbekannte Echos je nach Einstellung verworfen oder aufgehoben (0.46.0)."""
 import asyncio_quiet  # noqa: F401
 import asyncio
+import itertools
+import time
+from types import SimpleNamespace
+from unittest import mock
 import json
 import sys
 import tempfile
-import time
 import unittest
 import zipfile
 from pathlib import Path
@@ -168,26 +171,26 @@ class BundleSafetyTests(Base):
 
     async def test_long_toss_does_not_block_other_tasks(self):
         bundle(self.m.inbound / "b.mo0", [("WEATHER", 300)] * 40)
-        ticks = []
+        turns = []
 
-        async def ticker():
+        async def other():                               # zählt, wie oft eine zweite Aufgabe an die Reihe kommt
             while True:
-                ticks.append(time.monotonic())
-                await asyncio.sleep(0.01)
+                turns.append(1)
+                await asyncio.sleep(0)
 
-        t = asyncio.ensure_future(ticker())
+        t = asyncio.ensure_future(other())
+        clock = itertools.count()                        # jede Abfrage der Uhr ist eine Zehntelsekunde später
+        fake = SimpleNamespace(monotonic=lambda: next(clock) / 10, time=time.time, strftime=time.strftime,
+                               localtime=time.localtime, gmtime=time.gmtime, mktime=time.mktime, strptime=time.strptime)
         old = ftn.BIG_BUNDLE
         ftn.BIG_BUNDLE = 1000
         try:
-            start = time.monotonic()
-            await self.m.toss()
-            elapsed = time.monotonic() - start
+            with mock.patch.object(ftn, "time", fake):
+                await self.m.toss()
         finally:
             ftn.BIG_BUNDLE = old
             t.cancel()
-        gaps = [b - a for a, b in zip(ticks, ticks[1:])]
-        self.assertTrue(len(ticks) > 3 or elapsed < 0.2)
-        self.assertLess(max(gaps or [0]), 0.5)                          # nie lange am Stück blockiert
+        self.assertGreaterEqual(len(turns), 40)          # mindestens einmal je Paket, unabhängig vom Tempo des Rechners
 
 
 class PacketLimitTests(unittest.TestCase):

@@ -29,7 +29,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, macos-latest, ubuntu-24.04-arm]
+        # macos-latest (arm64) wird oft keinem Rechner zugeteilt und nach 15 Minuten abgebrochen
+        os: [windows-latest, macos-15-intel, ubuntu-24.04-arm]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4

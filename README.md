@@ -28,7 +28,7 @@ Eine **Mailbox (BBS) für Telnet, SSH und Browser** in reinem Python, inspiriert
 | Nachrichten | Bereiche, private Post, Vollbild-Editor mit Zitieren, Entwürfen und Rechtschreibprüfung, Suche, Offline-Mail (QWK/QWKE) |
 | Dateien | Xmodem, Ymodem, Zmodem, Warteschlange, `FILE_ID.DIZ`, Massupload, Archive ansehen und entpacken, ANSI-Galerie, Ordner auf externen Platten |
 | Chat | Räume, privat, Sysop-Chat mit geteiltem Bildschirm und Ruf-Banner, Zusehen und Übernehmen durch den Sysop |
-| Doors | Drop-Files, eigene Programme, DOS-Spiele über DOSBox-X; mitgeliefert: die Mehrspieler-Spiele **Funkstille** und **Spurlos** |
+| Doors | Drop-Files, eigene Programme, DOS-Spiele über DOSBox-X, Spieleserver per RLogin (z. B. DoorParty); mitgeliefert: die Mehrspieler-Spiele **Funkstille** und **Spurlos** |
 | Netze | FidoNet (Echomail, Netmail, BinkP, Hub, AreaFix, FileFix, TIC, Nodelist), mehrere Netze nebeneinander, QWK-Netz |
 | Dienste | NNTP, POP3, SMTP-Empfang, FTP (auch anonym), ausgehendes Telnet, zeitgesteuerte Ereignisse |
 | Verwaltung | Steuer-Oberfläche im Browser, Sysop-Menü, Gruppen und Zugriffs-Ausdrücke, Ratios, Sicherung, Protokolle |
@@ -37,6 +37,10 @@ Eine **Mailbox (BBS) für Telnet, SSH und Browser** in reinem Python, inspiriert
 
 ## Neu in den letzten Versionen
 
+- **Version 1.0**
+- **Werbetext** in ausgewählte Bretter verteilen
+- **RLogin-Doors** mit SSH-Tunnel, zum Beispiel für DoorParty
+- **Hub-Listen** zeigen, was bestellt und eingerichtet ist
 - **Steuer-Oberfläche auf Deutsch und Englisch**
 - **Bretter abonnieren** direkt in der Brettliste
 - **Sicherung** mit zweitem Ziel (USB, Netzlaufwerk, Cloud-Ordner) im Steuer-Fenster
@@ -136,7 +140,7 @@ Klassisches Telnet ist **unverschlüsselt**, Passwörter laufen im Klartext. Fü
 
 ## Stand und Grenzen
 
-Ein Hobbyprojekt in Entwicklung. Entwickelt und erprobt vor allem auf macOS und einem Raspberry Pi. **Windows und andere Linux-Systeme sind noch wenig erprobt**, ebenso das Zusammenspiel mit fremder FidoNet-Software. Fehlermeldungen sind willkommen.
+Ein Hobbyprojekt, seit Version 1.0 im echten Betrieb. Entwickelt und erprobt vor allem auf macOS und einem Raspberry Pi. **Windows und andere Linux-Systeme sind noch wenig erprobt**, ebenso das Zusammenspiel mit fremder FidoNet-Software. Fehlermeldungen sind willkommen.
 
 ## Dokumentation
 

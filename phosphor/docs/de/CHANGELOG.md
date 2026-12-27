@@ -1,5 +1,11 @@
 # Änderungen nach Version
 
+## 1.0.0 (2026-12-27)
+
+**Die erste fertige Version.** Phosphor läuft im echten Betrieb: Anrufer über Telnet, SSH und Browser, Nachrichten und Dateien aus mehreren FidoNet-artigen Netzen, lokale Doors und Spiele auf DoorParty, verwaltet über die Steuer-Oberfläche, mit Handbuch auf Deutsch und Englisch.
+
+- Gegenüber 0.100.0 nur Verbesserungen an den Tests.
+
 ## 0.100.0 (2026-12-27)
 
 - **Werbetext verteilen:** Ein eigener Text deiner BBS geht in einstellbarem Abstand in die gewählten Bretter (Einstellungen → Grundlagen → Werbetext).
