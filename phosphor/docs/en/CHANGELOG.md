@@ -1,5 +1,9 @@
 # Changes by version
 
+## 1.0.15 (2026-12-29)
+
+- **Fixed:** the “more” line no longer stays behind in text files, lists and pictures.
+
 ## 1.0.14 (2026-12-28)
 
 - **Changed:** the reply hint is spelled out in the message header, above the separator line.

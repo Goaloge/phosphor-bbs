@@ -181,13 +181,13 @@ async def help_manual(s, arg: str) -> None:
 async def _read_page(s, lines) -> None:
     size, count = max(5, s.term.height - 3), 0
     for n, line in enumerate(lines, 1):
-        await s.term.send(esc(line) + "\n")
+        await s.term.send("|07" + esc(line) + "\n")
         count += 1
         if count >= size and n < len(lines):
             count = 0
             await s.say("msg.more", nl=False)
             key = await s.term.read_key()
-            await s.term.send("|07\n")
+            await s.term.send("\r\x1b[K" if s.term.ansi else "|07\n")                  # Weiter-Zeile wieder entfernen
             if key.upper() == "Q":
                 break
     await s.pause()

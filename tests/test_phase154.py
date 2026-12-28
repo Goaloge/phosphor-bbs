@@ -2,7 +2,7 @@
 import asyncio
 import unittest
 
-from phosphor import ftn, messages, msgansi
+from phosphor import files, ftn, messages, msgansi
 
 # Zwei Zeilen Schriftzug, wie Mystic sie verschickt: jeder Umbruch wird mit „Cursor hoch“ zurückgenommen.
 ART = "\x1b[0m\x1b[1;1HAAAA\n\x1b[A\x1b[4CBBBB\x1b[B\x1b[8D\x1b[1;30mchfbbs.net\n... Tagline |07 bleibt\n * Origin: x (64:500/1)"
@@ -106,6 +106,28 @@ class RuleTests(unittest.TestCase):
         self.assertEqual(self.line("|04" + "-" * 79 + "|07", 40), "|04" + "-" * 39 + "|07\n")
         self.assertEqual(self.line("|12==="), "|12===|07\n")
         self.assertEqual(self.line(" "), "")
+
+class FilePagerTests(unittest.TestCase):
+    def test_prompt_is_removed(self):
+        out = []
+
+        class Term:
+            ansi = True
+
+            async def send(self, value, ctx=None):
+                out.append(value)
+
+            async def read_key(self):
+                return " "
+
+        class Session:
+            term = Term()
+
+            async def say(self, key, nl=True):
+                out.append("WEITER")
+
+        asyncio.run(files._paged_lines(Session(), ["a", "b", "c"], 2))
+        self.assertEqual(out, ["a\n", "b\n", "WEITER", "\r\x1b[K", "c\n"])
 
 
 if __name__ == "__main__":

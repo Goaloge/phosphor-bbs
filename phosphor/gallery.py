@@ -115,7 +115,7 @@ async def show_picture(s, picture: Dict[str, Any]) -> None:
         if start + step < len(rows):
             await s.say("msg.more", nl=False)
             key = await s.term.read_key()
-            await s.term.send("|07\n")
+            await s.term.send("\r\x1b[K" if s.term.ansi else "|07\n")                  # Weiter-Zeile wieder entfernen
             if key.upper() == "Q" or key == "ESC":
                 return
     await s.say("gallery.caption", title=esc(picture["title"]), by=esc(_by(picture)))

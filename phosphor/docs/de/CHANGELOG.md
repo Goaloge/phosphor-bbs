@@ -1,5 +1,9 @@
 # Änderungen nach Version
 
+## 1.0.15 (2026-12-29)
+
+- **Behoben:** Beim Weiterblättern in Textdateien, Listen und Gemälden bleibt die „weiter“-Zeile nicht mehr stehen.
+
 ## 1.0.14 (2026-12-28)
 
 - **Geändert:** Der Hinweis auf Antworten steht ausformuliert im Nachrichtenkopf, über der Trennlinie.
