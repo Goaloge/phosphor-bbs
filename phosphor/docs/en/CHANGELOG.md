@@ -1,5 +1,9 @@
 # Changes by version
 
+## 1.0.17 (2026-12-29)
+
+- **Fixed:** after “more” in text files, lists and pictures the text stayed dark grey (introduced in 1.0.15).
+
 ## 1.0.16 (2026-12-29)
 
 - **New:** frame animations and blinking in texts (`|AN[…]`, `|BL[…]`) and in the ANSI editor.

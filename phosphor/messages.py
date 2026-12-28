@@ -98,7 +98,7 @@ def wrap_lines(lines: List[str], width: int) -> List[str]:
 
 async def _drop_more(s) -> None:
     """Die Weiter-Zeile wieder entfernen, damit Text und Bilder ohne Lücke weiterlaufen (ohne ANSI: neue Zeile)."""
-    await s.term.send("\r\x1b[K" if s.term.ansi else "|07\n")
+    await s.term.send("|07\r\x1b[K" if s.term.ansi else "|07\n")
 
 
 async def _paged(s, lines: List[str], limit: int) -> bool:

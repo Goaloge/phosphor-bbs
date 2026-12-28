@@ -127,7 +127,7 @@ class FilePagerTests(unittest.TestCase):
                 out.append("WEITER")
 
         asyncio.run(files._paged_lines(Session(), ["a", "b", "c"], 2))
-        self.assertEqual(out, ["a\n", "b\n", "WEITER", "\r\x1b[K", "c\n"])
+        self.assertEqual(out, ["a\n", "b\n", "WEITER", "|07\r\x1b[K", "c\n"])
 
 
 if __name__ == "__main__":

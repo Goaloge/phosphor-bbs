@@ -187,7 +187,7 @@ async def _read_page(s, lines) -> None:
             count = 0
             await s.say("msg.more", nl=False)
             key = await s.term.read_key()
-            await s.term.send("\r\x1b[K" if s.term.ansi else "|07\n")                  # Weiter-Zeile wieder entfernen
+            await s.term.send("|07\r\x1b[K" if s.term.ansi else "|07\n")                  # Weiter-Zeile wieder entfernen
             if key.upper() == "Q":
                 break
     await s.pause()

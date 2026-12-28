@@ -1,5 +1,9 @@
 # Änderungen nach Version
 
+## 1.0.17 (2026-12-29)
+
+- **Behoben:** Nach „weiter“ in Textdateien, Listen und Gemälden blieb die Schrift dunkelgrau (Fehler aus 1.0.15).
+
 ## 1.0.16 (2026-12-29)
 
 - **Neu:** Bildfolgen und Blinken in Texten (`|AN[…]`, `|BL[…]`) und im ANSI-Editor.
