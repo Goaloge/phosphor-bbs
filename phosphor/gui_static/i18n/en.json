@@ -2149,5 +2149,14 @@
 "Alle ankreuzen": "Tick all",
 "Angekreuzte bestellen": "Order ticked",
 "Angekreuzte abbestellen": "Cancel ticked",
-"AreaFix": "AreaFix"
+"AreaFix": "AreaFix",
+"Höchstens 8 Lauftexte und Animationen je Bild.": "At most 8 tickers and animations per picture.",
+"Lauftexte und Animationen": "Tickers and animations",
+"Animation {}": "Animation {}",
+"+ Animation": "+ Animation",
+"+ Blinken": "+ Blink",
+"Einzelbilder": "Frames",
+"Mit Komma getrennt, höchstens 16. Ein leeres Bild lässt die Stelle leer (Blinken).": "Separated by commas, at most 16. An empty frame leaves the spot blank (blinking).",
+"Tempo (Bilder/s)": "Speed (frames/s)",
+"Animation": "Animation"
 }

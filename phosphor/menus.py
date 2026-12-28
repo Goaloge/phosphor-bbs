@@ -427,8 +427,8 @@ def fit_art(art: str, height: int, keep: int = 0) -> str:
     Bildschirmzeile bleibt der automatische Umbruch aus, damit das Zeichen in der Ecke nichts verschiebt."""
     if re.search(r"\x1b\[[0-9;]*[Hf]", art):                  # Bild mit eigener Positionierung: nicht anfassen
         return art
-    found = "".join(m.group(0) for m in ticker.TOKEN.finditer(art))
-    lines = ticker.TOKEN.sub("", art).replace("|CR", "\n").replace("\r", "").split("\n")
+    found = "".join(m.group(0) for m in ticker.ALL.finditer(art))
+    lines = ticker.ALL.sub("", art).replace("|CR", "\n").replace("\r", "").split("\n")
     seen = lambda line: _CODES.sub("", line).rstrip()
     while lines and not seen(lines[-1]):
         lines.pop()

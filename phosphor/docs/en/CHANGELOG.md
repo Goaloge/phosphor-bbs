@@ -1,5 +1,9 @@
 # Changes by version
 
+## 1.0.16 (2026-12-29)
+
+- **New:** frame animations and blinking in texts (`|AN[…]`, `|BL[…]`) and in the ANSI editor.
+
 ## 1.0.15 (2026-12-29)
 
 - **Fixed:** the “more” line no longer stays behind in text files, lists and pictures.

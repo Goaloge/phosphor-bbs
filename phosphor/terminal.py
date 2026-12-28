@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import asyncio
 import re
-from typing import Dict, Optional
+from typing import Any, Dict, Optional
 
 from . import ticker
 from .telnet import IdleTimeout, TelnetStream
@@ -58,7 +58,7 @@ def _full_lines(out: str, columns: int) -> str:
 
 def esc(text: str) -> str:
     """Schützt Benutzertext, damit |-Zeichen darin nicht als Farb-/MCI-Code gelten."""
-    return text.replace("|", "|PI").replace("{{TICKER ", "{{ticker ")
+    return text.replace("|", "|PI").replace("{{TICKER ", "{{ticker ").replace("{{ANIM ", "{{anim ")
 
 
 def clean_text(value: str) -> str:
@@ -107,7 +107,7 @@ class Terminal:
             inline.append(m)
             return "\x00%d\x00" % (len(inline) - 1)
 
-        if "|TK[" in text:
+        if "|TK[" in text or "|AN[" in text or "|BL[" in text:
             text = ticker.INLINE.sub(mark, text)
         out = render(text, ctx, self.ansi)
         if found or inline:
@@ -116,7 +116,7 @@ class Terminal:
             self._lines += out.count("\n")
         if self.ansi:
             for t in found:
-                t["shown"] = self._plain(t["text"], ctx)
+                t["shown"] = [self._plain(f, ctx) for f in t["frames"]] if "frames" in t else self._plain(t["text"], ctx)
                 self._tickers.append(t)
         for i, m in enumerate(inline):
             out = self._place(out, "\x00%d\x00" % i, m, text, ctx)
@@ -152,20 +152,35 @@ class Terminal:
             else:
                 col = len(_MARK.sub("", _ESC.sub("", seg.rsplit("\n", 1)[-1]))) + 1
             row += seg.count("\n")
-        shown = self._plain(m.group(3), ctx)
+        kind, first_no, second_no, body = m.group(1), m.group(2), m.group(3), m.group(4)
         room = max(0, self.columns - col + 1)
-        width = min(int(m.group(1) or max(1, min(len(shown), 60))), room)
+        if kind == "TK":
+            shown: Any = self._plain(body, ctx)
+            width = min(int(first_no or max(1, min(len(shown), 60))), room)
+            speed = int(second_no or 6)
+        else:                                            # Bildfolge; Blinken ist die Folge „Text, leer“
+            pictures = [self._plain(body, ctx), ""] if kind == "BL" else [self._plain(f, ctx) for f in body.split(",")]
+            shown = ticker.frames(pictures)
+            width = min(len(shown[0]) if shown else 0, room)
+            speed = int(first_no or (ticker.BLINK_SPEED if kind == "BL" else 4))
         colors = [int(c) for c in re.findall(r"\|(\d\d)", raw[:raw.find(mark)])]
         fg = next((c for c in reversed(colors) if c <= 15), 7)
         bg = next((c - 16 for c in reversed(colors) if 16 <= c <= 23), 0)
         t = {"row": row, "up": None if row else after.count("\n"), "col": col, "width": width,
-             "speed": max(1, min(ticker.MAX_SPEED, int(m.group(2) or 6))), "fg": fg, "bg": bg, "shown": shown}
+             "speed": max(1, min(ticker.MAX_SPEED, speed)), "fg": fg, "bg": bg, "shown": shown}
         if row:
             del t["up"]
-        first = ticker.window(shown, width, 0) if shown and width else ""
+        first = self._piece(t, width, 0.0) if shown and width else ""
         if self.ansi and shown and width and len(self._tickers) < ticker.MAX_TICKERS:
             self._tickers.append(t)
         return before + first + after
+
+    @staticmethod
+    def _piece(t: Dict[str, Any], width: int, elapsed: float) -> str:
+        shown, step = t["shown"], int(elapsed * t["speed"])
+        if isinstance(shown, list):
+            return shown[step % len(shown)][:width]
+        return ticker.window(shown, width, step)
 
     def stop_tickers(self) -> None:
         self._tickers: list = []
@@ -177,7 +192,7 @@ class Terminal:
             width = min(t["width"], self.columns - t["col"] + 1)
             if width < 1 or (t["row"] or 0) > self.height or not t["shown"]:
                 continue
-            piece = ticker.window(t["shown"], width, int(elapsed * t["speed"]))
+            piece = self._piece(t, width, elapsed)
             colors = render("|%02d|%02d" % (t["fg"], 16 + t["bg"]))
             if t["row"]:
                 goto = "\x1b[%d;%dH" % (t["row"], t["col"])

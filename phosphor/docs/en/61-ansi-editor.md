@@ -11,7 +11,7 @@ With the lightbar on, pick a picture with the arrow keys and press Enter to show
 ## Scrolling text
 A ticker moves while the BBS waits for the caller in a menu or at “press a key”.
 
-**In the ANSI editor:** press **+ Lauftext** (ticker), enter the text, then click the picture with the ticker tool. Row, column, width, speed (1 to 20 characters per second) and colours can be set, at most 4 per picture. It is stored in the file as `{{TICKER row,col,width,speed,fg,bg:Text}}`. The `.ans` export leaves it out.
+**In the ANSI editor:** press **+ Lauftext** (ticker), enter the text, then click the picture with the ticker tool. Row, column, width, speed (1 to 20 characters per second) and colours can be set, at most 8 per picture (animations included). It is stored in the file as `{{TICKER row,col,width,speed,fg,bg:Text}}`. The `.ans` export leaves it out.
 
 **In text (text files and texts):** `|TK[Your text]` places the ticker where the command stands. With width and speed: `|TK[30,8:Your text]`. It uses the last colour code before it. Square brackets are not possible inside. Placeholders such as `|UN` are replaced.
 
@@ -20,3 +20,13 @@ Without ANSI, in command-line mode and on screens without a key press the start 
 ## Height: 24 or 25 lines
 
 Many terminal programs use one of the 25 lines for their status bar. The border around the drawing area ends exactly at the picture edge (column 80 and the last line). The dashed line in the editor marks the end of line 24. If a menu picture is taller than the caller's terminal, the BBS leaves out lines that look like the line above (empty frame sides, for example), below the last menu item, so nothing scrolls away at the top. Without such lines the bottom is cut off. A menu picture of at most 24 lines is safest.
+
+## Animations and blinking
+
+**In texts:** `|AN[4:-,\,|,/]` switches between four frames four times a second at this spot, `|BL[NEW!]` makes the text blink. Frames are separated by commas (at most 16); the colour is that of the last colour code before. Square brackets cannot be used inside.
+
+**In the ANSI editor:** press **+ Animation** or **+ Blink**, enter the frames and click on the picture with the **Ticker** tool. The file contains `{{ANIM row,col,speed,fg,bg:frame1,frame2}}`. Exporting as `.ans` drops the animation.
+
+A preview plays in the ANSI editor above the input fields and under **Texts** in the terminal preview.
+
+At most 8 tickers and animations together. They run with ANSI only, while the BBS waits for a key.

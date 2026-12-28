@@ -14,6 +14,7 @@ import time
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Set, Tuple
 
+from . import ticker
 from .gui_menus import MenuStore, _json_load, _write
 from .terminal import _PIPE, render
 from .theme import _Safe
@@ -303,5 +304,9 @@ class TextStore:
         ctx = {"UN": "Alice", "RN": "Alice Beispiel", "SL": 10, "LC": 42, "BN": cfg.bbs_name, "SY": cfg.sysop_name, "ND": 1,
                "DT": time.strftime("%Y-%m-%d", now), "TM": time.strftime("%H:%M", now), "OL": 3, "UC": 128, "TL": 60}
         shown = text if problem else _format_for_preview(text)
-        return {"lines": ansi_runs(render(shown, ctx, True)), "fields": fields, "warnings": code_warnings(text),
+        moving = {}
+        if ticker.INLINE.search(shown):                  # Lauftext, Animation, Blinken: acht Sekunden als Einzelbilder
+            moving["frames"] = [ansi_runs(render(ticker.at_time(shown, n / 8), ctx, True)) for n in range(64)]
+            shown = ticker.at_time(shown, 0)
+        return {**moving, "lines": ansi_runs(render(shown, ctx, True)), "fields": fields, "warnings": code_warnings(text),
                 "problem": problem, "note": _VGA_NOTE}

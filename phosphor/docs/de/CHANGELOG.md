@@ -1,5 +1,9 @@
 # Änderungen nach Version
 
+## 1.0.16 (2026-12-29)
+
+- **Neu:** Bildfolgen und Blinken in Texten (`|AN[…]`, `|BL[…]`) und im ANSI-Editor.
+
 ## 1.0.15 (2026-12-29)
 
 - **Behoben:** Beim Weiterblättern in Textdateien, Listen und Gemälden bleibt die „weiter“-Zeile nicht mehr stehen.
