@@ -1,5 +1,9 @@
 # Änderungen nach Version
 
+## 1.0.12 (2026-12-28)
+
+- **Behoben:** ANSI-Bilder in Netzbrettern erscheinen als Bild statt als Zeichensalat; bereits gespeicherte Nachrichten werden beim Anzeigen wiederhergestellt.
+
 ## 1.0.11 (2026-12-28)
 
 - **Neu:** Push-Meldungen aufs Handy über ntfy (`ntfy_url`): Login, neue Anmeldung, Sysop-Ruf.

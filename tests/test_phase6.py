@@ -404,12 +404,12 @@ class FtnPacketTests(unittest.TestCase):
 
     def test_charsets_and_hostile_text(self):
         a, b = ftn.Addr.parse(HUB), ftn.Addr.parse(ME)
-        text = "AREA:T\r\x01CHRS: UTF-8 4\r\x01MSGID: x y\rcafé €\rfoo\x07bar\x1b[31m\r"
+        text = "AREA:T\r\x01CHRS: UTF-8 4\r\x01MSGID: x y\rcafé €\rfoo\x07bar\x1b[31m\x1b]0;x\x1b[6n\r"
         pkt = ftn.write_packet(a, b, "", [(a, b, 0, "All", "x", "s", text)], "utf-8")
         m = ftn.read_packet(pkt)[3][0]
         self.assertEqual(m.body[0], "café €")
         self.assertNotIn("\x07", m.body[1])
-        self.assertNotIn("\x1b", m.body[1])
+        self.assertEqual(m.body[1], "foobar\x1b[31m]0;x[6n")       # Farbfolgen bleiben, anderes wird entschärft
 
     def test_limits(self):
         with self.assertRaises(ftn.PacketError):

@@ -9,6 +9,7 @@ import email.utils
 from email.header import Header
 from typing import Any, Dict, List
 
+from . import msgansi
 from .lineserver import LineServer, read_line, server_context, upgrade_tls
 from .nntpd import clean_header
 
@@ -29,7 +30,7 @@ def render_mail(domain: str, user: Dict[str, Any], m: Dict[str, Any]) -> bytes:
              "Date: " + email.utils.formatdate(m["created"], localtime=False),
              "Message-ID: <p%d@%s>" % (m["id"], domain), "MIME-Version: 1.0",
              "Content-Type: text/plain; charset=utf-8", "Content-Transfer-Encoding: 8bit", ""]
-    lines += m["body"].replace("\r\n", "\n").replace("\r", "\n").split("\n")
+    lines += msgansi.plain(m["body"]).replace("\r\n", "\n").replace("\r", "\n").split("\n")
     return ("\r\n".join(lines) + "\r\n").encode("utf-8", "replace")
 
 

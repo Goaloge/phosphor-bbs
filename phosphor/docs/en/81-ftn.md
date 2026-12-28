@@ -70,3 +70,7 @@ Some networks only allow real names. Tick “Nur mit echtem Namen schreiben” f
 - **Notice:** before writing netmail the BBS says that it can be read on the way.
 - **As a hub:** routed netmail without a route (or in a loop) is returned to the sender with the reason.
 - The BBS does not observe the **Zone Mail Hour** by itself.
+
+## ANSI art in network areas
+
+Many echoes carry pictures as ANSI graphics. On import Phosphor keeps only the colour and cursor commands and computes the finished picture from them when you read it (80 columns). No other control sequence reaches the terminal. Without an ANSI terminal, when quoting, and over NNTP and POP3 the picture appears as text without colours. Messages imported up to version 1.0.11 are restored on display.

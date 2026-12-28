@@ -70,3 +70,7 @@ Manche Netze erlauben nur echte Namen. Haken Sie beim Netz unter **Netze und Upl
 - **Hinweis:** Vor dem Schreiben einer Netmail sagt die BBS, dass sie unterwegs gelesen werden kann.
 - **Als Hub:** Weitergeleitete Netmail ohne Route (oder in einer Schleife) geht mit Begründung an den Absender zurück.
 - **Zone Mail Hour** hält die BBS nicht von selbst ein.
+
+## ANSI-Bilder in Netzbrettern
+
+Viele Echos verschicken Bilder als ANSI-Grafik. Phosphor behält beim Einlesen nur die Farb- und Cursorbefehle und berechnet daraus beim Lesen das fertige Bild (80 Spalten). Andere Steuerbefehle erreichen das Terminal nicht. Ohne ANSI-Terminal, beim Zitieren sowie über NNTP und POP3 erscheint das Bild als Text ohne Farben. Nachrichten, die bis Version 1.0.11 eingelesen wurden, werden beim Anzeigen wiederhergestellt.

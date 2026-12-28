@@ -16,6 +16,7 @@ from email.parser import BytesParser
 from email.policy import SMTP as SMTP_POLICY
 from typing import Any, Dict, List, Optional, Tuple
 
+from . import msgansi
 from . import auth, levels
 
 log = logging.getLogger("phosphor.nntp")
@@ -48,7 +49,7 @@ def render_article(db, domain: str, area: Dict[str, Any], m: Dict[str, Any]) -> 
     author = clean_header(m["from_handle"], 40).replace('"', "") or "unknown"
     local = re.sub(r"[^A-Za-z0-9._\-]", ".", author)
     refs = message_id(m["reply_to"], domain) if m["reply_to"] else ""
-    body = m["body"].replace("\r\n", "\n").replace("\r", "\n").split("\n")
+    body = msgansi.plain(m["body"]).replace("\r\n", "\n").replace("\r", "\n").split("\n")
     headers = ["From: \"%s\" <%s@%s>" % (author, local, domain),
                "Subject: %s" % (clean_header(m["subject"], 120) or "(no subject)"),
                "Date: %s" % email.utils.formatdate(m["created"], localtime=False),

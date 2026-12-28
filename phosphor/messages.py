@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from .db import real_name_of
 from .profile import format_time
-from . import choice
+from . import choice, msgansi
 
 import asyncio
 import random
@@ -118,6 +118,22 @@ async def _paged(s, lines: List[str], limit: int) -> bool:
     return True
 
 
+async def _body(s, body: str, limit: int) -> None:
+    """Nachrichtentext ausgeben; ANSI-Bilder als fertige Zeilen ohne Umbruch, ohne ANSI-Terminal als reiner Text."""
+    if not (s.term.ansi and msgansi.is_art(body)):
+        await _paged(s, msgansi.plain(body).split("\n"), limit)
+        return
+    rows = msgansi.render(body)
+    for n, row in enumerate(rows, 1):
+        await s.term.send(row + "\n")
+        if n % limit == 0 and n < len(rows):
+            await s.say("msg.more", nl=False)
+            key = await s.term.read_key()
+            await _drop_more(s)
+            if key.upper() == "Q":
+                return
+
+
 async def _msg_limit_hit(s) -> bool:
     left = s.msgs_remaining()
     if left is not None and left <= 0:
@@ -130,7 +146,7 @@ async def _msg_limit_hit(s) -> bool:
 async def edit_text(s, subject: str = "", reply: Optional[Dict[str, Any]] = None,
                     private: bool = False, where: str = "") -> Optional[str]:
     """Nachrichtentext erfassen: Vollbild-Editor, sonst der Zeileneditor (/S speichern, /A abbrechen, /L zeigen, /D n löschen)."""
-    original = reply["body"] if reply else None
+    original = msgansi.plain(reply["body"]) if reply else None
     db, uid = s.server.db, s.user["id"]
     old = await _offer_draft(s, private)
     initial = old["body"] if old else ""
@@ -272,7 +288,7 @@ async def _show_message(s, head_key: str, title: str, m: Dict[str, Any], idx: in
     if note:
         await s.term.send(note + "|07\n")
     # 4 Kopfzeilen, 2 für die Befehlszeile darunter; der Rest gehört dem Text
-    await _paged(s, m["body"].split("\n"), max(5, s.term.height - 6 - head - (1 if note else 0)))
+    await _body(s, m["body"], max(5, s.term.height - 6 - head - (1 if note else 0)))
 
 
 def can_post(s, area: Dict[str, Any]) -> bool:
@@ -300,7 +316,7 @@ def quotable(body: str) -> str:
 
 def quote_block(s, msg: Dict[str, Any], width: int = LINE_LEN) -> List[str]:
     """Antwort-Vorspann wie bei E-Mail: eine Zeile „… schrieb:“, das Zitat mit „> “ davor und eine Leerzeile zum Weiterschreiben."""
-    body = quotable(msg.get("body") or "")
+    body = quotable(msgansi.plain(msg.get("body") or ""))
     if not body.strip():
         return []
     who = clean_text(str(msg.get("from_handle") or msg.get("from_name") or "?"))[:36]
@@ -905,7 +921,7 @@ async def _show_sent(s, m: Dict[str, Any], idx: int, total: int) -> None:
     await s.term.send("|11%s: |15%s   |11%s: |15%s   %s\n" % (
         s.t("msg.hdr.to"), esc(m["to_handle"]), s.t("msg.hdr.date"), _ts(m["created"]), state))
     await s.term.send("|11%s: |15%s\n|08%s|07\n" % (s.t("msg.hdr.subject"), esc(m["subject"]), rule))
-    await _paged(s, m["body"].split("\n"), max(5, s.term.height - 6))
+    await _body(s, m["body"], max(5, s.term.height - 6))
 
 
 async def _delete_sent(s, m: Dict[str, Any]) -> None:

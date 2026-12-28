@@ -7,7 +7,7 @@ Anfragen entgegen (Abos per Netmail). Konfiguration in `config/ftn.json`, siehe 
 """
 from __future__ import annotations
 
-from . import choice
+from . import choice, msgansi
 
 import asyncio
 import fnmatch
@@ -251,7 +251,7 @@ def _parse_text(m: Msg, raw: bytes) -> None:
             mo = re.search(r"\((\d+:\d+/\d+(?:\.\d+)?)(?:@[\w.\-]+)?\)\s*$", line)
             if mo:
                 m.origin_addr = mo.group(1)
-        body.append("".join(c for c in line if c.isprintable() or c == "\t"))
+        body.append(msgansi.keep(line))
     while body and not body[-1].strip():
         body.pop()
     m.body = body

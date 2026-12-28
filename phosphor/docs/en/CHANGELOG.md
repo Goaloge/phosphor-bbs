@@ -1,5 +1,9 @@
 # Changes by version
 
+## 1.0.12 (2026-12-28)
+
+- **Fixed:** ANSI art in network areas shows as a picture instead of garbage; messages already stored are restored when displayed.
+
 ## 1.0.11 (2026-12-28)
 
 - **New:** push notifications to your phone via ntfy (`ntfy_url`): login, new registration, sysop page.
