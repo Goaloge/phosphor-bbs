@@ -1,5 +1,9 @@
 # Änderungen nach Version
 
+## 1.0.13 (2026-12-28)
+
+- **Behoben:** Nach „weiter“ blieb der Rest einer langen Nachricht dunkelgrau.
+
 ## 1.0.12 (2026-12-28)
 
 - **Behoben:** ANSI-Bilder in Netzbrettern erscheinen als Bild statt als Zeichensalat; bereits gespeicherte Nachrichten werden beim Anzeigen wiederhergestellt.

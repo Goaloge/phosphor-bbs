@@ -1,5 +1,9 @@
 # Changes by version
 
+## 1.0.13 (2026-12-28)
+
+- **Fixed:** after “more” the rest of a long message stayed dark grey.
+
 ## 1.0.12 (2026-12-28)
 
 - **Fixed:** ANSI art in network areas shows as a picture instead of garbage; messages already stored are restored when displayed.

@@ -106,7 +106,7 @@ async def _paged(s, lines: List[str], limit: int) -> bool:
     count = 0
     rows = wrap_lines(lines, max(20, s.term.width - 1))
     for n, line in enumerate(rows, 1):
-        await s.term.send(esc(line) + "\n")
+        await s.term.send("|07" + esc(line) + "\n")     # „weiter“ ist dunkelgrau: Farbe je Zeile neu setzen
         count += 1
         if count >= limit and n < len(rows):                  # nach der letzten Zeile keine Pause
             count = 0

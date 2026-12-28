@@ -63,6 +63,27 @@ class ShowTests(unittest.TestCase):
         self.assertIn("AAAABBBB", self.show(False))
         self.assertNotIn("|08", self.show(False))
 
+    def test_colour_after_more_prompt(self):
+        out = []
+
+        class Term:
+            width, height, ansi = 80, 25, True
+
+            async def send(self, text, ctx=None):
+                out.append(text)
+
+            async def read_key(self):
+                return " "
+
+        class Session:
+            term = Term()
+
+            async def say(self, key, nl=True):
+                out.append("|08-- weiter --")
+
+        asyncio.run(messages._paged(Session(), ["eins", "zwei", "drei"], 2))
+        self.assertIn("|07drei\n", out)
+
 
 if __name__ == "__main__":
     unittest.main()
