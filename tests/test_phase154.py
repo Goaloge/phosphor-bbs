@@ -84,6 +84,29 @@ class ShowTests(unittest.TestCase):
         asyncio.run(messages._paged(Session(), ["eins", "zwei", "drei"], 2))
         self.assertIn("|07drei\n", out)
 
+class RuleTests(unittest.TestCase):
+    def line(self, text, width=80):
+        out = []
+
+        class Term:
+            async def send(self, value, ctx=None):
+                out.append(value)
+
+        class Session:
+            term = Term()
+
+            def t(self, key):
+                return text
+
+        Session.term.width = width
+        asyncio.run(messages._cmd_rule(Session()))
+        return "".join(out)
+
+    def test_rule(self):
+        self.assertEqual(self.line("|04" + "-" * 79 + "|07", 40), "|04" + "-" * 39 + "|07\n")
+        self.assertEqual(self.line("|12==="), "|12===|07\n")
+        self.assertEqual(self.line(" "), "")
+
 
 if __name__ == "__main__":
     unittest.main()

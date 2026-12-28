@@ -264,7 +264,7 @@ def _thread_note(s, db, ids: List[int], msg: Dict[str, Any]) -> str:
         parts.append(s.t("msg.thread.kids", k=len(kids)))
     if nxt is not None:
         parts.append(s.t("msg.thread.next"))
-    return "  ".join(parts)
+    return "\n".join(parts)                     # je Hinweis eine Zeile
 
 
 async def _read_head(s) -> int:
@@ -278,17 +278,33 @@ async def _read_head(s) -> int:
     return art.count("\n") + 1
 
 
+async def _cmd_rule(s) -> None:
+    """Linie zwischen Nachricht und Befehlen (Text `msg.rule`, im Backend änderbar; nur ein Leerzeichen = keine Linie)."""
+    line = s.t("msg.rule")
+    plain = re.sub(r"\|\d\d", "", line).rstrip()
+    if not plain.strip():
+        return
+    if len(plain) >= s.term.width:                        # schmales Terminal: kürzen statt umbrechen
+        colour = re.match(r"(?:\|\d\d)*", line).group(0)
+        line = colour + plain[:s.term.width - 1]
+    await s.term.send(line + "|07\n")
+
+
 async def _show_message(s, head_key: str, title: str, m: Dict[str, Any], idx: int, total: int, note: str = "") -> None:
     rule = "─" * (s.term.width - 1)
     head = await _read_head(s)
     await s.term.send("|09══[ |15%s|09 ]══ |07%d/%d\n" % (esc(title), idx, total))
     await s.term.send("|11%s: |15%s   |11%s: |15%s\n" % (
         s.t("msg.hdr.from"), esc(m["from_handle"]), s.t("msg.hdr.date"), _ts(m["created"])))
-    await s.term.send("|11%s: |15%s\n|08%s|07\n" % (s.t("msg.hdr.subject"), esc(m["subject"]), rule))
-    if note:
-        await s.term.send(note + "|07\n")
-    # 4 Kopfzeilen, 2 für die Befehlszeile darunter; der Rest gehört dem Text
-    await _body(s, m["body"], max(5, s.term.height - 6 - head - (1 if note else 0)))
+    await s.term.send("|11%s: |15%s\n" % (s.t("msg.hdr.subject"), esc(m["subject"])))
+    # Antwortkette gehört zum Kopf (über der Trennlinie), damit sie niemand für Nachrichtentext hält
+    notes = note.split("\n") if note else []
+    for n, line in enumerate(notes):
+        label = s.t("msg.hdr.thread") + ":"
+        await s.term.send("|11%s %s|07\n" % (label if n == 0 else " " * len(label), line))
+    await s.term.send("|08%s|07\n" % rule)
+    # 4 Kopfzeilen, Linie und 2 Befehlszeilen darunter; der Rest gehört dem Text
+    await _body(s, m["body"], max(5, s.term.height - 7 - head - len(notes)))
 
 
 def can_post(s, area: Dict[str, Any]) -> bool:
@@ -411,6 +427,7 @@ async def read_area(s, area: Dict[str, Any], scan: bool = False) -> None:
             points.award(s.server, uid, "read")
         db.set_lastread(uid, area["id"], msg["id"])
         while True:
+            await _cmd_rule(s)
             key = await choice.prompt(s, "msg.cmds")
             await s.term.send("|07\n")
             k = key.upper() if len(key) == 1 else key

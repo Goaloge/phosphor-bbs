@@ -1,5 +1,10 @@
 # Changes by version
 
+## 1.0.14 (2026-12-28)
+
+- **Changed:** the reply hint is spelled out in the message header, above the separator line.
+- **New:** a coloured line between a message and the command bar, editable under Texts (`msg.rule`; a single space hides it).
+
 ## 1.0.13 (2026-12-28)
 
 - **Fixed:** after “more” the rest of a long message stayed dark grey.

@@ -58,10 +58,10 @@ class ThreadTests(Base):
         c.send("A")
         await c.expect("Area number")
         c.send("%d%s" % (self.area, ENTER))
-        await c.expect("2 replies")                                # Nachricht 1 mit zwei Antworten (Hinweis steht vor dem Text)
+        await c.expect("Replies to this message: 2")                                # Nachricht 1 mit zwei Antworten (Hinweis steht vor dem Text)
         await c.expect("Frage")
         c.send("E")                                                # erste Antwort
-        await c.expect("Reply to no. 1")
+        await c.expect("replies to no. 1")
         await c.expect("Antwort A")
         c.send("X")                                                # nächste Antwort auf dieselbe Vorlage
         await c.expect("Antwort B")

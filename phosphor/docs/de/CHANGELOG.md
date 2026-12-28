@@ -1,5 +1,10 @@
 # Änderungen nach Version
 
+## 1.0.14 (2026-12-28)
+
+- **Geändert:** Der Hinweis auf Antworten steht ausformuliert im Nachrichtenkopf, über der Trennlinie.
+- **Neu:** Farbige Linie zwischen Nachricht und Befehlszeile, unter Texte änderbar (`msg.rule`; nur ein Leerzeichen blendet sie aus).
+
 ## 1.0.13 (2026-12-28)
 
 - **Behoben:** Nach „weiter“ blieb der Rest einer langen Nachricht dunkelgrau.

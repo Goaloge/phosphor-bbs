@@ -100,3 +100,9 @@ Genannt werden nur freigegebene Dateien, die ein **neuer Benutzer** sehen darf, 
 ## Werbetext in Bretter verteilen
 
 Einstellungen → Grundlagen → **Werbetext**: Abstand in Tagen (`ad_days`, `0` = aus), Bretter (`ad_boards`), Betreff und Text (`ad_text`, höchstens 4000 Zeichen). `{bbs}` und `{sysop}` werden ersetzt. Nach dem Speichern die BBS neu starten; die erste Nachricht geht dann gleich raus. Sofort auslösen kannst du ihn auch mit dem Ereignis „Werbetext verteilen“. Absender ist das Sysop-Konto. Schreibe Werbung nur in Bretter, die sie erlauben (meist heißen sie `…ADS` oder `…BBSADS`).
+
+## Antwortketten
+
+Unter dem Betreff steht, ob eine Nachricht eine Antwort ist oder Antworten hat. `O` liest die Vorlage, `E` die erste Antwort, `X` die nächste Antwort auf dieselbe Vorlage.
+
+Die Linie über den Befehlen ist der Text `msg.rule` (Backend → Texte): Zeichen und Farbe frei wählbar, nur ein Leerzeichen blendet sie aus.

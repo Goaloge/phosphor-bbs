@@ -98,3 +98,9 @@ Only approved files a **new user** may see are listed, at most 100, grouped by a
 ## Posting an advertisement to boards
 
 Settings → Basics → **Advertisement** (Einstellungen → Grundlagen → Werbetext): interval in days (`ad_days`, `0` = off), boards (`ad_boards`), subject and text (`ad_text`, up to 4000 characters). `{bbs}` and `{sysop}` are replaced. Restart the BBS after saving; the first message then goes out right away. You can also trigger it with the event “Werbetext verteilen”. The sender is the sysop account. Only post ads to boards that allow them (usually named `…ADS` or `…BBSADS`).
+
+## Reply threads
+
+Below the subject you see whether a message is a reply or has replies. `O` reads the original, `E` the first reply, `X` the next reply to the same original.
+
+The line above the commands is the text `msg.rule` (backend → Texts): choose characters and colour freely; a single space hides it.
