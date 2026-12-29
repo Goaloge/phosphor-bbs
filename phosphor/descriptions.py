@@ -8,7 +8,7 @@
   comment       Kommentar des ZIP-Archivs
 Liefert keine etwas, folgen die Metadaten von Audiodateien (`desc_audio`, siehe audiometa.py).
 
-Alles hier sind fremde Eingaben: Größen sind begrenzt, ANSI- und Steuerzeichen werden entfernt, es wird nichts entpackt oder ausgeführt.
+Alles hier sind fremde Eingaben: Größen sind begrenzt, von ANSI bleiben nur die Farben (siehe colordesc.py), Steuerzeichen werden entfernt, es wird nichts entpackt oder ausgeführt.
 """
 from __future__ import annotations
 
@@ -18,12 +18,13 @@ import zipfile
 from pathlib import Path
 from typing import Any, Dict, Optional, Sequence, Tuple
 
+from . import colordesc
+
 SOURCES = ("desc", "file_id", "desc_sdi", "descript_ion", "index", "comment")
 MAX_DESC = 300
 MAX_LINES = 4
 LINE_LEN = 60
 FULL_DESC, FULL_LINES, FULL_LEN = 2000, 25, 78     # eine FILE_ID.DIZ soll ganz hineinpassen
-_ANSI = re.compile(r"\x1b\[[0-9;?]*[ -/]*[@-~]|@X[0-9A-Fa-f]{2}|\|\d\d")
 _LATIN1_LETTERS = set(b"\xc4\xd6\xdc\xe4\xf6\xfc\xdf\xe9\xe8\xe0\xe1")
 
 
@@ -43,17 +44,30 @@ def decode(raw: bytes) -> str:
 
 def clean(text: str, full: bool = False) -> str:
     """Kurze Beschreibung: höchstens 4 Zeilen. `full` (FILE_ID.DIZ): ganz, mit Einrückungen und Leerzeilen."""
-    text = _ANSI.sub("", text)
+    text = colordesc.from_any(text)
     lines = ["".join(c for c in l.replace("\t", " ") if c.isprintable()) for l in text.splitlines()]
     if not full:
-        return "\n".join([l for l in (x.strip()[:LINE_LEN] for x in lines) if l][:MAX_LINES])[:MAX_DESC]
-    lines = [l.rstrip()[:FULL_LEN] for l in lines]
-    while lines and not lines[0]:
+        lines = [l.strip() for l in lines]
+        lines = [colordesc.cut(l, LINE_LEN) for l in lines if colordesc.strip(l).strip()][:MAX_LINES]
+        return _fit(colordesc.carry(lines), MAX_DESC)
+    lines = [colordesc.cut(l, FULL_LEN).rstrip() for l in lines]
+    while lines and not colordesc.strip(lines[0]).strip():
         lines.pop(0)
     lines = lines[:FULL_LINES]
-    while lines and not lines[-1]:
+    while lines and not colordesc.strip(lines[-1]).strip():
         lines.pop()
-    return "\n".join(lines)[:FULL_DESC]
+    return _fit(colordesc.carry(lines), FULL_DESC)
+
+
+def _fit(lines: list, visible: int) -> str:
+    """Höchstens `visible` sichtbare Zeichen; die Farbcodes kommen obendrauf."""
+    out, left = [], visible
+    for line in lines:
+        if left <= 0:
+            break
+        out.append(colordesc.cut(line, left))
+        left -= len(colordesc.strip(out[-1])) + 1
+    return "\n".join(out)
 
 
 def _plain(p: Path) -> bool:

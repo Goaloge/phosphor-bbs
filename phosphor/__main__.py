@@ -11,6 +11,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+from . import colordesc
 from . import __version__, auth, backup, nodediff
 from .nodelist import NodelistError
 from .config import Config
@@ -274,7 +275,7 @@ def cmd_mass_upload(args) -> int:
     for r in report:
         print("%-40s %-20s %s" % (r["file"][:40], r["area"][:20], words.get(r["status"], "übersprungen (%s)" % r["status"])))
         if r["status"] in words and r["description"]:
-            print("      [%s] %s" % (r["source"] or "-", r["description"].split("\n")[0]))
+            print("      [%s] %s" % (r["source"] or "-", colordesc.strip(r["description"].split("\n")[0])))
     return 0
 
 

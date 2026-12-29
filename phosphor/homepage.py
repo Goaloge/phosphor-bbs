@@ -13,6 +13,7 @@ import time
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
+from . import colordesc
 from . import ansiart
 from .theme import PKG_THEMES, read_art
 
@@ -149,7 +150,7 @@ def public_data(db: Any) -> Dict[str, Any]:
     files: List[Dict[str, Any]] = []
     for area in db.file_areas(0, 0):
         for f in db.list_files(area["id"])[-10:]:
-            files.append({"name": f["name"], "about": (f.get("description") or "").split("\n")[0][:120],
+            files.append({"name": f["name"], "about": colordesc.strip(f.get("description") or "").split("\n")[0][:120],
                           "area": area["name"], "size": f["size"], "at": f["uploaded"]})
     files.sort(key=lambda f: f["at"], reverse=True)
     return {"stats": db.stats(), "files": files[:8], "oneliners": db.recent_oneliners(8)}

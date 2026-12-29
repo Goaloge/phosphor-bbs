@@ -12,6 +12,8 @@ import textwrap
 import time
 from typing import Any, Dict, List, Optional
 
+from . import colordesc
+
 log = logging.getLogger("phosphor.filenews")
 
 MAX_FILES = 100                                   # so viele höchstens in einer Nachricht, die neuesten zuerst
@@ -61,7 +63,7 @@ def compose(cfg, files: List[Dict[str, Any]], since: int) -> str:
             size = f["size"]
             human = "%d B" % size if size < 1024 else "%d KB" % (size // 1024) if size < 1024 * 1024 else "%.1f MB" % (size / 1048576.0)
             lines.append("  %s  (%s)" % (f["name"], human))
-            about = " ".join(str(f["description"] or "").split())
+            about = " ".join(colordesc.strip(str(f["description"] or "")).split())
             lines += textwrap.wrap(about, 70, initial_indent="    ", subsequent_indent="    ")[:3]
         lines.append("")
     if len(files) > len(shown):

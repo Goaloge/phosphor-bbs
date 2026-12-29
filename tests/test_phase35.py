@@ -45,7 +45,8 @@ class DescriptionTests(unittest.TestCase):
         self.assertEqual(descriptions.decode(b"text\x1aSAUCE00"), "text")
 
     def test_clean_removes_codes_and_limits(self):
-        self.assertEqual(descriptions.clean("\x1b[1;31mRot\x1b[0m |12und @X0Fbunt\x07\n\n  zwei"), "Rot und bunt\nzwei")
+        self.assertEqual(descriptions.clean("\x1b[1;31mRot\x1b[0m |12und @X0Fbunt\x07\x1b]0;x\n\n  zwei"),
+                         "|12Rot und |15bunt]0;x|16|07\n|15zwei|16|07")          # Farben bleiben, anderes nicht
         out = descriptions.clean("\n".join(["x" * 100] * 9))
         self.assertEqual(out.split("\n"), ["x" * 60] * 4)
 

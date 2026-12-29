@@ -1,6 +1,7 @@
 """Dateibereiche: Listen, Suchen, Up-/Download (Zmodem/Ymodem/Xmodem), Prüfung, Freigabe."""
 from __future__ import annotations
 
+from . import colordesc
 from . import choice
 
 import asyncio
@@ -251,11 +252,11 @@ async def ingest(s, area: Dict[str, Any], name: Optional[str], path: Path) -> No
         return await s.say(why, name=esc(name))
     await s.say("files.received", name=esc(name), size=human(size))
     for line in diz.split("\n") if diz else []:                    # die ganze Beschreibung zeigen; Enter übernimmt sie
-        await s.term.send("    |07%s\n" % esc(line))
-    desc_in = (await s.prompt("files.desc", 60, default=esc(diz.split("\n")[0].strip()) if diz else "-")).strip()
+        await s.term.send("    %s\n" % colordesc.show(line, 78, "|07", cfg.desc_colors))
+    desc_in = (await s.prompt("files.desc", 60, default=esc(colordesc.strip(diz.split("\n")[0]).strip()) if diz else "-")).strip()
     description = desc_in or diz
     status = "pending" if cfg.upload_approval and s.level < 200 else "ok"
-    fid = db.add_file(area["id"], name, description[:descriptions.FULL_DESC], size, sha, s.user["id"], status)
+    fid = db.add_file(area["id"], name, description[:descriptions.FULL_DESC * 3], size, sha, s.user["id"], status)
     try:
         s.server.storage.place(fid, path, area["id"], name)
     except (OSError, StorageError) as exc:
@@ -302,7 +303,7 @@ def fit_name(name: str, width: int) -> str:
 _UPLOADER = 12                                                          # Breite der Uploader-Spalte in der Dateiliste
 
 
-def _row(n: int, f: Dict[str, Any], show_area: bool, width: int = 28, digits: int = 3) -> List[str]:
+def _row(n: int, f: Dict[str, Any], show_area: bool, width: int = 28, digits: int = 3, colour: bool = True) -> List[str]:
     date = time.strftime("%Y-%m-%d", time.localtime(f["uploaded"]))
     name = fit_name(f["name"], width)
     lines = ["|14%*d |15%s|11%8s |07%s |08%3dx|07" % (
@@ -313,7 +314,7 @@ def _row(n: int, f: Dict[str, Any], show_area: bool, width: int = 28, digits: in
     if show_area:
         desc = ["[%s]" % f["area_name"]] + desc
     for l in desc:
-        lines.append("    |08%s|07" % esc(l[:74]))
+        lines.append("    " + colordesc.show(l, 74, "|08", colour))
     if f.get("offline"):
         lines[0] += " |12[offline]|07"
     return lines
@@ -533,7 +534,7 @@ async def file_info(s, f: Dict[str, Any], show_area: bool) -> str:
         lines.append("|11%s |15%s|07" % (s.t("files.info.area"), esc(f["area_name"])))
     lines.append("")
     for l in f["description"].split("\n") if f["description"] else []:
-        lines.append("|07%s" % esc(l[:s.term.width - 2]))
+        lines.append(colordesc.show(l, s.term.width - 2, "|07", s.server.config.desc_colors))
     await s.term.send("\n".join(lines) + "\n\n")
     key = await choice.prompt(s, "files.info.cmds")
     await s.term.send("|07\n")
@@ -547,8 +548,9 @@ def _name_width(term_width: int, rows: List[Dict[str, Any]], space: int) -> int:
     return max(20, min(room, max((len(f["name"]) for f in rows), default=0), 100))
 
 
-def _lb_row(n: int, f: Dict[str, Any], show_area: bool, marked: bool, width: int = 28, digits: int = 3) -> List[str]:
-    lines = _row(n, f, show_area, width, digits)
+def _lb_row(n: int, f: Dict[str, Any], show_area: bool, marked: bool, width: int = 28, digits: int = 3,
+            colour: bool = True) -> List[str]:
+    lines = _row(n, f, show_area, width, digits, colour)
     lines[0] = ("|10*" if marked else " ") + lines[0][:]
     return lines
 
@@ -567,7 +569,7 @@ async def _browse_lightbar(s, title: str, rows: List[Dict[str, Any]], area: Opti
         head = "|09══[ |15%s|09 ]══|07\n" % esc(title)
         ev, at = await listview.pick(
             s, len(rows), lambda i: _lb_row(i + 1, rows[i], show_area, i in marks, _name_width(s.term.width, rows, 6),
-                                                max(3, len(str(len(rows))))), header=head, hint=hint, keys=keys,
+                                                max(3, len(str(len(rows)))), s.server.config.desc_colors), header=head, hint=hint, keys=keys,
             start=at, marks=marks, layout=listview.Layout("head_files", esc(title)))
         if ev == "back":
             return
@@ -627,7 +629,7 @@ async def browse(s, title: str, rows: List[Dict[str, Any]], area: Optional[Dict[
             await s.say("files.empty")
         else:
             width, digits = _name_width(s.term.width, rows, 1), max(3, len(str(len(rows))))
-            lines = [l for n, f in enumerate(rows, 1) for l in _row(n, f, show_area, width, digits)]
+            lines = [l for n, f in enumerate(rows, 1) for l in _row(n, f, show_area, width, digits, s.server.config.desc_colors)]
             if not await _paged_lines(s, lines, max(5, s.term.height - 4)):
                 pass
         if s.level >= 200:
@@ -775,7 +777,7 @@ async def file_massupload(s, arg: str) -> None:
             key = "files.import.ok" if r["status"] == "ok" else "files.mass.update"
             lines.append(s.t(key, name=esc(r["name"]), area=esc(r["area"])))
             if r["description"]:
-                lines.append("    |08%s|07" % esc(r["description"].split("\n")[0]))
+                lines.append("    " + colordesc.show(r["description"].split("\n")[0], 74, "|08", s.server.config.desc_colors))
         else:
             lines.append(s.t("files.import.skip", name=esc(r["name"]), why=s.t("files.import.why." + r["status"])))
     if not await _paged_lines(s, lines, 20):
@@ -884,7 +886,7 @@ def file_list_text(rows: List[Dict[str, Any]], title: str) -> str:
             area = f["area_name"]
             out += ["", "--- %s ---" % area, ""]
         out.append("%s  (%s, %s)" % (f["name"], human(f["size"]), time.strftime("%Y-%m-%d", time.localtime(f["uploaded"]))))
-        out += ["    " + "".join(c for c in line if c.isprintable()) for line in (f["description"] or "").splitlines()]
+        out += ["    " + "".join(c for c in line if c.isprintable()) for line in colordesc.strip(f["description"] or "").splitlines()]
     out += ["", "%d files" % len(rows)]
     return "\r\n".join(out) + "\r\n"
 
@@ -947,7 +949,7 @@ async def file_approve(s, arg: str) -> None:
         await s.say("files.pending.item", name=esc(f["name"]), size=human(f["size"]),
                     who=esc(f["uploader"]), area=esc(f["area_name"]))
         for line in (f["description"] or "").split("\n"):
-            await s.term.send("    |08%s|07\n" % esc(line))
+            await s.term.send("    %s\n" % colordesc.show(line, 78, "|08", s.server.config.desc_colors))
         while True:
             key = await choice.prompt(s, "files.pending.cmds")
             await s.term.send("|07\n")

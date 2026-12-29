@@ -1,5 +1,9 @@
 # Changes by version
 
+## 1.0.18 (2026-12-29)
+
+- **New:** coloured file descriptions from `FILE_ID.DIZ` (ANSI, PCBoard, Synchronet) and colour codes (`desc_colors`).
+
 ## 1.0.17 (2026-12-29)
 
 - **Fixed:** after “more” in text files, lists and pictures the text stayed dark grey (introduced in 1.0.15).

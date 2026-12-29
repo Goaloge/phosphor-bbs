@@ -24,3 +24,7 @@ Uploads normaler Benutzer werden **erst nach Freigabe** durch den Sysop sichtbar
 abschaltbar mit `upload_approval: false`). Geprüft werden: freier Platz (`upload_min_free_mb`), Größe (`file_max_mb`), Duplikate (SHA-256),
 ZIP-Integrität, `FILE_ID.DIZ` als Beschreibungsvorschlag und optional ein Virenscanner
 (`scan_command`, z. B. `clamscan --no-summary {file}`; schlägt der Befehl fehl, wird die Datei abgelehnt).
+
+## Farbige Beschreibungen
+
+Farben aus einer `FILE_ID.DIZ` (ANSI, PCBoard `@X`, Synchronet Strg-A) und Farbcodes wie `|14` werden in Dateiliste und Einzelansicht angezeigt. Andere Steuerbefehle entfallen. In Netzdateien, Nachrichten und auf der Homepage erscheint die Beschreibung einfarbig. Abschalten: Einstellungen → Dateien → „Farbige Dateibeschreibungen“ (`desc_colors`). Dateien, die vor dieser Version eingelesen wurden, bleiben einfarbig.

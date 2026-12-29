@@ -25,6 +25,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
+from . import colordesc
 from .ftn import Addr
 from .files import safe_name
 
@@ -303,7 +304,7 @@ class TicHandler:
             return None
         ours = _short(mgr.cfg.address)
         crc, size = crc32_file(path), path.stat().st_size
-        lines = [_clean(x) for x in str(f.get("description") or "").splitlines() if x.strip()][:20]
+        lines = [_clean(x) for x in colordesc.strip(str(f.get("description") or "")).splitlines() if x.strip()][:20]
         seen = [ours] + [_short(l.address) for l in targets]
         stamp = time.strftime("%a %b %d %H:%M:%S %Y UTC", time.gmtime())
         for link in targets:

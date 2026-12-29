@@ -19,3 +19,7 @@ File areas (`F` in the main menu) offer lists, descriptions, search, new files, 
 | **Zmodem** | `sz`/`rz` from *lrzsz* on the server (`brew install lrzsz`, `apt install lrzsz`; included in the Docker image) |
 
 The client must support binary transfer over Telnet. Uploads of normal users become visible **only after approval** (`upload_approval`). Checked are free space (`upload_min_free_mb`), size (`file_max_mb`), duplicates, ZIP integrity, `FILE_ID.DIZ` and optionally a virus scanner (`scan_command`; if it fails the file is rejected).
+
+## Coloured descriptions
+
+Colours from a `FILE_ID.DIZ` (ANSI, PCBoard `@X`, Synchronet Ctrl-A) and codes such as `|14` show in the file list and the single view. Other control sequences are dropped. In network files, messages and on the homepage the description is plain. Switch off under Settings → Files → “Coloured file descriptions” (`desc_colors`). Files imported before this version stay plain.

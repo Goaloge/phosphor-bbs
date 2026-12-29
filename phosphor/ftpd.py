@@ -354,7 +354,7 @@ class _Conn:
         if not ok:
             return "Rejected by the upload check"
         status = "pending" if cfg.upload_approval and user["level"] < 200 else "ok"
-        fid = db.add_file(area["id"], name, description[:2000], size, sha, user["id"], status)
+        fid = db.add_file(area["id"], name, description[:6000], size, sha, user["id"], status)
         try:
             self.bbs.storage.place(fid, path, area["id"], name)
         except (OSError, StorageError) as exc:
