@@ -12,6 +12,7 @@ import time
 from pathlib import Path
 from typing import Dict, List, Optional
 
+from . import doors
 from . import archives, dnsbl, geoblock, levels
 from .config import Config
 from .db import Database
@@ -220,6 +221,9 @@ class BBSServer:
             log.warning("%s", archives.missing_hint(lacking))
         self._server = await asyncio.start_server(
             self._handle, self.config.host, self.config.port)
+        stale = doors.kill_stale_dos(self.tmp_dir)    # erst nach dem Port: so läuft sicher keine zweite BBS dieser Instanz
+        if stale:
+            log.warning("%d verwaiste DOS-Door-Prozesse beendet", stale)
         cfg = self.config
         if cfg.tls_port:
             cert, key = self._path(cfg.tls_cert), self._path(cfg.tls_key)

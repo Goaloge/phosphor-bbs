@@ -1,5 +1,9 @@
 # Changes by version
 
+## 1.0.19 (2026-12-29)
+
+- **New:** on start the BBS ends DOSBox processes left over from its DOS doors (macOS/Linux). Other DOSBox instances are left alone.
+
 ## 1.0.18 (2026-12-29)
 
 - **New:** coloured file descriptions from `FILE_ID.DIZ` (ANSI, PCBoard, Synchronet) and colour codes (`desc_colors`).

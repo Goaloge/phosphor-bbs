@@ -6,3 +6,4 @@ System → Doors → type "DOS-Door": game folder (becomes drive C:), start comm
 - Many games need a FOSSIL driver (BNU or X00): put it in the game folder and load it before the game.
 - Enable "show window" for setup. Keep "one caller at a time" if the game cannot run twice.
 - Checked with DOSBox-X on a Mac (text both ways), not yet with a real door game, not on Windows or Linux.
+- **Leftover processes:** on start the BBS ends DOSBox processes still running from its DOS doors (macOS/Linux). A DOSBox you opened yourself is left alone.

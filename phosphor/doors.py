@@ -31,7 +31,9 @@ import logging
 import os
 import re
 import shutil
+import signal
 import socket
+import subprocess
 import sys
 import time
 from pathlib import Path
@@ -111,6 +113,31 @@ def find_dosbox(configured: str = "") -> str:
     return found or "dosbox-x"
 
 
+def kill_stale_dos(tmp_dir: Path) -> int:
+    """DOSBox-Prozesse beenden, die von einem früheren Lauf dieser Instanz übrig sind (nur macOS/Linux).
+
+    Erkannt werden sie am Aufruf mit `-conf <instanz>/tmp/door-…`; ein anderes DOSBox auf dem Rechner bleibt unberührt.
+    """
+    if os.name == "nt":
+        return 0
+    mark = "-conf " + str(tmp_dir.resolve() / "door-")
+    try:
+        listing = subprocess.run(["ps", "-ax", "-ww", "-o", "pid=", "-o", "command="], capture_output=True,
+                                 text=True, errors="replace", timeout=10).stdout
+    except (OSError, subprocess.SubprocessError):
+        return 0
+    killed = 0
+    for line in listing.splitlines():
+        pid, _, command = line.strip().partition(" ")
+        if mark in command and pid.isdigit() and int(pid) != os.getpid():
+            try:
+                os.kill(int(pid), signal.SIGKILL)
+                killed += 1
+            except OSError:                               # schon beendet oder gehört einem anderen Benutzer
+                pass
+    return killed
+
+
 def dos_setup(s, door: Dict[str, Any], folder: Path, minutes: int, port: int):
     """Dropfiles in den Spielordner und die DOSBox-Konfiguration schreiben. Gibt (argv, Dropfile-Ordner) zurück."""
     game = game_dir(str(door["dos_dir"]), s.server.base_dir)
@@ -128,7 +155,7 @@ def dos_setup(s, door: Dict[str, Any], folder: Path, minutes: int, port: int):
     (drop / "DORINFO1.DEF").write_bytes(("\r\n".join(lines) + "\r\n").encode("cp437", "replace"))
     values = {"node": str(s.node), "drop": "C:\\NODE%d" % s.node}
     start = [_expand(x, values) for x in str(door["dos_command"]).splitlines() if x.strip()]
-    conf = folder / "dosbox.conf"
+    conf = folder.resolve() / "dosbox.conf"               # voller Pfad: daran erkennt `kill_stale_dos` die eigenen
     conf.write_text("\n".join(["[sdl]", "output=surface", "[serial]",
                                "serial1=nullmodem server:127.0.0.1 port:%d transparent:1" % port,
                                "[autoexec]", "@echo off", 'mount c "%s"' % game, "c:"] + start + ["exit", ""]),
