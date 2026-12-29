@@ -28,4 +28,4 @@ Colours from a `FILE_ID.DIZ` (ANSI, PCBoard `@X`, Synchronet Ctrl-A) and codes s
 
 On mass upload the BBS test-unpacks every ZIP. Settings → Files → “Fully check ZIPs on mass upload” (`import_check_zip`) switches that off. Damaged ZIPs then go unnoticed. Uploads by users are still checked.
 
-If the page is reloaded meanwhile, the import keeps running and the bar reappears.
+If the page is reloaded meanwhile, the import keeps running and the bar reappears. After the trial run, “Apply” rereads only files that changed since.

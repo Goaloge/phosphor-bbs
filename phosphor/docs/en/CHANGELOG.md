@@ -1,5 +1,9 @@
 # Changes by version
 
+## 1.0.22 (2026-12-29)
+
+- **New:** “Apply” after the trial run no longer reads unchanged files a second time.
+
 ## 1.0.21 (2026-12-29)
 
 - **New:** while “Import new files” is still running, the backend shows the progress bar again after a reload.

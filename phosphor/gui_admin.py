@@ -1334,7 +1334,8 @@ class Data:
             def step(done: int, total: int, name: str) -> None:
                 self.progress = {"running": True, "dry": dry, "done": done, "total": total, "file": name}
             report = filetools.mass_upload(db, Storage(self.base, db, cfg.file_roots, cfg.files_dir), cfg, sysop["id"],
-                                           dry_run=dry, progress=step)
+                                           dry_run=dry, progress=step,
+                                           checked=self.__dict__.setdefault("checked_files", {}))
         ok = sum(1 for r in report if r["status"] == "ok")
         changed = sum(1 for r in report if r["status"] == "update")
         if not dry:

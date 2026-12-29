@@ -141,8 +141,11 @@ def clean_name(name: str) -> str:
     return safe_name(name)
 
 
-def prepare(cfg: Any, cands: List[Candidate], progress: Any = None) -> None:
-    """Der langsame Teil (Hash, ZIP-Prüfung, Beschreibung, Virenscan): ohne Datenbank, darf in einem Thread laufen."""
+def prepare(cfg: Any, cands: List[Candidate], progress: Any = None, checked: Optional[Dict[str, Any]] = None) -> None:
+    """Der langsame Teil (Hash, ZIP-Prüfung, Beschreibung, Virenscan): ohne Datenbank, darf in einem Thread laufen.
+
+    `checked` merkt sich bestandene Dateien: sind Größe, Änderungszeit und Prüfeinstellungen noch gleich (Probelauf, dann
+    Übernehmen), wird die Datei nicht noch einmal ganz gelesen. Die Beschreibung wird immer neu ermittelt."""
     limit = cfg.file_max_mb * 1024 * 1024
     ion: Dict[str, Dict[str, str]] = {}
     for done, c in enumerate(cands):
@@ -150,21 +153,25 @@ def prepare(cfg: Any, cands: List[Candidate], progress: Any = None) -> None:
             progress(done, len(cands), c.path.name)
         try:
             c.name = clean_name(c.path.name)
-            c.size = c.path.stat().st_size
+            stat = c.path.stat()
+            c.size = stat.st_size
             if c.size == 0:
                 c.problem = "empty"
                 continue
             if c.size > limit and not (c.in_place or c.trusted):       # vom Sysop selbst in den Ordner gelegte Dateien dürfen größer sein
                 c.problem = "toobig"
                 continue
-            c.sha = _sha256(c.path)
-            if c.name.lower().endswith(".zip") and not _inspect_zip(c.path, cfg.import_check_zip)[0]:
+            key = (stat.st_size, stat.st_mtime_ns, cfg.import_check_zip, cfg.scan_command)
+            known = checked.get(str(c.path)) if checked is not None else None
+            sha = known[1] if known and known[0] == key else ""
+            c.sha = sha or _sha256(c.path)
+            if not sha and c.name.lower().endswith(".zip") and not _inspect_zip(c.path, cfg.import_check_zip)[0]:
                 c.problem = "zip"
                 continue
             text, c.source = descriptions.describe(c.path, cfg.desc_sources, ion_cache=ion, index_cfg=cfg)
             c.desc = text or descriptions.clean(cfg.import_no_desc)
             cmd = cfg.scan_command.strip()
-            if cmd:
+            if cmd and not sha:
                 argv = [a.replace("{file}", str(c.path)) for a in shlex.split(cmd)]
                 try:
                     rc = subprocess.run(argv, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=180).returncode
@@ -173,6 +180,8 @@ def prepare(cfg: Any, cands: List[Candidate], progress: Any = None) -> None:
                     rc = 1
                 if rc != 0:
                     c.problem = "scan"
+            if checked is not None and not c.problem:
+                checked[str(c.path)] = (key, c.sha)
         except OSError as exc:
             log.warning("Import: %s nicht lesbar: %s", c.path, exc)
             c.problem = "read"
@@ -247,10 +256,11 @@ def commit(db: Any, storage: Any, cands: List[Candidate], uploader_id: int,
 
 
 def mass_upload(db: Any, storage: Any, cfg: Any, uploader_id: int, area_ids: Optional[Sequence[int]] = None,
-                dry_run: bool = False, min_age: int = 0, progress: Any = None) -> List[Dict[str, Any]]:
+                dry_run: bool = False, min_age: int = 0, progress: Any = None,
+                checked: Optional[Dict[str, Any]] = None) -> List[Dict[str, Any]]:
     """Alles in einem Aufruf (GUI, Kommandozeile, Zeitplan)."""
     cands = scan_areas(storage, cfg, area_ids, min_age)
-    prepare(cfg, cands, progress)
+    prepare(cfg, cands, progress, checked)
     report = commit(db, storage, cands, uploader_for(db, cfg, uploader_id), dry_run=dry_run)
     return report + apply_index(db, storage, cfg, area_ids, dry_run, report)
 

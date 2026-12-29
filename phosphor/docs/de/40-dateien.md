@@ -33,4 +33,4 @@ Farben aus einer `FILE_ID.DIZ` (ANSI, PCBoard `@X`, Synchronet Strg-A) und Farbc
 
 Beim Massenupload entpackt die BBS jedes ZIP zur Probe. Unter Einstellungen → Dateien → „ZIPs beim Massenupload vollständig prüfen“ (`import_check_zip`) lässt sich das abschalten. Dann fallen beschädigte ZIPs dabei nicht mehr auf. Uploads von Benutzern werden weiterhin geprüft.
 
-Wird die Seite währenddessen neu geladen, läuft das Einlesen weiter und der Balken erscheint wieder.
+Wird die Seite währenddessen neu geladen, läuft das Einlesen weiter und der Balken erscheint wieder. Nach dem Probelauf liest „Übernehmen“ nur Dateien erneut, die sich seitdem geändert haben.
