@@ -1,5 +1,9 @@
 # Changes by version
 
+## 1.0.21 (2026-12-29)
+
+- **New:** while “Import new files” is still running, the backend shows the progress bar again after a reload.
+
 ## 1.0.20 (2026-12-29)
 
 - **New:** the full ZIP check on mass upload can be switched off (`import_check_zip`) so large archives import faster.

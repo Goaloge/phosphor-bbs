@@ -112,7 +112,7 @@ class MassUploadLimitTests(unittest.TestCase):
                 if not data.progress.get("running"):
                     break
                 time.sleep(0.01)
-            self.assertEqual(data.progress, {"result": {"report": [], "dry": dry}})
+            self.assertEqual(data.progress, {"dry": dry, "result": {"report": [], "dry": dry}})
 
 
 if __name__ == "__main__":

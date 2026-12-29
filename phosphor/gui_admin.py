@@ -1309,14 +1309,14 @@ class Data:
     def mass_start(self, dry_run: Any = True) -> Dict[str, Any]:
         """Wie `mass_upload`, aber im Hintergrund: bei tausenden Dateien würde der Browser die Anfrage abbrechen.
         Stand und Ergebnis stehen in `progress` (Abfrage /api/progress)."""
-        _bool(dry_run, "Probelauf")
+        dry = bool(_bool(dry_run, "Probelauf"))
         if self.progress.get("running"):
             raise ValueError("Es wird schon eingelesen.")
-        self.progress = {"running": True, "done": 0, "total": 0, "file": ""}
+        self.progress = {"running": True, "dry": dry, "done": 0, "total": 0, "file": ""}
 
         def job() -> None:
             try:
-                self.progress = {"result": self.mass_upload(dry_run)}
+                self.progress = {"dry": dry, "result": self.mass_upload(dry_run)}
             except Exception as exc:                        # der Fehler muss in der Oberfläche ankommen
                 log.exception("Einlesen fehlgeschlagen")
                 self.progress = {"error": str(exc) or exc.__class__.__name__}
@@ -1332,7 +1332,7 @@ class Data:
             if sysop is None:
                 raise ValueError("Kein Sysop-Konto gefunden.")
             def step(done: int, total: int, name: str) -> None:
-                self.progress = {"running": True, "done": done, "total": total, "file": name}
+                self.progress = {"running": True, "dry": dry, "done": done, "total": total, "file": name}
             report = filetools.mass_upload(db, Storage(self.base, db, cfg.file_roots, cfg.files_dir), cfg, sysop["id"],
                                            dry_run=dry, progress=step)
         ok = sum(1 for r in report if r["status"] == "ok")

@@ -1,5 +1,9 @@
 # Änderungen nach Version
 
+## 1.0.21 (2026-12-29)
+
+- **Neu:** Läuft „Neue Dateien einlesen“ noch, zeigt das Backend nach einem Neuladen wieder den Fortschrittsbalken.
+
 ## 1.0.20 (2026-12-29)
 
 - **Neu:** Die vollständige ZIP-Prüfung beim Massenupload ist abschaltbar (`import_check_zip`), damit große Archive schneller eingelesen werden.
