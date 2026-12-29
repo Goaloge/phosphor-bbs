@@ -1,5 +1,9 @@
 # Änderungen nach Version
 
+## 1.0.24 (2026-12-29)
+
+- **Behoben:** In Socket-Doors (zum Beispiel uMRC) kam Enter erst beim nächsten Tastendruck an; dadurch schloss sich der MRC-Verlauf beim ersten Pfeildruck.
+
 ## 1.0.23 (2026-12-29)
 
 - **Neu:** Übersicht mit Leitungsfenster (eine Zeile je Node) und Reiter „Monitor“: Verbindungen, Anmeldungen, abgewiesene Anrufer, Empfang je Netz, meistgeladene Dateien, Nodelisten, letzte Sitzungen.

@@ -255,6 +255,14 @@ class _Transcoder:
         return text.encode(self.target, errors="replace")
 
 
+def socket_keys(data: bytes) -> bytes:
+    """Eingabe für Socket-Doors: Hinter jedem CR steht wie bei Telnet ein zweites Zeichen.
+
+    OpenDoors-Programme (zum Beispiel uMRC) verarbeiten ein einzelnes CR erst, wenn das nächste Byte da ist. Die BBS
+    nimmt das NUL hinter CR beim Lesen weg (und SSH schickt gar keins), deshalb kommt es hier wieder dazu."""
+    return re.sub(rb"\r(?![\n\x00])", b"\r\x00", data)
+
+
 async def run_door(s, door: Dict[str, Any]) -> int:
     if not door.get("single"):
         code = await _run_door(s, door)
@@ -411,7 +419,7 @@ async def _run_door(s, door: Dict[str, Any]) -> int:
                 continue
             if sock_writer is not None:                           # Socket: roh weitergeben, das Programm erwartet CR
                 try:
-                    sock_writer.write(data)
+                    sock_writer.write(socket_keys(data))
                     await sock_writer.drain()
                 except (BrokenPipeError, ConnectionError):
                     return

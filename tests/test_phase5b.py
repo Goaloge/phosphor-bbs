@@ -124,9 +124,13 @@ fd = int(open(sys.argv[1]).read().split()[1])
 s = socket.socket(fileno=fd)
 s.sendall(b"HELLO-SOCK\r\n")
 buf = b""
-while b"\r" not in buf:
-    buf += s.recv(100)
-s.sendall(b"GOT:" + buf.strip() + b"\r\n")
+s.settimeout(5)
+try:
+    while b"\r\x00" not in buf:          # ein einzelnes CR reicht OpenDoors-Programmen nicht
+        buf += s.recv(100)
+except OSError:
+    s.sendall(b"CR-OHNE-NUL\r\n")
+s.sendall(b"GOT:" + buf.replace(b"\x00", b"").strip() + b"\r\n")
 s.sendall(b"handle-ok\r\n" if str(fd) == sys.argv[2] else b"handle-BAD\r\n")
 """
 

@@ -1,5 +1,9 @@
 # Changes by version
 
+## 1.0.24 (2026-12-29)
+
+- **Fixed:** in socket doors (for example uMRC), Enter only arrived with the next key press, so the MRC scrollback closed on the first arrow key.
+
 ## 1.0.23 (2026-12-29)
 
 - **New:** overview with a line window (one row per node) and a “Monitor” tab: connections, logins, rejected callers, received per network, top downloads, nodelists, recent sessions.
