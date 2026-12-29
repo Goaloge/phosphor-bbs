@@ -158,7 +158,7 @@ def prepare(cfg: Any, cands: List[Candidate], progress: Any = None) -> None:
                 c.problem = "toobig"
                 continue
             c.sha = _sha256(c.path)
-            if c.name.lower().endswith(".zip") and not _inspect_zip(c.path)[0]:
+            if c.name.lower().endswith(".zip") and not _inspect_zip(c.path, cfg.import_check_zip)[0]:
                 c.problem = "zip"
                 continue
             text, c.source = descriptions.describe(c.path, cfg.desc_sources, ion_cache=ion, index_cfg=cfg)

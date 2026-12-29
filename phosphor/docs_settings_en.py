@@ -115,6 +115,7 @@ upload_approval|Uploads need approval|Uploads of normal users are only visible t
 files_dir|Central file folder|One subfolder per file area. Empty = data/files/areas. Existing files are not moved.
 file_roots|Additional allowed folders|Comma separated. File areas must lie below data/files or one of these.
 desc_sources|Sources for file descriptions|Order, first match wins: desc, file_id, desc_sdi, descript_ion, index, comment.
+import_check_zip|Fully check ZIPs on mass upload|Test-unpacks every ZIP and skips damaged ones. Off: faster, only the table of contents is read. Uploads by users are always checked.
 desc_colors|Coloured file descriptions|Shows colours from FILE_ID.DIZ and pipe colour codes. Off: all descriptions in one colour.
 desc_audio|Description from audio metadata|MP3, WAV, FLAC, OGG, M4A and tracker modules, also inside ZIP. Used when no other source provides anything.
 echo_subscribed|Network boards subscribed from the start|Off: new network boards and new users start without subscribed network boards; everyone picks in the board list (key S). Existing users keep their choice.

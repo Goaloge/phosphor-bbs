@@ -28,3 +28,7 @@ ZIP-Integrität, `FILE_ID.DIZ` als Beschreibungsvorschlag und optional ein Viren
 ## Farbige Beschreibungen
 
 Farben aus einer `FILE_ID.DIZ` (ANSI, PCBoard `@X`, Synchronet Strg-A) und Farbcodes wie `|14` werden in Dateiliste und Einzelansicht angezeigt. Andere Steuerbefehle entfallen. In Netzdateien, Nachrichten und auf der Homepage erscheint die Beschreibung einfarbig. Abschalten: Einstellungen → Dateien → „Farbige Dateibeschreibungen“ (`desc_colors`). Dateien, die vor dieser Version eingelesen wurden, bleiben einfarbig.
+
+## Große Archive schneller einlesen
+
+Beim Massenupload entpackt die BBS jedes ZIP zur Probe. Unter Einstellungen → Dateien → „ZIPs beim Massenupload vollständig prüfen“ (`import_check_zip`) lässt sich das abschalten. Dann fallen beschädigte ZIPs dabei nicht mehr auf. Uploads von Benutzern werden weiterhin geprüft.

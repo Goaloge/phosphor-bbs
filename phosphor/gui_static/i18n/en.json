@@ -2159,6 +2159,8 @@
 "Mit Komma getrennt, höchstens 16. Ein leeres Bild lässt die Stelle leer (Blinken).": "Separated by commas, at most 16. An empty frame leaves the spot blank (blinking).",
 "Tempo (Bilder/s)": "Speed (frames/s)",
 "Animation": "Animation",
+"ZIPs beim Massenupload vollständig prüfen": "Fully check ZIPs on mass upload",
+"Entpackt jedes ZIP zur Probe und sortiert beschädigte aus. Aus: schneller, es wird nur das Inhaltsverzeichnis gelesen. Uploads von Benutzern werden immer geprüft.": "Test-unpacks every ZIP and skips damaged ones. Off: faster, only the table of contents is read. Uploads by users are always checked.",
 "Farbige Dateibeschreibungen": "Coloured file descriptions",
 "Zeigt Farben aus FILE_ID.DIZ und Farbcodes an. Aus: alle Beschreibungen einfarbig.": "Shows colours from FILE_ID.DIZ and pipe colour codes. Off: all descriptions in one colour."
 }

@@ -23,3 +23,7 @@ The client must support binary transfer over Telnet. Uploads of normal users bec
 ## Coloured descriptions
 
 Colours from a `FILE_ID.DIZ` (ANSI, PCBoard `@X`, Synchronet Ctrl-A) and codes such as `|14` show in the file list and the single view. Other control sequences are dropped. In network files, messages and on the homepage the description is plain. Switch off under Settings → Files → “Coloured file descriptions” (`desc_colors`). Files imported before this version stay plain.
+
+## Importing large archives faster
+
+On mass upload the BBS test-unpacks every ZIP. Settings → Files → “Fully check ZIPs on mass upload” (`import_check_zip`) switches that off. Damaged ZIPs then go unnoticed. Uploads by users are still checked.

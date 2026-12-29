@@ -1,5 +1,9 @@
 # Changes by version
 
+## 1.0.20 (2026-12-29)
+
+- **New:** the full ZIP check on mass upload can be switched off (`import_check_zip`) so large archives import faster.
+
 ## 1.0.19 (2026-12-29)
 
 - **New:** on start the BBS ends DOSBox processes left over from its DOS doors (macOS/Linux). Other DOSBox instances are left alone.

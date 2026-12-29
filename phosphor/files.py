@@ -191,13 +191,15 @@ async def _receive_into(s, proto: str, tmp: Path, max_size: int = 0) -> Tuple[Li
 
 
 # --- Upload-Prüfung ------------------------------------------------------
-def _inspect_zip(path: Path) -> Tuple[bool, str]:
-    """Prüft ein ZIP und liest FILE_ID.DIZ. Gibt (ok, Beschreibung) zurück."""
+def _inspect_zip(path: Path, full: bool = True) -> Tuple[bool, str]:
+    """Prüft ein ZIP und liest FILE_ID.DIZ. Gibt (ok, Beschreibung) zurück.
+
+    Mit `full=False` wird nur das Inhaltsverzeichnis gelesen, nicht jede Datei darin entpackt."""
     try:
         if not zipfile.is_zipfile(path):
             return False, ""
         with zipfile.ZipFile(path) as zf:
-            if zf.testzip() is not None:
+            if full and zf.testzip() is not None:
                 return False, ""
             for info in zf.infolist():
                 if os.path.basename(info.filename).lower() == "file_id.diz":

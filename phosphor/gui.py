@@ -157,6 +157,7 @@ GROUPS: List[Tuple[str, List[Tuple[str, str, str, str, int, int]]]] = [
         ("files_dir", "str", "Zentraler Dateiordner", "Je Dateibereich ein Unterordner darin. Leer = data/files/areas. Beispiele: /Volumes/Platte/BBS, /srv/bbs/files, D:\\BBS\\Files. Vorhandene Dateien werden nicht verschoben.", 0, 400),
         ("file_roots", "paths", "Weitere erlaubte Ordner", "Durch Komma getrennt. Dateibereiche dürfen nur unterhalb von data/files oder eines dieser Ordner liegen, z. B. /Volumes/BBS-Platte.", 0, 0),
         ("desc_sources", "list", "Quellen für Dateibeschreibungen", "Reihenfolge, der erste Treffer gewinnt: desc, file_id, desc_sdi, descript_ion, index, comment.", 0, 0),
+        ("import_check_zip", "bool", "ZIPs beim Massenupload vollständig prüfen", "Entpackt jedes ZIP zur Probe und sortiert beschädigte aus. Aus: schneller, es wird nur das Inhaltsverzeichnis gelesen. Uploads von Benutzern werden immer geprüft.", 0, 0),
         ("desc_colors", "bool", "Farbige Dateibeschreibungen", "Zeigt Farben aus FILE_ID.DIZ und Farbcodes an. Aus: alle Beschreibungen einfarbig.", 0, 0),
         ("desc_audio", "bool", "Beschreibung aus Audio-Metadaten", "MP3, WAV, FLAC, OGG, M4A und Tracker-Module, auch in ZIP. Greift, wenn keine andere Quelle etwas liefert.", 0, 0),
         ("echo_subscribed", "bool", "Netzbretter von Anfang an abonniert", "Aus: Neue Netzbretter und neue Benutzer starten ohne abonnierte Netzbretter, jeder wählt in der Brettliste selbst (Taste S). Bestehende Benutzer behalten ihre Auswahl.", 0, 0),
@@ -316,7 +317,7 @@ SUBTABS = {
     "Dateien": [
         ("Hochladen", "file_max_mb upload_min_free_mb upload_approval desc_colors files_dir file_roots echo_subscribed scan_command sz_path rz_path"),
         ("Beschreibungen", "desc_sources desc_audio index_files index_format index_desc_first index_desc_char index_wrap index_update index_delete import_uploader import_no_desc import_ignore"),
-        ("Entpacken", "archivers extract_max_mb extract_max_files extract_max_ratio"),
+        ("Entpacken", "import_check_zip archivers extract_max_mb extract_max_files extract_max_ratio"),
     ],
     "Sicherung & Wartung": [
         ("Sicherung", "backup_time backup_keep backup_files backup_target backup_mirror backup_command"),
