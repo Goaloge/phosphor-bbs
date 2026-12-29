@@ -536,6 +536,17 @@ async def _call(mgr, link, endpoint) -> Result:
     return s.result
 
 
+def note_received(mgr, link, result) -> None:
+    """Für den Monitor: wie viele Dateien von diesem Uplink ankamen (vor dem Einsortieren aufrufen)."""
+    if not result.received:
+        return
+    try:
+        size = sum(p.stat().st_size for p in result.received if p.exists())
+        mgr.server.db.log_received(str(link.address), len(result.received), size)
+    except Exception:
+        log.exception("Empfang nicht vermerkt")
+
+
 def _handler(mgr):
     sem = mgr.__dict__.setdefault("_binkp_sem", asyncio.Semaphore(3))     # gilt für beide Ports zusammen
 
@@ -561,6 +572,7 @@ def _handler(mgr):
                     for p in s.result.sent:
                         p.unlink(missing_ok=True)
                 say(mgr, _summary(s.result))
+                note_received(s.mgr, s.link, s.result)
                 if s.result.received:
                     log.info("BinkP: %d Datei(en) von %s empfangen", len(s.result.received), s.link.address)
                     await s.mgr.toss()

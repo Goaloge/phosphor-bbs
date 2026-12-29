@@ -7,12 +7,14 @@ import logging
 import os
 import logging.handlers
 import shlex
+import sqlite3
 import ssl
 import time
 from pathlib import Path
 from typing import Dict, List, Optional
 
 from . import doors
+from . import monitor
 from . import archives, dnsbl, geoblock, levels
 from .config import Config
 from .db import Database
@@ -221,6 +223,7 @@ class BBSServer:
             log.warning("%s", archives.missing_hint(lacking))
         self._server = await asyncio.start_server(
             self._handle, self.config.host, self.config.port)
+        self._note(self.db.monitor_prune, monitor.KEEP_DAYS)
         stale = doors.kill_stale_dos(self.tmp_dir)    # erst nach dem Port: so läuft sicher keine zweite BBS dieser Instanz
         if stale:
             log.warning("%d verwaiste DOS-Door-Prozesse beendet", stale)
@@ -477,7 +480,18 @@ class BBSServer:
             pass
         return default.encode("ascii") + b"\r\n"
 
+    def _note(self, action, *args):
+        """Zahlen für den Monitor festhalten; ein Fehler dabei darf keinen Anruf stören."""
+        try:
+            return action(*args)
+        except sqlite3.ProgrammingError:          # die Datenbank ist beim Beenden schon zu
+            return None
+        except Exception:
+            log.exception("Monitor-Eintrag fehlgeschlagen")
+            return None
+
     async def _reject(self, writer: asyncio.StreamWriter, text: str, blocked: bool = False) -> None:
+        self._note(self.db.count_rejected)
         try:
             writer.write(self._blocked_bytes(text) if blocked else text.encode("ascii") + b"\r\n")
             await writer.drain()
@@ -535,6 +549,7 @@ class BBSServer:
         self.nodes[node] = session
         self._per_ip[ip] = self._per_ip.get(ip, 0) + 1
         log.info("node %d: Verbindung von %s (%s)", node, ip, via)
+        cid = None if local else self._note(lambda: self.db.connection_open(monitor.who(self.base_dir, ip), via))
         watch = None
         if self.config.login_timeout > 0 and not local and preauth_id is None:
             watch = asyncio.get_running_loop().create_task(self._login_watch(session, writer, node, ip))
@@ -557,6 +572,8 @@ class BBSServer:
             except Exception:
                 log.exception("node %d: Nutzung konnte nicht gespeichert werden", node)
             del self.nodes[node]
+            if cid is not None:
+                self._note(self.db.connection_close, cid, session.user["id"] if session.user else None)
             self._per_ip[ip] -= 1
             log.info("node %d: getrennt", node)
             writer.close()

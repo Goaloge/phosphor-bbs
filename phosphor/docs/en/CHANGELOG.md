@@ -1,5 +1,9 @@
 # Changes by version
 
+## 1.0.23 (2026-12-29)
+
+- **New:** overview with a line window (one row per node) and a “Monitor” tab: connections, logins, rejected callers, received per network, top downloads, nodelists, recent sessions.
+
 ## 1.0.22 (2026-12-29)
 
 - **New:** “Apply” after the trial run no longer reads unchanged files a second time.

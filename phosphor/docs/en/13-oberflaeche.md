@@ -66,3 +66,9 @@ Under **System → Backup** everything is in one place: when the last backup ran
 Archives are **not encrypted** and contain passwords and user data. To restore: stop the BBS, `python3 -m phosphor restore FILE`; copy mirrored file areas back to `data/files`.
 
 **Settings:** pick the group at the top, then for long groups the tab below it, for example "Users & sign-up" and then "Passwords". No page has more than twelve fields. The search field above finds any setting by name or description and jumps to the right tab. **Save** applies the changes of all tabs.
+
+## Lines and Monitor
+
+The overview shows one row per node: who is on it, or that it is waiting for a caller. A sysop page is marked orange.
+
+The “Monitor” tab shows, for 7, 30 or 90 days, connections, logins, distinct addresses, rejected calls and calls ended without login, average duration, files received per network, most downloaded files (all time), nodelists and recent sessions. Counting starts with version 1.0.23. No IP addresses are stored for this, only an identifier computed with a key of this instance (`data/monitor.salt`). Entries older than 90 days are deleted when the BBS starts.

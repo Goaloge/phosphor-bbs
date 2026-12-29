@@ -519,6 +519,7 @@ function field(label, input, help, err) {
 const ACT_NAME = {login:"Anmeldung", menu:"Menü", main:"Hauptmenü", messages:"Nachrichten", files:"Dateien", mail:"Post", profile:"Profil", sysop:"Sysop", chat:"Chat", oneliners:"One-Liner", qwk:"Offline-Post (QWK)",
   "voting booth":"Umfragen", "polls admin":"Umfragen verwalten", "bbs list":"BBS-Liste", "bbs list admin":"BBS-Liste verwalten", who:"Wer ist online", news:"Neuigkeiten"};
 function actName(a) { return !a ? "–" : a.startsWith("door:") ? "Door " + a.slice(5) : (ACT_NAME[a] || a); }
+let monDays = 30;                      // gewählter Zeitraum im Monitor
 let ovTab = "start";                 // gewählter Reiter der Übersicht, bleibt beim Neuzeichnen erhalten
 const VIA_NAME = {telnet:"Telnet", tls:"Telnet/TLS", ssh:"SSH", web:"Web", local:"Lokal"};
 function viewStart() {
@@ -542,12 +543,14 @@ function viewStart() {
     outside.textContent = ext ? "Die BBS läuft (Prozess " + on.pid + "), wurde aber nicht von dieser Oberfläche gestartet. Starten und Stoppen geht dort, wo sie gestartet wurde, zum Beispiel im Terminal oder in Docker." : "";
     const tile = (n, label) => el("div", {class:"tile"}, el("b", {}, n == null ? "–" : String(n)), el("span", {}, label));
     tiles.replaceChildren(tile(on.running ? on.nodes.length : null, "online"), tile(c.users, "Benutzer"), tile(c.messages, "Nachrichten"), tile(c.files, "Dateien"), tile(c.calls_today, "Anrufe heute"));
-    onBody.replaceChildren(...on.nodes.map(n => el("tr", {},
+    const total = Math.max(Number(S.values.max_nodes) || 0, ...on.nodes.map(n => n.node)), busyNodes = new Map(on.nodes.map(n => [n.node, n]));
+    const idle = i => el("tr", {style:"color:var(--dim)"}, el("td", {}, String(i)), el("td", {}, on.running ? "wartet auf Anrufer" : "–"), ["–","–","–","–",""].map(x => el("td", {}, x)));
+    onBody.replaceChildren(...Array.from({length: total}, (_, i) => busyNodes.get(i + 1) || i + 1).map(n => typeof n === "number" ? idle(n) : el("tr", {},
       el("td", {}, String(n.node)),
       el("td", {}, n.handle ? n.handle : el("i", {style:"color:var(--dim)"}, "nicht angemeldet"), n.invisible ? el("span", {class:"tag", style:"margin-left:6px"}, "unsichtbar") : null),
       el("td", {}, VIA_NAME[n.via] || n.via), el("td", {}, n.ip || ""), el("td", {}, fmtDur(Math.max(0, now - n.since))),
-      el("td", {}, actName(n.activity)), el("td", {}, kick(n)))));
-    onNote.textContent = on.running ? (on.nodes.length ? "" : "Gerade ist niemand verbunden.")      // maßgeblich ist, was die BBS selbst meldet, auch wenn sie nicht von dieser Oberfläche gestartet wurde
+      el("td", {}, (o.calling || []).includes(n.node) ? el("span", {style:"color:#fa5"}, "ruft den Sysop") : actName(n.activity)), el("td", {}, kick(n)))));
+    onNote.textContent = on.running ? on.nodes.length + " von " + total + " belegt"      // maßgeblich ist, was die BBS selbst meldet, auch wenn sie nicht von dieser Oberfläche gestartet wurde
       : S.status.running ? "Die BBS meldet noch keine Anrufer (gerade gestartet, oder eine ältere Version ohne diese Anzeige)." : "Die BBS ist gestoppt."; 
     attBox.replaceChildren(...(o.attention.length ? o.attention.map(a => el("div", {class:"att " + a.level}, el("span", {}, a.text),
       a.tab ? el("button", {class:"b sec sm", type:"button", onclick: () => go(a.tab)}, "Öffnen") : null)) : [el("p", {class:"sub"}, "Alles in Ordnung.")]));
@@ -581,7 +584,7 @@ function viewStart() {
       el("div", {}, el("div", {class:"big", style:"color:" + (run ? "var(--acc)" : "var(--dim)")}, run ? "läuft" : "gestoppt"),
         el("div", {id:"uptime", style:"color:var(--dim);font-size:13.5px"}, run ? uptimeText() : "Die BBS ist nicht erreichbar.")),
       el("div", {class:"row"}, run ? [restart, stop] : [start])));
-  const online = el("div", {class:"card"}, el("h2", {}, "Wer ist online"), onNote,
+  const online = el("div", {class:"card"}, el("h2", {}, "Leitungen"), onNote,
     el("div", {style:"overflow-x:auto"}, el("table", {style:"white-space:nowrap"}, el("thead", {}, el("tr", {}, ["Node","Name","Zugang","Adresse","Seit","Bereich",""].map(h => el("th", {}, h)))), onBody)));
   const attention = el("div", {class:"card"}, el("h2", {style:"margin-bottom:10px"}, "Aufmerksamkeit"), attBox);
   const progBox = el("div", {}, el("p", {class:"sub"}, "Lade …"));
@@ -612,11 +615,11 @@ function viewStart() {
     el("a", {href: up.url, target:"_blank", rel:"noopener noreferrer"}, "Änderungen und Pakete ansehen"),
     ". So aktualisierst du: Handbuch → „Update“.");
   // --- Reiter: Übersicht, Statistik, Live-Netz, Ereignisse -------------------------------------------------------
-  const OV_TABS = [["start","Übersicht"], ["stats","Statistik"], ["net","Live-Netz"], ["events","Ereignisse"]];
+  const OV_TABS = [["start","Übersicht"], ["monitor","Monitor"], ["stats","Statistik"], ["net","Live-Netz"], ["events","Ereignisse"]];
   const bodies = {start: el("div", {}, online, el("div", {class:"cols"}, attention, recent), programs, el("div", {class:"cols"}, ports, local), inst),
-                  stats: el("div"), net: el("div"), events: el("div")};
+                  monitor: el("div"), stats: el("div"), net: el("div"), events: el("div")};
   const tabBar = el("div", {class:"subtabs", role:"tablist", "aria-label":"Ansicht"}), shown = el("div");
-  let statsAt = 0, evFilter = "Alle", busy = false;
+  let statsAt = 0, monAt = 0, evFilter = "Alle", busy = false;
   function showTab(id) {
     ovTab = id;
     tabBar.replaceChildren(...OV_TABS.map(([i, l]) => el("button", {type:"button", role:"tab", class: i === id ? "act" : "", "aria-selected": String(i === id), onclick: () => showTab(i)}, l)));
@@ -626,14 +629,42 @@ function viewStart() {
   async function loadTab(force) {
     if (busy || ovTab === "start") return;
     if (ovTab === "stats" && !force && Date.now() - statsAt < 30000) return;
+    if (ovTab === "monitor" && !force && Date.now() - monAt < 30000) return;
     busy = true;
     try {
-      if (ovTab === "stats") { drawStats(await api("/api/q/stats")); statsAt = Date.now(); }
+      if (ovTab === "monitor") { drawMonitor(await api("/api/q/monitor?days=" + monDays)); monAt = Date.now(); }
+      else if (ovTab === "stats") { drawStats(await api("/api/q/stats")); statsAt = Date.now(); }
       else if (ovTab === "net") { const [n, o] = await Promise.all([api("/api/q/network"), api("/api/q/online")]); drawNet(n, o); }
       else if (ovTab === "events") drawEvents((await api("/api/q/events?limit=120")).events);
     } catch (e) { /* beim nächsten Takt wieder */ } finally { busy = false; }
   }
   const nbar = (n, max, alt) => el("span", {class:"chart-bar" + (alt ? " alt" : ""), style:"width:" + Math.round(100 * n / Math.max(1, max)) + "px", "aria-hidden":"true"});
+  function drawMonitor(r) {
+    const t = r.totals, max = Math.max(1, ...r.days.map(d => d.connections));
+    const tile = (n, label) => el("div", {class:"tile"}, el("b", {}, String(n)), el("span", {}, label));
+    const table = (title, heads, rows, none) => el("div", {class:"card"}, el("h2", {}, title), rows.length
+      ? el("div", {style:"overflow-x:auto"}, el("table", {style:"white-space:nowrap"}, el("thead", {}, el("tr", {}, heads.map(h => el("th", {}, h)))),
+          el("tbody", {}, ...rows.map(cols => el("tr", {}, cols.map(c => el("td", {}, c)))))))
+      : el("p", {class:"sub"}, none));
+    const kb = n => n >= 1048576 ? (n / 1048576).toFixed(1) + " MB" : Math.ceil(n / 1024) + " KB";
+    const period = el("select", {style:"width:auto", "aria-label":"Zeitraum", onchange: e => { monDays = Number(e.target.value); loadTab(true); }},
+      [[7, "Letzte 7 Tage"], [30, "Letzte 30 Tage"], [90, "Letzte 90 Tage"]].map(([v, l]) => el("option", {value:v}, l)));
+    period.value = String(r.period);
+    bodies.monitor.replaceChildren(
+      el("div", {class:"row", style:"margin-bottom:10px"}, period),
+      el("div", {class:"tiles"}, tile(t.connections, "Verbindungen"), tile(t.logins, "Anmeldungen"), tile(t.addresses, "verschiedene Adressen"),
+        tile(t.rejected, "abgewiesen"), tile(t.dropped, "ohne Anmeldung beendet"), tile(t.seconds ? fmtDur(t.seconds) : "–", "mittlere Dauer"), tile(t.users, "neue Benutzer")),
+      el("div", {class:"card"}, el("h2", {}, "Tägliche Aktivität"), el("p", {class:"sub"}, "Hell: Verbindungen, darin dunkel: Anmeldungen. Gezählt wird seit dem Update auf diese Version."),
+        el("div", {role:"img", "aria-label":"Verbindungen und Anmeldungen je Tag", style:"display:flex;align-items:flex-end;gap:2px;height:90px"},
+          ...r.days.map(d => el("div", {title: d.day + ": " + d.connections + " / " + d.logins, style:"flex:1;display:flex;align-items:flex-end;background:var(--acc);height:" + Math.max(1, Math.round(90 * d.connections / max)) + "px"},
+            el("div", {style:"width:100%;background:var(--acc2);height:" + (d.connections ? Math.round(100 * d.logins / d.connections) : 0) + "%"}))))),
+      el("div", {class:"cols"},
+        table("Empfangen je Netz", ["Netz","Dateien","Größe","Zuletzt"], r.networks.map(n => [n.network, String(n.files), kb(n.bytes), fmtTime(n.last)]), "Seit dem Update ist noch nichts angekommen."),
+        table("Meistgeladene Dateien", ["Datei","Abrufe"], r.downloads.map(d => [d.name, String(d.count)]), "Noch keine Abrufe.")),
+      el("div", {class:"cols"},
+        table("Nodelisten", ["Netz","Datei","Stand","Größe"], r.nodelists.map(n => [n.network, n.file, fmtTime(n.at), kb(n.size)]), "Keine Nodelist vorhanden."),
+        table("Letzte Sitzungen", ["Zeit","Name","Zugang","Dauer"], r.sessions.map(s => [fmtTime(s.at), s.name || "nicht angemeldet", VIA_NAME[s.via] || s.via, s.ended ? fmtDur(s.ended - s.at) : "läuft"]), "Noch keine Sitzungen.")));
+  }
   function drawStats(r) {
     const t = r.totals, maxC = Math.max(1, ...r.days.map(d => d.calls)), maxM = Math.max(1, ...r.days.map(d => d.messages)), maxH = Math.max(1, ...r.hours);
     const tile = (n, label) => el("div", {class:"tile"}, el("b", {}, String(n)), el("span", {}, label));

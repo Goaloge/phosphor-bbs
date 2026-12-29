@@ -58,3 +58,9 @@ Unter **System → Sicherung** steht alles beisammen: wann zuletzt gesichert wur
 **Befehl nach der Sicherung:** läuft ohne Shell, `{file}` wird durch das Archiv ersetzt, zum Beispiel `rclone copy {file} cloud:bbs` oder `scp {file} user@server:sicherung/`. Er bekommt keine Eingabe, Passwortabfragen gehen also nicht.
 
 Archive sind **nicht verschlüsselt** und enthalten Passwörter und Benutzerdaten. Wiederherstellen: BBS stoppen, `python3 -m phosphor restore DATEI`; abgeglichene Dateibereiche kopierst du einfach zurück nach `data/files`.
+
+## Leitungen und Monitor
+
+Die Übersicht zeigt jede Node in einer Zeile: wer drin ist oder dass sie auf Anrufer wartet. Ein Sysop-Ruf ist orange markiert.
+
+Der Reiter „Monitor“ zeigt für 7, 30 oder 90 Tage Verbindungen, Anmeldungen, verschiedene Adressen, abgewiesene und ohne Anmeldung beendete Anrufe, die mittlere Dauer, den Empfang je Netz, die meistgeladenen Dateien (insgesamt), Nodelisten und die letzten Sitzungen. Gezählt wird ab Version 1.0.23. IP-Adressen werden dafür nicht gespeichert, nur eine Kennung, die mit einem Schlüssel dieser Instanz berechnet wird (`data/monitor.salt`). Einträge werden nach 90 Tagen beim Start der BBS gelöscht.

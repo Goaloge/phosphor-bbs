@@ -428,6 +428,27 @@ MIGRATIONS = [
     """
     ALTER TABLE folders ADD COLUMN heading TEXT NOT NULL DEFAULT '';
     """,
+    # Monitor: Verbindungen (ohne IP-Adresse), abgewiesene je Tag, empfangene Netzdateien
+    """
+    CREATE TABLE connections (
+        id      INTEGER PRIMARY KEY,
+        at      INTEGER NOT NULL,
+        ended   INTEGER,
+        who     TEXT NOT NULL,
+        via     TEXT NOT NULL,
+        user_id INTEGER
+    );
+    CREATE INDEX connections_at ON connections(at);
+    CREATE TABLE rejected (day TEXT PRIMARY KEY, n INTEGER NOT NULL);
+    CREATE TABLE received (
+        id      INTEGER PRIMARY KEY,
+        at      INTEGER NOT NULL,
+        address TEXT NOT NULL,
+        files   INTEGER NOT NULL,
+        bytes   INTEGER NOT NULL
+    );
+    CREATE INDEX received_at ON received(at);
+    """,
 ]
 
 def _statements(script: str):
@@ -565,6 +586,29 @@ class Database:
     def list_users(self) -> List[Dict[str, Any]]:
         rows = self.conn.execute("SELECT * FROM users WHERE system=0 ORDER BY handle").fetchall()
         return [dict(r) for r in rows]
+
+    # --- Monitor --------------------------------------------------------
+    def connection_open(self, who: str, via: str) -> int:
+        return self.conn.execute("INSERT INTO connections (at, who, via) VALUES (?,?,?)",
+                                 (int(time.time()), who, via)).lastrowid
+
+    def connection_close(self, cid: int, user_id: Optional[int]) -> None:
+        self.conn.execute("UPDATE connections SET ended=?, user_id=? WHERE id=?", (int(time.time()), user_id, cid))
+
+    def count_rejected(self) -> None:
+        day = time.strftime("%Y-%m-%d")
+        self.conn.execute("INSERT OR IGNORE INTO rejected (day, n) VALUES (?, 0)", (day,))
+        self.conn.execute("UPDATE rejected SET n=n+1 WHERE day=?", (day,))
+
+    def log_received(self, address: str, files: int, size: int) -> None:
+        self.conn.execute("INSERT INTO received (at, address, files, bytes) VALUES (?,?,?,?)",
+                          (int(time.time()), address, files, size))
+
+    def monitor_prune(self, days: int) -> None:
+        limit = int(time.time()) - days * 86400
+        self.conn.execute("DELETE FROM connections WHERE at<?", (limit,))
+        self.conn.execute("DELETE FROM received WHERE at<?", (limit,))
+        self.conn.execute("DELETE FROM rejected WHERE day<?", (time.strftime("%Y-%m-%d", time.localtime(limit)),))
 
     # --- Anrufe ---------------------------------------------------------
     def log_call(self, user_id: int, ip: str) -> None:

@@ -17,6 +17,7 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Any, Dict, Iterator, List, Optional
 
+from . import control
 from . import acs, auth, extras, profile
 from .access import MB
 from . import homepage
@@ -89,7 +90,7 @@ def _date(v: Any, label: str) -> Optional[int]:
 
 
 class Data:
-    READS = {"users", "user", "groups", "levels", "areas", "polls", "bbslist", "menus", "menu", "screens", "screen_get", "art_load", "texts", "overview", "online", "sysopchat", "poll_state", "event_state", "poll_log", "held_state", "hub_list", "stats", "network", "events", "themes", "plugins", "homepage", "netadmin", "infotexts", "cds"}
+    READS = {"users", "user", "groups", "levels", "areas", "polls", "bbslist", "menus", "menu", "screens", "screen_get", "art_load", "texts", "overview", "online", "sysopchat", "poll_state", "event_state", "poll_log", "held_state", "hub_list", "stats", "network", "events", "monitor", "themes", "plugins", "homepage", "netadmin", "infotexts", "cds"}
     WRITES = {"infotexts_save", "infotexts_preview", "netadmin_settings", "netadmin_accept", "netadmin_reject", "netadmin_nodelist", "user_create", "user_update", "user_password", "user_groups", "user_credits", "user_delete",
               "group_save", "group_delete", "group_members", "levels_save", "mass_upload", "mass_start", "area_save", "area_delete",
               "folder_save", "folder_delete", "reorder", "poll_create", "poll_close", "poll_delete",
@@ -154,6 +155,7 @@ class Data:
         try:
             with self._db() as db:
                 data = gui_overview.counts_and_recent(db)
+                data["calling"] = [c.get("node") for c in control.read_calls(self.base) if not c.get("ended") and not c.get("sysop")]
         except ValueError:
             data = {"counts": {}, "recent": []}
         data["attention"] = gui_overview.attention(self.base, cfg, data["counts"])
@@ -163,6 +165,11 @@ class Data:
         data["programs"] = syscheck.check(self.base, cfg)
         data["system"] = syscheck.current_system()
         return data
+
+    def monitor(self, days: Any = 30) -> Dict[str, Any]:
+        from . import monitor
+        with self._db() as db:
+            return monitor.report(self.base, db, _int(days, "Zeitraum", 1, 365))
 
     def stats(self) -> Dict[str, Any]:
         from . import gui_stats

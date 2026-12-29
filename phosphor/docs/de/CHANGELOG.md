@@ -1,5 +1,9 @@
 # Änderungen nach Version
 
+## 1.0.23 (2026-12-29)
+
+- **Neu:** Übersicht mit Leitungsfenster (eine Zeile je Node) und Reiter „Monitor“: Verbindungen, Anmeldungen, abgewiesene Anrufer, Empfang je Netz, meistgeladene Dateien, Nodelisten, letzte Sitzungen.
+
 ## 1.0.22 (2026-12-29)
 
 - **Neu:** „Übernehmen“ nach dem Probelauf liest unveränderte Dateien nicht noch einmal ganz.

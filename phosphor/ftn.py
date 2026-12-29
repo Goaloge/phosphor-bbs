@@ -1970,6 +1970,7 @@ class FtnManager:
             try:
                 self.tic.hatch()
                 result = await binkp.call(self, link)
+                binkp.note_received(self, link, result)
                 text = "ok: sent %d, received %d" % (len(result.sent), len(result.received))
             except Exception as exc:
                 log.warning("FTN: Anruf bei %s fehlgeschlagen: %s", link.name, exc)
