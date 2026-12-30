@@ -15,6 +15,7 @@
 1. Panel → Netzwerk → Netze und Uplinks: your address, origin text.
 2. Add the link: address, host, passwords, netmail on.
 3. Polling interval, e.g. 60 minutes.
+4. If you already know the names, type them into "Von Hand" (by hand) and press **Bestellen** (order), without creating a board first (since 1.0.25).
 
 ## Order boards
 1. Netzwerk → Bretter (Echomail): "Liste anfordern" puts a netmail to AreaFix into the outbound.

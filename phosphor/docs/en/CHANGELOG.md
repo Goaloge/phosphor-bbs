@@ -1,5 +1,9 @@
 # Changes by version
 
+## 1.0.25 (2026-12-30)
+
+- **New:** echoes can now be ordered and cancelled by hand with AreaFix, as with FileFix.
+
 ## 1.0.24 (2026-12-29)
 
 - **Fixed:** in socket doors (for example uMRC), Enter only arrived with the next key press, so the MRC scrollback closed on the first arrow key.

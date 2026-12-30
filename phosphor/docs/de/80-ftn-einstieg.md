@@ -15,6 +15,7 @@
 1. Oberfläche → Netzwerk → Netze und Uplinks: eigene Adresse, Origin-Text.
 2. Gegenstelle anlegen: Adresse, Rechnername, Passwörter, „Netmail“ an.
 3. Anruftakt, zum Beispiel 60 Minuten.
+4. Kennst du die Namen schon, trägst du sie bei „Von Hand“ ein und drückst **Bestellen**, ohne vorher ein Brett anzulegen (ab 1.0.25).
 
 ## Bretter bestellen
 1. Netzwerk → Bretter (Echomail): „Liste anfordern“. Das legt eine Netmail an AreaFix in den Ausgang.

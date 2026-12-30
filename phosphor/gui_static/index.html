@@ -1132,7 +1132,7 @@ function viewFtn(part) {
         el("div", {class:"row"},
           btn("Liste anfordern", () => areafix(l, {query:"list", robot:"FileFix"})),
           btn("Meine Bereiche", () => areafix(l, {query:"linked", robot:"FileFix"}))),
-        hubPicker(l, "FileFix"), fileFixOrder(l), pollRow(l))));
+        hubPicker(l, "FileFix"), manualOrder(l, "FileFix"), pollRow(l))));
   }
   function writeTic() {
     nets().forEach((net, n) => {
@@ -1194,13 +1194,17 @@ function viewFtn(part) {
       areafix(l, {rescan_days:n});
     }));
   };
-  function fileFixOrder(l) {
-    const box = el("input", {type:"text", placeholder:"Namen der Dateibereiche, durch Leerzeichen getrennt", style:"flex:1;min-width:260px"});
+  function manualOrder(l, robot) {                    // Namen selbst eintippen, ohne Liste vom Hub
+    const files = robot === "FileFix";
+    const box = el("input", {type:"text", placeholder: files ? "Namen der Dateibereiche, durch Leerzeichen getrennt" : "Namen der Echos, durch Leerzeichen getrennt",
+      "aria-label": "Von Hand:", style:"flex:1;min-width:260px"});
     const tags = () => box.value.split(/[\s,;]+/).map(t => t.trim().toUpperCase()).filter(Boolean);
-    const send = (key) => { const t = tags(); if (!t.length) return toast("Erst die Namen der Dateibereiche eintragen.", true); areafix(l, {[key]: t, robot:"FileFix"}); };
+    const send = (key) => { const t = tags(); if (!t.length) return toast(files ? "Erst die Namen der Dateibereiche eintragen." : "Erst die Namen der Echos eintragen.", true); areafix(l, {[key]: t, robot}); };
     return el("div", {}, el("div", {class:"row", style:"margin-top:8px"}, el("span", {class:"h"}, "Von Hand:"), box,
-        btn("Bestellen", () => send("add")), btn("Abbestellen", () => send("remove"), "dan sm")),
-      el("div", {class:"h", style:"margin-top:4px"}, "Die Liste des Hubs kommt nach „Liste anfordern“ und dem nächsten Abruf als Netmail beim Sysop an. Die Namen daraus hier eintragen. Sobald die erste Datei eines Bereichs eintrifft, legt die BBS den Dateibereich selbst an."));
+        btn("Bestellen", () => send("add")), btn("Abbestellen", () => send("remove"), "danger sm")),
+      el("div", {class:"h", style:"margin-top:4px"}, files
+        ? "Die Liste des Hubs kommt nach „Liste anfordern“ und dem nächsten Abruf als Netmail beim Sysop an. Die Namen daraus hier eintragen. Sobald die erste Datei eines Bereichs eintrifft, legt die BBS den Dateibereich selbst an."
+        : "Mit „Bretter für neue Echos automatisch anlegen“ entsteht das Brett, sobald die erste Nachricht eintrifft. Sonst oben mit „+ Brett“ anlegen."));
   }
   function hubPicker(l, robot) {                       // Angebot des Hubs zum Ankreuzen
     const box = el("div", {style:"margin-top:8px"});
@@ -1263,7 +1267,7 @@ function viewFtn(part) {
         btn("Meine Bretter", () => areafix(l, {query:"linked"})),
         btn("Noch nicht bestellt", () => areafix(l, {query:"unlinked"})),
         rescanOrder(l)),
-        hubPicker(l, "AreaFix"), pollRow(l))));
+        hubPicker(l, "AreaFix"), manualOrder(l, "AreaFix"), pollRow(l))));
   }
 
   function draw(note) {

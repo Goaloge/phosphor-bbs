@@ -1,5 +1,9 @@
 # Änderungen nach Version
 
+## 1.0.25 (2026-12-30)
+
+- **Neu:** Echos lassen sich bei AreaFix jetzt auch von Hand bestellen und abbestellen, wie bei FileFix.
+
 ## 1.0.24 (2026-12-29)
 
 - **Behoben:** In Socket-Doors (zum Beispiel uMRC) kam Enter erst beim nächsten Tastendruck an; dadurch schloss sich der MRC-Verlauf beim ersten Pfeildruck.
