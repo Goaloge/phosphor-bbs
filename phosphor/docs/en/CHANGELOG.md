@@ -1,5 +1,10 @@
 # Changes by version
 
+## 1.0.29 (2026-12-30)
+
+- **New:** screen `msg_empty` for empty areas, editable in the ANSI editor (`|XN` = area name).
+- **New:** the picture list in the ANSI editor is grouped by topic.
+
 ## 1.0.28 (2026-12-30)
 
 - **New:** `W` writes directly from the area list and the message list, and the hint line shows the key.

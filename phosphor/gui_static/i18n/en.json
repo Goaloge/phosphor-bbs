@@ -2194,5 +2194,11 @@
 "Letzte Sitzungen": "Recent sessions",
 "Dauer": "Duration",
 "Noch keine Sitzungen.": "No sessions yet.",
-"ruft den Sysop": "paging the sysop"
+"ruft den Sysop": "paging the sysop",
+ "Anmelden und Abmelden": "Login and logoff",
+ "Nachrichten und Post": "Messages and mail",
+ "Chat und Sysop-Ruf": "Chat and sysop page",
+ "Spiele und Gemeinschaft": "Games and community",
+ "Benutzer und System": "Users and system",
+ "Sonstige": "Other"
 }

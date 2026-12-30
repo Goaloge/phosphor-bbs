@@ -2356,6 +2356,26 @@ function openScreenName(name, b64, done) {
   }}, "Speichern");
   const m = modal(b64 === null ? "Neue Textdatei" : "Datei hochladen", body, [{node: save}]);
 }
+// Bilderliste nach Themen: die erste passende Zeile gewinnt
+const SCREEN_GROUPS = [
+  ["Feiertage", /^holiday_/],
+  ["Anmelden und Abmelden", /^(welcome|goodbye|banner|rules|newuser|logon|login|logoff|term_|sl\d)/],
+  ["Nachrichten und Post", /^(msg_|head_(messages|read|scan|mail)|edit_head|edit_menu)/],
+  ["Dateien", /^(head_files|file)/],
+  ["Chat und Sysop-Ruf", /^(sysopchat|head_(chat|sysopchat))/],
+  ["Spiele und Gemeinschaft", /^head_(doors|poll|oneliners|toplists|ranks|gallery)/],
+  ["Menüs", /^(menu_|gh_|doors_menu)|_menu\b/],
+  ["Benutzer und System", /^(head_|bbs_)/],
+];
+function screenGroups(own, builtin) {
+  const all = [...new Set([...own, ...builtin])].sort(), rest = [];
+  const bins = SCREEN_GROUPS.map(g => [g[0], []]);
+  for (const n of all) {
+    const i = SCREEN_GROUPS.findIndex(g => g[1].test(n));
+    (i < 0 ? rest : bins[i][1]).push(el("option", {value:n}, own.includes(n) ? n : n + " (eingebaut)"));
+  }
+  return [...bins, ["Sonstige", rest]].filter(b => b[1].length).map(b => el("optgroup", {label: tr(b[0])}, b[1]));
+}
 async function openScreen(name, done) {
   let r; try { r = await api("/api/q/screen_get?name=" + encodeURIComponent(name)); } catch (e) { return toast(e.message, true); }
   const ta = el("textarea", {rows:14, style:"font-family:monospace"}); ta.value = r.text;
@@ -3479,7 +3499,7 @@ function viewAnsi() {
   async function listFiles() {
     try {
       const sc = await api("/api/q/screens"), own = sc.screens.map(s => s.name);
-      files.replaceChildren(el("option", {value:""}, "Öffnen …"), ...own.map(n => el("option", {value:n}, n)), ...sc.builtin.filter(n => !own.includes(n)).map(n => el("option", {value:n}, n + " (eingebaut)")));
+      files.replaceChildren(el("option", {value:""}, "Öffnen …"), ...screenGroups(own, sc.builtin));
       menuList = (await api("/api/q/menus")).menus; menuPanel();
     } catch (e) { toast(e.message, true); }
   }

@@ -415,9 +415,7 @@ async def read_area(s, area: Dict[str, Any], scan: bool = False) -> None:
             else:
                 listing = False                          # keine Lightbar-Liste möglich: wie bisher gleich lesen
         if not ids:
-            if listview.enabled(s):                      # aus der Lightbar: nicht hinter die Hinweiszeile schreiben
-                await s.term.send("|09══[ |15%s|09 ]══|07\n\n" % esc(area["name"]))
-            await s.say("msg.empty")
+            await _empty_note(s, area)
             if can_post(s, area) and await s.confirm("msg.write.ask"):
                 if await write_message(s, area):
                     ids = db.message_ids(area["id"], s.user["id"])
@@ -500,6 +498,17 @@ async def read_area(s, area: Dict[str, Any], scan: bool = False) -> None:
                 if listing:
                     break                                      # zurück in die Liste
                 return
+
+
+async def _empty_note(s, area: Dict[str, Any]) -> None:
+    """Leeres Brett: das Bild `msg_empty` des Themes (|XN = Brettname), ohne ANSI oder ohne Bild nur der Text."""
+    art = s.theme.screen("msg_empty", s.lang, s.term.columns) if s.term.ansi else None
+    if art:
+        await s.term.send("|CL" + art.rstrip("\n") + "|07\n", {**s.ctx(), "XN": area["name"]})
+        return
+    if listview.enabled(s):                              # aus der Lightbar: nicht hinter die Hinweiszeile schreiben
+        await s.term.send("|09══[ |15%s|09 ]══|07\n\n" % esc(area["name"]))
+    await s.say("msg.empty")
 
 
 WRITE = -2                                               # Nachrichtenliste: W gedrückt

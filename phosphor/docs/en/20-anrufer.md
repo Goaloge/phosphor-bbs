@@ -65,3 +65,5 @@ With ANSI and lightbar menus you pick a message with the arrow keys: **Enter** r
 Wherever items are shown in [square brackets] you can also pick them with the arrow keys: **left/right** in command lines, in lists such as the door menu also **up/down**. **Enter** chooses the highlighted item. The keys work as before. When reading messages, up/down go to the previous and next message. With a menu mode without lightbar in your profile you get no bars.
 
 In the area list (lightbar) press `W` to write into the marked area; `W` also works in the message list (since 1.0.28).
+
+An empty area shows the screen `msg_empty`. Edit it in the ANSI editor, which groups pictures by topic; `|XN` inserts the area name (since 1.0.29).

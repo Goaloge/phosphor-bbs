@@ -1,5 +1,10 @@
 # Änderungen nach Version
 
+## 1.0.29 (2026-12-30)
+
+- **Neu:** Bild `msg_empty` für leere Bretter, im ANSI-Editor bearbeitbar (`|XN` = Brettname).
+- **Neu:** Die Bilderliste im ANSI-Editor ist nach Themen geordnet.
+
 ## 1.0.28 (2026-12-30)
 
 - **Neu:** `W` schreibt jetzt direkt aus der Brettliste und der Nachrichtenliste, und die Hinweiszeile nennt die Taste.
