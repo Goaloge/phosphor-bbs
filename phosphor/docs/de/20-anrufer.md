@@ -63,3 +63,5 @@ Mit ANSI und Lightbar wählst du eine Nachricht mit den Pfeiltasten aus: **Enter
 ## Lightbar in allen Menüs
 
 Wo Punkte in [eckigen Klammern] stehen, kannst du sie auch mit den Pfeiltasten ansteuern: **links/rechts** in Befehlszeilen, in Listen wie dem Door-Menü auch **oben/unten**. **Enter** wählt den markierten Punkt. Die Tasten wirken weiter wie gewohnt. Beim Nachrichtenlesen blättern die Pfeile oben/unten zur vorigen und nächsten Nachricht. Wer im Profil den Menümodus ohne Lightbar wählt, bekommt keine Balken.
+
+In der Brettliste (Lightbar) schreibst du mit `W` direkt in das markierte Brett; in der Nachrichtenliste geht `W` ebenso (ab 1.0.28).

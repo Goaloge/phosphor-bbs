@@ -1,5 +1,10 @@
 # Changes by version
 
+## 1.0.28 (2026-12-30)
+
+- **New:** `W` writes directly from the area list and the message list, and the hint line shows the key.
+- **Fixed:** the note for an empty area was glued to the hint line.
+
 ## 1.0.27 (2026-12-30)
 
 - **Fixed:** a newly requested area list is read even if it is identical to the previous one.

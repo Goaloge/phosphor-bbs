@@ -169,10 +169,18 @@ async def browse(s, kind: str, open_area: OpenArea, title_key: str, header_key: 
             layout = listview.Layout("head_messages" if kind == "m" else "head_files", listview.plain_title(s.t(title_key)),
                                      columns, tuple(info))
             ev, at = await listview.pick(s, len(rows), lines, header=head, hint=s.t("tree.hint.sub" if kind == "m" else "tree.hint"),
-                                         keys="SFAN/" if kind == "m" else "", start=last.get(cur, 0), layout=layout)
+                                         keys="SFANW/" if kind == "m" else "", start=last.get(cur, 0), layout=layout)
             if ev in ("S", "A", "N"):
                 last[cur] = at
                 await _subscribe_keys(s, ev, rows, at, areas, by_id, cur, off, only, word)
+                continue
+            if ev == "W":                                                 # im markierten Brett schreiben
+                from . import messages
+                last[cur] = at
+                what, item = rows[at]
+                if what == "a":
+                    await s.term.send("|CL")
+                    await messages.post_in(s, item)
                 continue
             if ev == "F":
                 only, last[cur] = not only, 0
@@ -187,6 +195,7 @@ async def browse(s, kind: str, open_area: OpenArea, title_key: str, header_key: 
                 if what == "f":
                     cur = item["id"]
                 else:
+                    await s.term.send("|CL")                              # sonst klebt eine Meldung an der Hinweiszeile
                     await open_area(item)
                 continue
             if cur is None:

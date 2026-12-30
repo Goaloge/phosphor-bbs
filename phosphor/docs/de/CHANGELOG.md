@@ -1,5 +1,10 @@
 # Änderungen nach Version
 
+## 1.0.28 (2026-12-30)
+
+- **Neu:** `W` schreibt jetzt direkt aus der Brettliste und der Nachrichtenliste, und die Hinweiszeile nennt die Taste.
+- **Behoben:** Die Meldung bei einem leeren Brett klebte an der Hinweiszeile.
+
 ## 1.0.27 (2026-12-30)
 
 - **Behoben:** Eine neu angeforderte Bretterliste wird auch ausgewertet, wenn sie wortgleich mit der vorigen ist.

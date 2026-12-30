@@ -403,6 +403,11 @@ async def read_area(s, area: Dict[str, Any], scan: bool = False) -> None:
         if listing and ids:
             last = db.lastread(uid, area["id"])
             chosen = await _list_messages(s, area, ids, last, pos)
+            if chosen == WRITE:
+                if await _post_from_list(s, area):
+                    ids = db.message_ids(area["id"], s.user["id"])
+                    pos = len(ids) - 1
+                continue
             if chosen is not None and chosen < 0:
                 return                                   # Q oder Esc in der Liste: zurück zu den Brettern
             if chosen is not None:
@@ -410,6 +415,8 @@ async def read_area(s, area: Dict[str, Any], scan: bool = False) -> None:
             else:
                 listing = False                          # keine Lightbar-Liste möglich: wie bisher gleich lesen
         if not ids:
+            if listview.enabled(s):                      # aus der Lightbar: nicht hinter die Hinweiszeile schreiben
+                await s.term.send("|09══[ |15%s|09 ]══|07\n\n" % esc(area["name"]))
             await s.say("msg.empty")
             if can_post(s, area) and await s.confirm("msg.write.ask"):
                 if await write_message(s, area):
@@ -461,6 +468,10 @@ async def read_area(s, area: Dict[str, Any], scan: bool = False) -> None:
                     ids = db.message_ids(area["id"], s.user["id"])
             elif k == "L":
                 chosen = await _list_messages(s, area, ids, last, pos)
+                if chosen == WRITE:
+                    if await _post_from_list(s, area):
+                        ids = db.message_ids(area["id"], s.user["id"])
+                    break
                 if chosen is not None and chosen >= 0:           # Lightbar-Liste: Enter öffnet die Nachricht
                     pos = chosen
                     break
@@ -491,6 +502,17 @@ async def read_area(s, area: Dict[str, Any], scan: bool = False) -> None:
                 return
 
 
+WRITE = -2                                               # Nachrichtenliste: W gedrückt
+
+
+async def _post_from_list(s, area: Dict[str, Any]) -> bool:
+    if not can_post(s, area):
+        await s.say("msg.noaccess")
+        await s.pause()
+        return False
+    return bool(await write_message(s, area))
+
+
 def _list_header(text: str, wide: int) -> str:
     """Kopfzeile der Liste an die Breite der Betreffspalte anpassen (die Sprachdatei rechnet mit 32 Zeichen)."""
     at = text.find("#") - 2                              # erste sichtbare Spalte, hinter den Farbcodes
@@ -517,12 +539,17 @@ async def _list_messages(s, area: Dict[str, Any], ids: List[int], last: int, pos
         head = "|09══[ |15%s|09 ]══|07\n%s\n" % (esc(area["name"]), header)
         start = max(0, min(len(rows) - 1, next((i for i, w in enumerate(where) if w >= pos), len(rows) - 1)))
         ev, at = await listview.pick(s, len(rows), lambda i: [rows[i]], header=head, hint=s.t("msg.list.hint"),
-                                     start=start, layout=listview.Layout("head_messages", esc(area["name"]), header))
+                                     keys="W", start=start, layout=listview.Layout("head_messages", esc(area["name"]), header))
         await s.term.send("|CL")
-        return where[at] if ev == "enter" else -1
+        return where[at] if ev == "enter" else WRITE if ev == "W" else -1
     await s.term.send(header + "|07\n")
     await _paged_raw(s, rows, max(5, s.term.height - 5))
     return None
+
+
+async def post_in(s, area: Dict[str, Any]) -> None:
+    """Aus der Brettliste direkt schreiben (Taste W)."""
+    await _post_from_list(s, area)
 
 
 async def _paged_raw(s, rows: List[str], limit: int) -> None:
