@@ -1,5 +1,10 @@
 # Änderungen nach Version
 
+## 1.0.33 (2026-12-30)
+
+- **Behoben:** Antworten von AreaFix und FileFix kommen auch dann ins Postfach, wenn sie wortgleich mit einer früheren sind.
+- **Behoben:** Eine neue vollständige Liste ersetzt die gemerkte; weggefallene Bereiche verschwinden.
+
 ## 1.0.32 (2026-12-30)
 
 - **Behoben:** Die Bretterliste von BBBS-Hubs wird auch ausgewertet, wenn der Absender die Adresse enthält („BRoboCop 618:500/1“).

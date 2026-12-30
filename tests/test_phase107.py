@@ -64,9 +64,24 @@ class DescriptionTests(unittest.IsolatedAsyncioTestCase):
         msg = SimpleNamespace(frm="BRoboCop 80:49/0", to="Sysop", orig=link.address, dest=sub.cfg.address,
                               body=['MIN_BBS   (80:49/0) "BBS Chat"'])
         s.db.remember_msgid("schon-da")
-        res = {"dupes": 0, "bad": 0}
+        if not s.db.get_user_by_handle(s.config.sysop_name):
+            s.db.create_user(s.config.sysop_name, "x", level=255)
+        msg.msgid, msg.subject = "", "Your request"
+        msg.__dict__.update(written=None, kludges=[])
+        sub._created = lambda m: None
+        res = {"dupes": 0, "bad": 0, "netmail": 0}
         sub._toss_netmail(link, msg, "schon-da", res)
-        self.assertEqual((res["dupes"], sub._auto_desc["m"]), (1, {"MIN_BBS": "BBS Chat"}))
+        self.assertEqual((res["dupes"], res["netmail"], sub._auto_desc["m"]), (1, 1, {"MIN_BBS": "BBS Chat"}))
+
+    async def test_a_full_list_replaces_the_old_one(self):
+        s, sub = await self.boot()
+        sub._learn_list(SimpleNamespace(frm="FILEFIX", body=["Result: List of all areas:", "OLD_ONE   Alt", "KEPT   Bleibt"]))
+        sub._fresh_lists = set()                                   # nächster Durchlauf
+        sub._learn_list(SimpleNamespace(frm="FILEFIX", body=["Result: List of all areas:", "KEPT   Bleibt"]))
+        sub._learn_list(SimpleNamespace(frm="FILEFIX", body=["Result: List of all areas:", "PART_TWO   Teil zwei"]))
+        self.assertEqual(sorted(sub._auto_desc["f"]), ["KEPT", "PART_TWO"])
+        sub._learn_list(SimpleNamespace(frm="FILEFIX", body=["List of all linked areas", "OTHER   Verbunden"]))
+        self.assertIn("KEPT", sub._auto_desc["f"])
 
     async def test_a_new_board_gets_a_description_that_was_learned_before(self):
         s, sub = await self.boot()

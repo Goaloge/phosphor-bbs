@@ -570,6 +570,7 @@ class FtnManager:
                 pass
         self.nodelist: Optional[Nodelist] = None
         self._nl_key: Optional[Tuple] = None
+        self._fresh_lists: set = set()
         self.subs_file = root / "subscriptions.json"
         from .tic import FreqHandler, TicHandler
         self.tic = TicHandler(self)
@@ -650,11 +651,13 @@ class FtnManager:
     # BBBS (Robot „BRoboCop“): `+TAG   (618:500/1) "Beschreibung`, die bis zum schließenden Anführungszeichen umbrechen kann
     _BBBS_ROW = re.compile(r"""^[ +]?([A-Za-z0-9][A-Za-z0-9_.&!$'\-]{2,39})\s+\(\d+:\d+/\d+(?:\.\d+)?\)\s+"(.*)$""")
 
+    _FULL_LIST = re.compile(r"\blist of (all|available) (file |echo )*(echo ?)?areas\b", re.I)
+
     def _learn_list(self, m: "Msg") -> None:
         """Antwort des AreaFix/FileFix des Hubs auf %LIST: Zeilen „TAG   Beschreibung“ merken."""
         head = " ".join(m.body[:4]).lower()                    # BRoboCop antwortet für beides: die Überschrift entscheidet
         kind = "f" if "file" in m.frm.lower() or re.search(r"\bfile ?(echo )?areas?\b", head) else "m"
-        n = 0
+        rows: List[Tuple[str, str]] = []
         lines = iter(m.body)
         for line in lines:
             row = self._BBBS_ROW.match(line)
@@ -665,14 +668,21 @@ class FtnManager:
                     if not more.startswith("    ") or self._BBBS_ROW.match(more):
                         break
                     text = (text + " " + more.strip()).strip()
-                self.learn_descriptions(kind, row.group(1), text[:-1] if text.endswith('"') else text)
-                n += 1
+                rows.append((row.group(1), text[:-1] if text.endswith('"') else text))
                 continue
             hit = self._DESC_LINE.match(line)
             if hit and any(c.isalpha() for c in hit.group(1)) and (
                     hit.group(1) == hit.group(1).upper() or self._LIST_ROW.match(line)):
-                self.learn_descriptions(kind, hit.group(1), hit.group(2))
-                n += 1
+                rows.append((hit.group(1), hit.group(2)))
+        # Eine vollständige Liste ersetzt die gemerkte, damit Weggefallenes verschwindet (mehrere Teile eines Durchlaufs addieren sich)
+        if (rows and kind not in self._fresh_lists and len(self.cfg.links) == 1
+                and self._FULL_LIST.search(" ".join(m.body[:12]))):
+            self._auto_desc[kind].clear()
+            self._auto_dirty = True
+            self._fresh_lists.add(kind)
+        for tag, text in rows:
+            self.learn_descriptions(kind, tag, text)
+        n = len(rows)
         if n:
             log.info("FTN: %d Beschreibungen aus der Liste von %s gemerkt", n, m.frm)
 
@@ -1160,6 +1170,7 @@ class FtnManager:
         res = toss_result()
         self._dropped_tags = {}
         self._warned_full = False
+        self._fresh_lists = set()
         self._auto_warned = False
         self._area_cache = {}
         try:
@@ -1516,13 +1527,17 @@ class FtnManager:
             return
         # Antwort des Hubs: Beschreibungen mitnehmen. Vor der Dubletten-Prüfung, denn eine neu angeforderte
         # Liste ist oft wortgleich mit der vorigen und soll trotzdem ausgewertet werden.
-        if local and (m.orig.zone, m.orig.net, m.orig.node) == (link.address.zone, link.address.net, link.address.node) \
-                and (m.frm.lower().split() or [""])[0] in (                          # BBBS schreibt „BRoboCop 618:500/1“ als Absender
-                    "areafix", "areamgr", "areamanager", "filefix", "allfix", "filemgr", "brobocop"):
+        robot = (local and (m.orig.zone, m.orig.net, m.orig.node) == (link.address.zone, link.address.net, link.address.node)
+                 and (m.frm.lower().split() or [""])[0] in (            # BBBS schreibt „BRoboCop 618:500/1“ als Absender
+                     "areafix", "areamgr", "areamanager", "filefix", "allfix", "filemgr", "brobocop")
+                 and m.to.strip().lower() not in self.ROBOTS)
+        if robot:
             self._learn_list(m)
         if db.msgid_seen(ident):
+            # Eine neu angeforderte Liste ist oft wortgleich mit der vorigen: der Sysop soll die Antwort trotzdem sehen.
             res["dupes"] += 1
-            return
+            if not robot:
+                return
         db.remember_msgid(ident)
         if not local:
             return self._route_netmail(link, m, res)

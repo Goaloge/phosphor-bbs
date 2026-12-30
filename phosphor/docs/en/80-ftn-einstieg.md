@@ -71,3 +71,5 @@ With **"Put new boards and file areas into a folder named after the network"** (
 The overview shows under “Network polls” the last call per uplink and a countdown to the next one (since 1.0.30). The call itself may start up to 30 seconds after zero.
 
 FileFix (the Files page) also has “Request days back” (since 1.0.31). Whether the hub resends older files depends on its software; its reply arrives as netmail.
+
+Every AreaFix/FileFix reply lands in the mailbox, and a new full list replaces the old one (since 1.0.33).

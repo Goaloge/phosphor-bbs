@@ -1,5 +1,10 @@
 # Changes by version
 
+## 1.0.33 (2026-12-30)
+
+- **Fixed:** AreaFix and FileFix replies reach the mailbox even when identical to an earlier one.
+- **Fixed:** a new full list replaces the remembered one, so dropped areas disappear.
+
 ## 1.0.32 (2026-12-30)
 
 - **Fixed:** the area list of BBBS hubs is now read even when the sender name includes the address (“BRoboCop 618:500/1”).
