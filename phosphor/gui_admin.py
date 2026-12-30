@@ -161,6 +161,11 @@ class Data:
         data["attention"] = gui_overview.attention(self.base, cfg, data["counts"])
         data["online"] = gui_overview.online(self.base)
         data["reach"] = gui_overview.reach(cfg)
+        from . import gui_stats
+        try:
+            data["polls"] = gui_stats.schedule(self.base)
+        except (OSError, ValueError):
+            data["polls"] = []
         from . import syscheck
         data["programs"] = syscheck.check(self.base, cfg)
         data["system"] = syscheck.current_system()

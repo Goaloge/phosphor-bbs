@@ -1,5 +1,9 @@
 # Änderungen nach Version
 
+## 1.0.30 (2026-12-30)
+
+- **Neu:** Die Übersicht zeigt je Uplink, wann zuletzt abgerufen wurde, und zählt bis zum nächsten Abruf herunter.
+
 ## 1.0.29 (2026-12-30)
 
 - **Neu:** Bild `msg_empty` für leere Bretter, im ANSI-Editor bearbeitbar (`|XN` = Brettname).

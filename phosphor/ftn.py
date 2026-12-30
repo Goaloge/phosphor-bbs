@@ -1069,6 +1069,7 @@ class FtnManager:
                 for link in self.cfg.links:
                     if self.endpoint(link) and link.poll_minutes and now >= self._due.get(link.key, 0):
                         self._due[link.key] = now + link.poll_minutes * 60
+                        control.remember_next(self.server.base_dir, link.address, self._due[link.key])
                         await self.poll(link)
                 if any(self.inbound.iterdir()):
                     await self.toss()

@@ -1,5 +1,9 @@
 # Changes by version
 
+## 1.0.30 (2026-12-30)
+
+- **New:** the overview shows the last poll per uplink and counts down to the next one.
+
 ## 1.0.29 (2026-12-30)
 
 - **New:** screen `msg_empty` for empty areas, editable in the ANSI editor (`|XN` = area name).

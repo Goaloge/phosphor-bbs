@@ -137,6 +137,28 @@ def read_polls(base: Path, now: Optional[float] = None) -> Dict[str, Dict[str, A
     return out
 
 
+def next_poll_path(base: Path) -> Path:
+    return Path(base) / "data" / "ftn" / "next_poll.json"
+
+
+def read_next(base: Path) -> Dict[str, float]:
+    """Nächste geplante Anrufe je Adresse (Zeitpunkt), so wie die laufende BBS sie vorgemerkt hat."""
+    try:
+        data = json.loads(next_poll_path(base).read_text(encoding="utf-8"))
+        return {str(k): float(v) for k, v in data.items()}
+    except (OSError, ValueError, TypeError, AttributeError):
+        return {}
+
+
+def remember_next(base: Path, address: Any, due: float) -> None:
+    try:
+        data = read_next(base)
+        data[str(address)] = due
+        _write(next_poll_path(base), json.dumps(data))
+    except OSError:
+        pass
+
+
 def request_poll(base: Path, address: Any) -> str:
     """Eine Abruf-Anfrage ablegen. Wirft ValueError, wenn die BBS nicht läuft."""
     from .ftn import Addr

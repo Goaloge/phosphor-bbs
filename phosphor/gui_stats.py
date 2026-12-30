@@ -79,6 +79,24 @@ def network(base: Path, db) -> Dict[str, Any]:
             "held": control.read_held(base), "online": control.read_online(base)["running"]}
 
 
+def schedule(base: Path, now: Optional[float] = None) -> List[Dict[str, Any]]:
+    """Je Uplink: wann zuletzt und in wie vielen Sekunden wieder abgerufen wird (`due_in` None: nur von Hand oder noch nicht geplant)."""
+    from .ftn import FtnConfig
+    main = FtnConfig.load(Path(base) / "config" / "ftn.json")
+    if not main.enabled:
+        return []
+    now = time.time() if now is None else now
+    polls, coming = control.read_polls(base, now), control.read_next(base)
+    out = []
+    for cfg in [main] + list(main.networks):
+        for l in cfg.links:
+            p, due = polls.get(str(l.address)) or {}, coming.get(str(l.address))
+            out.append({"net": cfg.name or "Hauptnetz", "address": str(l.address), "poll_minutes": l.poll_minutes,
+                        "running": bool(p.get("running")), "last": p.get("time"),
+                        "due_in": max(0, int(due - now)) if due and l.poll_minutes else None})
+    return out
+
+
 def _tail(path: Path, lines: int = 400, max_bytes: int = 160 * 1024) -> List[str]:
     try:
         with open(path, "rb") as f:

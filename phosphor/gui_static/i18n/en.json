@@ -2200,5 +2200,11 @@
  "Chat und Sysop-Ruf": "Chat and sysop page",
  "Spiele und Gemeinschaft": "Games and community",
  "Benutzer und System": "Users and system",
- "Sonstige": "Other"
+ "Sonstige": "Other",
+ "läuft gerade": "running now",
+ "nur von Hand": "manual only",
+ "BBS gestoppt": "BBS stopped",
+ "gleich": "any moment",
+ "Netzabrufe": "Network polls",
+ "Nächster Abruf in": "Next poll in"
 }

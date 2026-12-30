@@ -556,6 +556,7 @@ function viewStart() {
       a.tab ? el("button", {class:"b sec sm", type:"button", onclick: () => go(a.tab)}, "Öffnen") : null)) : [el("p", {class:"sub"}, "Alles in Ordnung.")]));
     progBox.replaceChildren(...progRows(o.programs || [], o.system));
     fillPorts(o.reach || {});
+    fillPolls(o.polls || [], on.running);
     recBody.replaceChildren(...o.recent.map(r => el("tr", {}, el("td", {}, r.handle), el("td", {}, r.location || "–"), el("td", {}, fmtTime(r.at)))));
     if (!o.recent.length) recBody.append(el("tr", {}, el("td", {colspan:3, style:"color:var(--dim)"}, "Noch keine Anrufe.")));
   }
@@ -577,6 +578,33 @@ function viewStart() {
         p.state === "ok" ? null : [cmd, others.length ? el("details", {style:"margin-top:4px"}, el("summary", {style:"cursor:pointer;font-size:13px"}, "Auf anderen Systemen"), ...others) : null]);
     });
   }
+  const pollBody = el("tbody");
+  let pollRows = [], pollRunning = false;
+  function paintPolls() {
+    for (const r of pollRows) {
+      let text = "–";
+      if (r.p.running) text = tr("läuft gerade");
+      else if (!r.p.poll_minutes) text = tr("nur von Hand");
+      else if (!pollRunning) text = tr("BBS gestoppt");
+      else if (r.until !== null) {
+        const s = Math.round(r.until - Date.now() / 1000);
+        text = s <= 0 ? tr("gleich") : (s >= 3600 ? Math.floor(s / 3600) + ":" + String(Math.floor(s / 60) % 60).padStart(2, "0") : String(Math.floor(s / 60))) + ":" + String(s % 60).padStart(2, "0");
+      }
+      r.cell.textContent = text;
+    }
+  }
+  function fillPolls(list, running) {
+    pollRunning = running;
+    pollRows = list.map(p => ({p, until: p.due_in === null ? null : Date.now() / 1000 + p.due_in, cell: el("td", {style:"font-variant-numeric:tabular-nums"})}));
+    pollBody.replaceChildren(...pollRows.map(r => el("tr", {}, el("td", {}, r.p.net), el("td", {}, r.p.address),
+      el("td", {}, r.p.last ? fmtTime(r.p.last) : "–"), r.cell)));
+    netCard.classList.toggle("hide", !list.length);
+    paintPolls();
+  }
+  const netCard = el("div", {class:"card"}, el("h2", {}, "Netzabrufe"),
+    el("div", {style:"overflow-x:auto"}, el("table", {style:"white-space:nowrap"}, el("thead", {}, el("tr", {}, ["Netz","Uplink","Zuletzt","Nächster Abruf in"].map(h => el("th", {}, h)))), pollBody)));
+  netCard.classList.add("hide");                              // erst zeigen, wenn es Uplinks gibt
+  const pollTick = setInterval(() => { if (netCard.isConnected) paintPolls(); else if (pollRows.length && ovTab === "start") clearInterval(pollTick); }, 1000);
   async function load() { try { fill(await api("/api/q/overview")); } catch (e) { /* die Oberfläche hat gerade keine Verbindung: beim nächsten Takt wieder */ } }
   load(); logTimer = setInterval(() => { load(); loadTab(false); }, 3000);
   const status = el("div", {class:"card"},
@@ -616,7 +644,7 @@ function viewStart() {
     ". So aktualisierst du: Handbuch → „Update“.");
   // --- Reiter: Übersicht, Statistik, Live-Netz, Ereignisse -------------------------------------------------------
   const OV_TABS = [["start","Übersicht"], ["monitor","Monitor"], ["stats","Statistik"], ["net","Live-Netz"], ["events","Ereignisse"]];
-  const bodies = {start: el("div", {}, online, el("div", {class:"cols"}, attention, recent), programs, el("div", {class:"cols"}, ports, local), inst),
+  const bodies = {start: el("div", {}, netCard, online, el("div", {class:"cols"}, attention, recent), programs, el("div", {class:"cols"}, ports, local), inst),
                   monitor: el("div"), stats: el("div"), net: el("div"), events: el("div")};
   const tabBar = el("div", {class:"subtabs", role:"tablist", "aria-label":"Ansicht"}), shown = el("div");
   let statsAt = 0, monAt = 0, evFilter = "Alle", busy = false;
