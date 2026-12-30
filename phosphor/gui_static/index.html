@@ -1159,7 +1159,8 @@ function viewFtn(part) {
         el("h3", {style:"margin-top:18px"}, "FileFix bei " + (l.name || l.address || "?") + " (Dateibereiche):"),
         el("div", {class:"row"},
           btn("Liste anfordern", () => areafix(l, {query:"list", robot:"FileFix"})),
-          btn("Meine Bereiche", () => areafix(l, {query:"linked", robot:"FileFix"}))),
+          btn("Meine Bereiche", () => areafix(l, {query:"linked", robot:"FileFix"})),
+          rescanOrder(l, "FileFix")),
         hubPicker(l, "FileFix"), manualOrder(l, "FileFix"), pollRow(l))));
   }
   function writeTic() {
@@ -1214,14 +1215,14 @@ function viewFtn(part) {
     const show = btn("Protokoll", () => { box.style.display = box.style.display === "none" ? "block" : "none"; refresh(); });
     return el("div", {style:"margin-top:8px"}, el("div", {class:"row"}, b, show, span), box);
   }
-  const rescanOrder = l => {                          // Rückblick: alle abonnierten Echos der letzten n Tage noch einmal anfordern
+  function rescanOrder(l, robot) {                    // Rückblick: Abonniertes der letzten n Tage noch einmal anfordern
     const days = el("input", {type:"number", min:1, max:365, value:2, "aria-label":"Tage zurück", style:"width:80px"});
     return el("span", {class:"row", style:"gap:6px"}, days, btn("Tage Rückblick anfordern", () => {
       const n = Number(days.value);
       if (!Number.isInteger(n) || n < 1 || n > 365) return toast("Rückblick: 1 bis 365 Tage", true);
-      areafix(l, {rescan_days:n});
+      areafix(l, {rescan_days:n, robot});
     }));
-  };
+  }
   function manualOrder(l, robot) {                    // Namen selbst eintippen, ohne Liste vom Hub
     const files = robot === "FileFix";
     const box = el("input", {type:"text", placeholder: files ? "Namen der Dateibereiche, durch Leerzeichen getrennt" : "Namen der Echos, durch Leerzeichen getrennt",
@@ -1294,7 +1295,7 @@ function viewFtn(part) {
         btn("Liste anfordern", () => areafix(l, {query:"list"})),
         btn("Meine Bretter", () => areafix(l, {query:"linked"})),
         btn("Noch nicht bestellt", () => areafix(l, {query:"unlinked"})),
-        rescanOrder(l)),
+        rescanOrder(l, "AreaFix")),
         hubPicker(l, "AreaFix"), manualOrder(l, "AreaFix"), pollRow(l))));
   }
 

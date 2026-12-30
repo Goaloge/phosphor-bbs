@@ -1,5 +1,9 @@
 # Changes by version
 
+## 1.0.31 (2026-12-30)
+
+- **New:** “Request days back” is now available for FileFix (file areas) too.
+
 ## 1.0.30 (2026-12-30)
 
 - **New:** the overview shows the last poll per uplink and counts down to the next one.

@@ -1,5 +1,9 @@
 # Änderungen nach Version
 
+## 1.0.31 (2026-12-30)
+
+- **Neu:** „Tage Rückblick anfordern“ gibt es jetzt auch für FileFix (Dateibereiche).
+
 ## 1.0.30 (2026-12-30)
 
 - **Neu:** Die Übersicht zeigt je Uplink, wann zuletzt abgerufen wurde, und zählt bis zum nächsten Abruf herunter.

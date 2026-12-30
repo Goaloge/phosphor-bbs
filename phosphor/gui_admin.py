@@ -524,7 +524,7 @@ class Data:
                 raise ValueError("Unbekannte Anfrage")
             lines.append("%" + query.upper())
         if rescan_days:
-            if robot != "AreaFix" or not 1 <= int(rescan_days) <= 365:
+            if not 1 <= int(rescan_days) <= 365:
                 raise ValueError("Rückblick: 1 bis 365 Tage")
             lines.append("%%RESCAN D=%d" % int(rescan_days))            # Mystic-Schreibweise: alle Nachrichten der letzten n Tage
         if not lines:
