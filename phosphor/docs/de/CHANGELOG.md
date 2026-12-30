@@ -1,5 +1,9 @@
 # Änderungen nach Version
 
+## 1.0.32 (2026-12-30)
+
+- **Behoben:** Die Bretterliste von BBBS-Hubs wird auch ausgewertet, wenn der Absender die Adresse enthält („BRoboCop 618:500/1“).
+
 ## 1.0.31 (2026-12-30)
 
 - **Neu:** „Tage Rückblick anfordern“ gibt es jetzt auch für FileFix (Dateibereiche).

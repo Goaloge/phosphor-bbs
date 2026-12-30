@@ -1517,7 +1517,8 @@ class FtnManager:
         # Antwort des Hubs: Beschreibungen mitnehmen. Vor der Dubletten-Prüfung, denn eine neu angeforderte
         # Liste ist oft wortgleich mit der vorigen und soll trotzdem ausgewertet werden.
         if local and (m.orig.zone, m.orig.net, m.orig.node) == (link.address.zone, link.address.net, link.address.node) \
-                and m.frm.strip().lower() in ("areafix", "areamgr", "areamanager", "filefix", "allfix", "filemgr", "brobocop"):
+                and (m.frm.lower().split() or [""])[0] in (                          # BBBS schreibt „BRoboCop 618:500/1“ als Absender
+                    "areafix", "areamgr", "areamanager", "filefix", "allfix", "filemgr", "brobocop"):
             self._learn_list(m)
         if db.msgid_seen(ident):
             res["dupes"] += 1

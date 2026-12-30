@@ -1,5 +1,9 @@
 # Changes by version
 
+## 1.0.32 (2026-12-30)
+
+- **Fixed:** the area list of BBBS hubs is now read even when the sender name includes the address (“BRoboCop 618:500/1”).
+
 ## 1.0.31 (2026-12-30)
 
 - **New:** “Request days back” is now available for FileFix (file areas) too.

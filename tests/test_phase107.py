@@ -61,7 +61,7 @@ class DescriptionTests(unittest.IsolatedAsyncioTestCase):
     async def test_a_list_is_read_even_when_it_is_a_dupe(self):
         s, sub = await self.boot()
         link = sub.cfg.links[0]
-        msg = SimpleNamespace(frm="BRoboCop", to="Sysop", orig=link.address, dest=sub.cfg.address,
+        msg = SimpleNamespace(frm="BRoboCop 80:49/0", to="Sysop", orig=link.address, dest=sub.cfg.address,
                               body=['MIN_BBS   (80:49/0) "BBS Chat"'])
         s.db.remember_msgid("schon-da")
         res = {"dupes": 0, "bad": 0}
