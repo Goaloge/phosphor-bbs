@@ -58,6 +58,15 @@ class DescriptionTests(unittest.IsolatedAsyncioTestCase):
                          "MIN_BBS": "[MicroNet] BBS Chat", "MIN_TEST": '[MicroNet] "Test" Message Area'})
         self.assertEqual(sub._auto_desc["f"], {})
 
+    async def test_echo_and_file_list_in_one_reply_stay_apart(self):
+        s, sub = await self.boot()
+        sub._learn_list(SimpleNamespace(frm="BRoboCop 618:500/1", body=[
+            " List of all echo areas available for node 80:49/1.0.",
+            ' MIN_BBS   (618:500/1) "BBS Chat"',
+            " List of all file areas available for node 80:49/1.0.",
+            ' MIN_BBS   (618:500/1, 0kB) "BBS Dateien"']))
+        self.assertEqual((sub._auto_desc["m"]["MIN_BBS"], sub._auto_desc["f"]["MIN_BBS"]), ("BBS Chat", "BBS Dateien"))
+
     async def test_a_list_is_read_even_when_it_is_a_dupe(self):
         s, sub = await self.boot()
         link = sub.cfg.links[0]

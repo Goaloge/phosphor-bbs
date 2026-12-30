@@ -1,5 +1,9 @@
 # Changes by version
 
+## 1.0.34 (2026-12-31)
+
+- **Fixed:** when a hub sends the message and file area lists in one reply (BBBS), they are read separately; the file list no longer overwrites board descriptions.
+
 ## 1.0.33 (2026-12-30)
 
 - **Fixed:** AreaFix and FileFix replies reach the mailbox even when identical to an earlier one.

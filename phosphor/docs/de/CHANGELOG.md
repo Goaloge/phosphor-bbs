@@ -1,5 +1,9 @@
 # Änderungen nach Version
 
+## 1.0.34 (2026-12-31)
+
+- **Behoben:** Schickt ein Hub Bretter- und Dateiliste in einer Antwort (BBBS), werden sie getrennt ausgewertet; die Dateiliste überschreibt keine Brettbeschreibungen mehr.
+
 ## 1.0.33 (2026-12-30)
 
 - **Behoben:** Antworten von AreaFix und FileFix kommen auch dann ins Postfach, wenn sie wortgleich mit einer früheren sind.

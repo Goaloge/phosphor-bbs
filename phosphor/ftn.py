@@ -649,7 +649,7 @@ class FtnManager:
         self._set_desc(kind, tag, text)
 
     # BBBS (Robot „BRoboCop“): `+TAG   (618:500/1) "Beschreibung`, die bis zum schließenden Anführungszeichen umbrechen kann
-    _BBBS_ROW = re.compile(r"""^[ +]?([A-Za-z0-9][A-Za-z0-9_.&!$'\-]{2,39})\s+\(\d+:\d+/\d+(?:\.\d+)?\)\s+"(.*)$""")
+    _BBBS_ROW = re.compile(r"""^[ +]?([A-Za-z0-9][A-Za-z0-9_.&!$'\-]{2,39})\s+\(\d+:\d+/\d+(?:\.\d+)?(?:,[^)]*)?\)\s+"(.*)$""")
 
     _FULL_LIST = re.compile(r"\blist of (all|available) (file |echo )*(echo ?)?areas\b", re.I)
 
@@ -657,9 +657,13 @@ class FtnManager:
         """Antwort des AreaFix/FileFix des Hubs auf %LIST: Zeilen „TAG   Beschreibung“ merken."""
         head = " ".join(m.body[:4]).lower()                    # BRoboCop antwortet für beides: die Überschrift entscheidet
         kind = "f" if "file" in m.frm.lower() or re.search(r"\bfile ?(echo )?areas?\b", head) else "m"
-        rows: List[Tuple[str, str]] = []
+        rows: List[Tuple[str, str, str]] = []
         lines = iter(m.body)
         for line in lines:
+            title = self._FULL_LIST.search(line)                # BBBS schickt Bretter- und Dateiliste in einer Antwort
+            if title:
+                what = title.group(0).lower()
+                kind = "f" if "file" in what else "m" if "echo" in what else kind
             row = self._BBBS_ROW.match(line)
             if row:
                 text = row.group(2).rstrip()
@@ -668,20 +672,20 @@ class FtnManager:
                     if not more.startswith("    ") or self._BBBS_ROW.match(more):
                         break
                     text = (text + " " + more.strip()).strip()
-                rows.append((row.group(1), text[:-1] if text.endswith('"') else text))
+                rows.append((kind, row.group(1), text[:-1] if text.endswith('"') else text))
                 continue
             hit = self._DESC_LINE.match(line)
             if hit and any(c.isalpha() for c in hit.group(1)) and (
                     hit.group(1) == hit.group(1).upper() or self._LIST_ROW.match(line)):
-                rows.append((hit.group(1), hit.group(2)))
+                rows.append((kind, hit.group(1), hit.group(2)))
         # Eine vollständige Liste ersetzt die gemerkte, damit Weggefallenes verschwindet (mehrere Teile eines Durchlaufs addieren sich)
-        if (rows and kind not in self._fresh_lists and len(self.cfg.links) == 1
-                and self._FULL_LIST.search(" ".join(m.body[:12]))):
-            self._auto_desc[kind].clear()
-            self._auto_dirty = True
-            self._fresh_lists.add(kind)
-        for tag, text in rows:
-            self.learn_descriptions(kind, tag, text)
+        if rows and len(self.cfg.links) == 1 and self._FULL_LIST.search(" ".join(m.body[:12])):
+            for k in {r[0] for r in rows} - self._fresh_lists:
+                self._auto_desc[k].clear()
+                self._auto_dirty = True
+                self._fresh_lists.add(k)
+        for k, tag, text in rows:
+            self.learn_descriptions(k, tag, text)
         n = len(rows)
         if n:
             log.info("FTN: %d Beschreibungen aus der Liste von %s gemerkt", n, m.frm)
