@@ -58,6 +58,16 @@ class DescriptionTests(unittest.IsolatedAsyncioTestCase):
                          "MIN_BBS": "[MicroNet] BBS Chat", "MIN_TEST": '[MicroNet] "Test" Message Area'})
         self.assertEqual(sub._auto_desc["f"], {})
 
+    async def test_a_list_is_read_even_when_it_is_a_dupe(self):
+        s, sub = await self.boot()
+        link = sub.cfg.links[0]
+        msg = SimpleNamespace(frm="BRoboCop", to="Sysop", orig=link.address, dest=sub.cfg.address,
+                              body=['MIN_BBS   (80:49/0) "BBS Chat"'])
+        s.db.remember_msgid("schon-da")
+        res = {"dupes": 0, "bad": 0}
+        sub._toss_netmail(link, msg, "schon-da", res)
+        self.assertEqual((res["dupes"], sub._auto_desc["m"]), (1, {"MIN_BBS": "BBS Chat"}))
+
     async def test_a_new_board_gets_a_description_that_was_learned_before(self):
         s, sub = await self.boot()
         sub._learn_list(SimpleNamespace(frm="AreaFix", body=["RTN_AMIGA   Commodore Amiga"]))

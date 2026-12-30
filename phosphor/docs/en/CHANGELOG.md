@@ -1,5 +1,9 @@
 # Changes by version
 
+## 1.0.27 (2026-12-30)
+
+- **Fixed:** a newly requested area list is read even if it is identical to the previous one.
+
 ## 1.0.26 (2026-12-30)
 
 - **Fixed:** the area list of BBBS hubs (robot "BRoboCop") is recognised and can be ticked.

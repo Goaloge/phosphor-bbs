@@ -1513,6 +1513,11 @@ class FtnManager:
             log.warning("FTN: Netmail für %s wird nicht weitergeleitet (kein Hub oder Link ohne netmail)", m.dest)
             res["bad"] += 1
             return
+        # Antwort des Hubs: Beschreibungen mitnehmen. Vor der Dubletten-Prüfung, denn eine neu angeforderte
+        # Liste ist oft wortgleich mit der vorigen und soll trotzdem ausgewertet werden.
+        if local and (m.orig.zone, m.orig.net, m.orig.node) == (link.address.zone, link.address.net, link.address.node) \
+                and m.frm.strip().lower() in ("areafix", "areamgr", "areamanager", "filefix", "allfix", "filemgr", "brobocop"):
+            self._learn_list(m)
         if db.msgid_seen(ident):
             res["dupes"] += 1
             return
@@ -1523,9 +1528,6 @@ class FtnManager:
             return self._ping(link, m, res)
         if cfg.hub and m.to.strip().lower() in ("areafix", "areamgr", "areamanager"):
             return self._areafix(link, m, res)
-        if (m.orig.zone, m.orig.net, m.orig.node) == (link.address.zone, link.address.net, link.address.node) \
-                and m.frm.strip().lower() in ("areafix", "areamgr", "areamanager", "filefix", "allfix", "filemgr", "brobocop"):
-            self._learn_list(m)                                    # Antwort des Hubs: Beschreibungen mitnehmen
         if cfg.hub and cfg.tic_enabled and m.to.strip().lower() in ("filefix", "allfix", "filemgr"):
             return self._filefix(link, m, res)
         target = db.get_user_by_handle(m.to.strip()) or db.get_user_by_real_name(m.to.strip())

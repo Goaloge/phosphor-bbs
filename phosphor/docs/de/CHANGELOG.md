@@ -1,5 +1,9 @@
 # Änderungen nach Version
 
+## 1.0.27 (2026-12-30)
+
+- **Behoben:** Eine neu angeforderte Bretterliste wird auch ausgewertet, wenn sie wortgleich mit der vorigen ist.
+
 ## 1.0.26 (2026-12-30)
 
 - **Behoben:** Die Bretterliste von BBBS-Hubs (Robot „BRoboCop“) wird erkannt und erscheint zum Ankreuzen.
