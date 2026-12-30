@@ -1,5 +1,9 @@
 # Änderungen nach Version
 
+## 1.0.26 (2026-12-30)
+
+- **Behoben:** Die Bretterliste von BBBS-Hubs (Robot „BRoboCop“) wird erkannt und erscheint zum Ankreuzen.
+
 ## 1.0.25 (2026-12-30)
 
 - **Neu:** Echos lassen sich bei AreaFix jetzt auch von Hand bestellen und abbestellen, wie bei FileFix.

@@ -647,11 +647,27 @@ class FtnManager:
         self._auto_dirty = True
         self._set_desc(kind, tag, text)
 
+    # BBBS (Robot „BRoboCop“): `+TAG   (618:500/1) "Beschreibung`, die bis zum schließenden Anführungszeichen umbrechen kann
+    _BBBS_ROW = re.compile(r"""^[ +]?([A-Za-z0-9][A-Za-z0-9_.&!$'\-]{2,39})\s+\(\d+:\d+/\d+(?:\.\d+)?\)\s+"(.*)$""")
+
     def _learn_list(self, m: "Msg") -> None:
         """Antwort des AreaFix/FileFix des Hubs auf %LIST: Zeilen „TAG   Beschreibung“ merken."""
-        kind = "f" if "file" in m.frm.lower() else "m"
+        head = " ".join(m.body[:4]).lower()                    # BRoboCop antwortet für beides: die Überschrift entscheidet
+        kind = "f" if "file" in m.frm.lower() or re.search(r"\bfile ?(echo )?areas?\b", head) else "m"
         n = 0
-        for line in m.body:
+        lines = iter(m.body)
+        for line in lines:
+            row = self._BBBS_ROW.match(line)
+            if row:
+                text = row.group(2).rstrip()
+                while not text.endswith('"'):
+                    more = next(lines, "")
+                    if not more.startswith("    ") or self._BBBS_ROW.match(more):
+                        break
+                    text = (text + " " + more.strip()).strip()
+                self.learn_descriptions(kind, row.group(1), text[:-1] if text.endswith('"') else text)
+                n += 1
+                continue
             hit = self._DESC_LINE.match(line)
             if hit and any(c.isalpha() for c in hit.group(1)) and (
                     hit.group(1) == hit.group(1).upper() or self._LIST_ROW.match(line)):
@@ -1508,7 +1524,7 @@ class FtnManager:
         if cfg.hub and m.to.strip().lower() in ("areafix", "areamgr", "areamanager"):
             return self._areafix(link, m, res)
         if (m.orig.zone, m.orig.net, m.orig.node) == (link.address.zone, link.address.net, link.address.node) \
-                and m.frm.strip().lower() in ("areafix", "areamgr", "areamanager", "filefix", "allfix", "filemgr", "filemgr"):
+                and m.frm.strip().lower() in ("areafix", "areamgr", "areamanager", "filefix", "allfix", "filemgr", "brobocop"):
             self._learn_list(m)                                    # Antwort des Hubs: Beschreibungen mitnehmen
         if cfg.hub and cfg.tic_enabled and m.to.strip().lower() in ("filefix", "allfix", "filemgr"):
             return self._filefix(link, m, res)

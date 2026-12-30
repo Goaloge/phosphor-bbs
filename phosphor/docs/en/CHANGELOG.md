@@ -1,5 +1,9 @@
 # Changes by version
 
+## 1.0.26 (2026-12-30)
+
+- **Fixed:** the area list of BBBS hubs (robot "BRoboCop") is recognised and can be ticked.
+
 ## 1.0.25 (2026-12-30)
 
 - **New:** echoes can now be ordered and cancelled by hand with AreaFix, as with FileFix.

@@ -47,6 +47,17 @@ class DescriptionTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.desc(s, "msg_areas", tag), "RetroNet administration")
         self.assertEqual(sub._auto_desc["m"]["RTN_AMIGA"], "Commodore Amiga")
 
+    async def test_the_list_of_a_bbbs_hub_is_understood(self):
+        s, sub = await self.boot()
+        sub._learn_list(SimpleNamespace(frm="BRoboCop", body=[
+            " List of all echo areas available for node 80:49/1.0.", " + = Area already connected", "",
+            '+MIN_ADMIN                      (618:500/1) "[MicroNet] Micronet', '                                Administration"',
+            ' MIN_BBS                        (618:500/1) "[MicroNet] BBS Chat"',
+            '+MIN_TEST                       (618:500/1) "[MicroNet] "Test" Message Area"']))
+        self.assertEqual(sub._auto_desc["m"], {"MIN_ADMIN": "[MicroNet] Micronet Administration",
+                         "MIN_BBS": "[MicroNet] BBS Chat", "MIN_TEST": '[MicroNet] "Test" Message Area'})
+        self.assertEqual(sub._auto_desc["f"], {})
+
     async def test_a_new_board_gets_a_description_that_was_learned_before(self):
         s, sub = await self.boot()
         sub._learn_list(SimpleNamespace(frm="AreaFix", body=["RTN_AMIGA   Commodore Amiga"]))
