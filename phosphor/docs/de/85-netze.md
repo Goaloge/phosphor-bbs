@@ -34,3 +34,8 @@ Ohne TLS gehen Post und Dateien lesbar über die Leitung. Sind beide Seiten daf�
 **Anrufen:** beim Link `"tls": true`, als `port` den TLS-Port der Gegenstelle und bei einem selbst erzeugten Zertifikat `"tls_fingerprint": "…"` eintragen. Ohne Fingerabdruck wird nur ein Zertifikat einer anerkannten Zertifizierungsstelle akzeptiert. Stimmt die Prüfung nicht, wird nichts gesendet, auch nicht das Passwort.
 
 **Hinweise:** Es ist TLS von Anfang an auf einem eigenen Port, kein Umschalten mitten in der Sitzung. Einen allgemein festgelegten Port gibt es nicht, sprich ihn ab. Getestet ist Phosphor mit Phosphor, andere Mailer nicht. Nach `python3 -m phosphor cert` mit neuem Zertifikat ändert sich der Fingerabdruck.
+
+
+## Netz-Adressen im Nachrichtenmenü (ab 1.0.39)
+
+Das Nachrichtenmenü zeigt je eingeschaltetem Netz eine Zeile mit deinem Namen und der Adresse der BBS, zum Beispiel `fsxNet  Name@21:4/120`. In Netzen mit Echtnamenpflicht steht dein echter Name, lange Namen werden gekürzt. Die Netznamen kommen von den Netzkarten in der Oberfläche. Bei einem Menü mit ANSI-Bild liegt der Kasten unten im Bild; passt er nicht zwischen die Punkte und die Eingabezeile, fehlt er. `"netbox": false` beim Menü `messages` in `menus.json` schaltet ihn ab.

@@ -1355,7 +1355,7 @@ function viewFtn(part) {
       : null;
     root.replaceChildren(...[el("div", {class:"card"}, el("p", {class:"sub"}, intro)), heldCard, droppedCard].filter(Boolean),     // null würde als Text erscheinen
       ...nets().map(part === "server" ? serverCard : part === "files" ? filesCard : echoCard),
-      part === "server" ? sharedCard() : null,
+      ...(part === "server" ? [sharedCard()] : []),
       el("div", {class:"card"}, el("div", {class:"row"}, save,
         part === "server" ? btn("+ Weiteres Netz", () => { (cfg.networks = cfg.networks || []).push({name:"", address:"", links:[], areas:{}, enabled:true}); newNets.add(cfg.networks[cfg.networks.length - 1]); echoes.push([]); ticRows.push([]); touch(); draw(); }, "sec") : null, info)));
   }

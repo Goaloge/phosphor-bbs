@@ -38,3 +38,7 @@ Bricht die Verbindung ab, während du schreibst (aufgelegt, Zeitüberschreitung,
 ## Rechtschreibung
 
 `ESC` `P` oder `Strg-P` springt zum nächsten unbekannten Wort, siehe die Seite „Komfort“ (Rechtschreibprüfung).
+
+## ANSI-Bilder in eigene Nachrichten (ab 1.0.39)
+
+Schreib in einem Brett eine Zeile, in der nur `[ANSI]` steht. Nach dem Speichern wählst du das Bild, siehst es an und dann die fertige Nachricht; das Bild steht an der Stelle der Zeile. Zur Wahl stehen die Bilder der Gemäldesammlung (Ordner `gallery`, eigene `.ans`-Dateien gehören dorthin) und die Theme-Bilder ohne Platzhalter. Verschickt wird ein Standbild mit höchstens 79 Spalten und 100 Zeilen, ohne Animationen. Sysops dürfen das immer, andere Benutzer mit der Einstellung „ANSI-Bilder für alle Benutzer“ (`ansi_post_users`). Das Terminal braucht ANSI. Nicht jedes Netzbrett erlaubt Bilder.

@@ -38,3 +38,7 @@ If the connection drops while you are writing (hang-up, timeout, disconnect), th
 ## Spell check
 
 `ESC` `P` or `Ctrl-P` jumps to the next unknown word, see the comfort page (Spell check).
+
+## ANSI pictures in your own messages (since 1.0.39)
+
+In a board, write a line that holds only `[ANSI]`. After saving you choose the picture, view it and then the finished message; the picture takes the place of that line. You can pick from the gallery (folder `gallery`, put your own `.ans` files there) and from theme pictures without placeholders. A still picture of at most 79 columns and 100 rows is sent, without animations. Sysops always may, other users with the setting “ANSI pictures for all users” (`ansi_post_users`). The terminal needs ANSI. Not every network area allows pictures.

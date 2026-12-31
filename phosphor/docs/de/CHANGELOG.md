@@ -1,5 +1,11 @@
 # Änderungen nach Version
 
+## 1.0.39 (2026-12-31)
+
+- **Neu:** Das Nachrichtenmenü zeigt je Netz deine Adresse (Name@Nummer).
+- **Neu:** Eine Zeile `[ANSI]` in einer Brettnachricht setzt dort ein ANSI-Bild ein (Sysops; für Benutzer per Einstellung).
+- **Behoben:** Auf den Seiten „Bretter“ und „Dateien“ stand über dem Speichern-Knopf „null“.
+
 ## 1.0.38 (2026-12-31)
 
 - **Neu:** Jedes Netz hat seinen eigenen Schalter „Netz eingeschaltet“. Jede Netzkarte hat das Feld „Name des Netzes“ und heißt so, wie du dein Netz nennst; die BinkP-Ports stehen unter „Für alle Netze“.

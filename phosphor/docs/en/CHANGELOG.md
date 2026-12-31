@@ -1,5 +1,11 @@
 # Changes by version
 
+## 1.0.39 (2026-12-31)
+
+- **New:** the message menu shows your address (name@number) for each network.
+- **New:** a line `[ANSI]` in a board message puts an ANSI picture there (sysops; users via a setting).
+- **Fixed:** the “Boards” and “Files” pages showed “null” above the save button.
+
 ## 1.0.38 (2026-12-31)
 
 - **New:** every network has its own “Network enabled” switch. Every network card has a “Name of the network” field and is titled with what you enter; the BinkP ports moved to “For all networks”.

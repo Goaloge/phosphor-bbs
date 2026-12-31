@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from .db import real_name_of
 from .profile import format_time
-from . import choice, msgansi
+from . import choice, msgansi, msgart
 
 import asyncio
 import random
@@ -368,6 +368,8 @@ async def write_message(s, area: Dict[str, Any], reply: Optional[Dict[str, Any]]
         return False
     if s.server.db.needs_real_name(area["id"]) and not await ensure_real_name(s):
         return False
+    if msgart.allowed(s):
+        await s.say("msg.art.hint")
     if reply:
         subject = reply_subject(reply["subject"])
         await s.say("msg.subject.auto", subj=esc(subject))
@@ -380,6 +382,8 @@ async def write_message(s, area: Dict[str, Any], reply: Optional[Dict[str, Any]]
         await s.say("msg.cancelled")
         return False
     body = await edit_text(s, subject[:60], reply, where=area["name"])
+    if body and msgart.allowed(s) and msgart.wanted(body):
+        body = await msgart.apply(s, body, bool(area.get("echotag")))
     if not body:
         await s.say("msg.cancelled")
         return False

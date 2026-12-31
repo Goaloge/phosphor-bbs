@@ -31,3 +31,8 @@ Without TLS mail and files cross the line readable. When both ends are set up fo
 **Calling:** set `"tls": true` on the link, the partner's TLS port as `port` and, for a self-made certificate, `"tls_fingerprint": "…"`. Without a fingerprint only a certificate of a recognised authority is accepted. If the check fails nothing is sent, not even the password.
 
 **Notes:** this is TLS from the start on its own port, not an upgrade inside the session. There is no generally fixed port, agree on one. Tested Phosphor to Phosphor, not with other mailers. A new certificate changes the fingerprint.
+
+
+## Network addresses in the message menu (since 1.0.39)
+
+The message menu shows one line per enabled network with your name and the address of the BBS, for example `fsxNet  Name@21:4/120`. Networks that require real names show your real name; long names are shortened. Network names come from the network cards in the interface. In a menu with an ANSI picture the box sits at the bottom of the picture; if it does not fit between the items and the input line it is left out. `"netbox": false` on the `messages` menu in `menus.json` turns it off.

@@ -6,6 +6,7 @@ import re
 from dataclasses import replace
 from typing import Any, Awaitable, Callable, Dict, List, Optional, Tuple
 
+from . import netbox
 from . import ticker, acs, barcolor
 from .terminal import render
 from .theme import SCREEN_NAME
@@ -461,7 +462,13 @@ async def _draw_art(s, menu: Dict[str, Any], art: str, items, sel: int) -> None:
     elif sel >= 0 and _lightbar(s):
         out.append(_art_label(s, items[sel], True))
     py = menu.get("prompt_y")
-    out.append(s.term.goto(1, py if isinstance(py, int) and py >= 1 else s.term.height))
+    py = py if isinstance(py, int) and py >= 1 else s.term.height
+    if netbox.wanted(menu):                           # unten im Bild, über der Eingabezeile, nie über den Punkten
+        box = netbox.lines(s, s.term.width - 4)
+        top = min(py, s.term.height) - 1 - len(box)
+        if box and top > max([_pos(i)[1] for i in items if _pos(i)] + [0]):
+            out += [s.term.goto(3, top + n) + line for n, line in enumerate(box)]
+    out.append(s.term.goto(1, py))
     await s.term.send("".join(out), s.ctx())
 
 
@@ -538,6 +545,10 @@ async def _draw(s, menu_id: str, menu: Dict[str, Any], items, sel: int) -> int:
     out = [header]
     for n, item in enumerate(items):
         out.append(_line(s, item, n == sel and _lightbar(s)) + "\n")
+    if netbox.wanted(menu):
+        box = netbox.lines(s, s.term.width - 2)
+        if box and top + len(items) + len(box) + 3 <= s.term.height:
+            out.append("\n" + "".join(line + "\n" for line in box))
     mode = (s.user or {}).get("menu_mode", "")
     hint = "menu.hint.line" if mode == "line" else "menu.hint" if _lightbar(s) else "menu.hint.plain"
     out.append("\n|08%s|07\n" % s.t(hint))

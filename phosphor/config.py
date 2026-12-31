@@ -96,6 +96,7 @@ class Config:
     echo_subscribed: bool = False    # neue Netzbretter und neue Benutzer: Netzbretter von Anfang an abonniert (sonst wählt jeder selbst)
     import_check_zip: bool = True    # Massenupload: jedes ZIP vollständig entpackend prüfen
     desc_colors: bool = True         # Farbcodes in Dateibeschreibungen anzeigen
+    ansi_post_users: bool = False    # dürfen alle Benutzer ANSI-Bilder in Nachrichten setzen? (Sysops immer)
     desc_audio: bool = True          # sonst: Beschreibung aus den Metadaten von Audiodateien (auch in ZIP)
     index_files: List[str] = field(default_factory=lambda: ["files.bbs"])   # Indexdatei(en) je Ordner
     index_format: str = "auto"       # auto, inline, pcboard, gtpower, custom
