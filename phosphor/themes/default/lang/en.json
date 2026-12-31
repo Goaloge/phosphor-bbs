@@ -120,6 +120,8 @@
   "msg.art.netnote": "|14Not every network area allows pictures.|07",
   "msg.art.save": "|11Save the message like this? |08[Y/n]|11 ",
   "netbox.title": "Network addresses",
+  "pick.pref.netbox": "Network addresses",
+  "pref.netbox": "|11Show network addresses in the message menu? |08[Y/n] ",
   "msg.quote": "|11Quote the original? |08[Y/n]|11 ",
   "msg.quote.attr": "On {date}, {name} wrote:",
   "msg.saved": "|10Message saved.",

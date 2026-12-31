@@ -1,4 +1,6 @@
 {
+ "Netz-Adressen im Nachrichtenmenü": "Network addresses in the message menu",
+ "Zeigt je Netz Name@Adresse. Jeder Anrufer kann es für sich im Profil abschalten.": "Shows name@address for each network. Every caller can turn it off in the profile.",
  "ANSI-Bilder für alle Benutzer": "ANSI pictures for all users",
  "Benutzer dürfen mit einer Zeile [ANSI] ein Bild in ihre Nachricht setzen. Sysops dürfen das immer.": "Users may put a picture into their message with a line [ANSI]. Sysops always may.",
  "Name des Netzes": "Name of the network",

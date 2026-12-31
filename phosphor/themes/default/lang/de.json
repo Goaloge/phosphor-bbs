@@ -120,6 +120,8 @@
   "msg.art.netnote": "|14Nicht jedes Netzbrett erlaubt Bilder.|07",
   "msg.art.save": "|11Nachricht so speichern? |08[J/n]|11 ",
   "netbox.title": "Netz-Adressen",
+  "pick.pref.netbox": "Netz-Adressen",
+  "pref.netbox": "|11Netz-Adressen im Nachrichtenmenü zeigen? |08[J/n] ",
   "msg.quote": "|11Original zitieren? |08[J/n]|11 ",
   "msg.quote.attr": "Am {date} schrieb {name}:",
   "msg.saved": "|10Nachricht gespeichert.",

@@ -17,6 +17,10 @@
 3. Polling interval, e.g. 60 minutes.
 4. If you already know the names, type them into "Von Hand" (by hand) and press **Bestellen** (order), without creating a board first (since 1.0.25).
 
+## Naming networks and switching them on or off
+
+Every card under **Netzwerk → Netze und Uplinks** has the switch “Network enabled” and the field “Name of the network”. The card, the folder in the message tree and the line in the “Network addresses” box of the message menu are called what you enter (see “More networks”). Restart the BBS after saving.
+
 ## Order boards
 1. Netzwerk → Bretter (Echomail): "Liste anfordern" puts a netmail to AreaFix into the outbound.
 2. After the next call the answer is in your mail.

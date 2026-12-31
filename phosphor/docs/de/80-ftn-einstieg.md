@@ -17,6 +17,10 @@
 3. Anruftakt, zum Beispiel 60 Minuten.
 4. Kennst du die Namen schon, trägst du sie bei „Von Hand“ ein und drückst **Bestellen**, ohne vorher ein Brett anzulegen (ab 1.0.25).
 
+## Netze benennen und ein- oder ausschalten
+
+Jede Karte unter **Netzwerk → Netze und Uplinks** hat den Schalter „Netz eingeschaltet“ und das Feld „Name des Netzes“. So wie du es nennst, heißen die Karte, der Ordner im Nachrichtenbaum und die Zeile im Kasten „Netz-Adressen“ des Nachrichtenmenüs (siehe „Weitere Netze“). Nach dem Speichern die BBS neu starten.
+
 ## Bretter bestellen
 1. Netzwerk → Bretter (Echomail): beim Uplink unter **Befehl** „Liste aller Bretter“ wählen und **Senden**. Das legt eine Netmail an AreaFix in den Ausgang.
 2. Nach dem nächsten Anruf steht die Antwort in deiner Post.

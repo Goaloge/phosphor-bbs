@@ -449,6 +449,10 @@ MIGRATIONS = [
     );
     CREATE INDEX received_at ON received(at);
     """,
+    # Netz-Adressen im Nachrichtenmenü je Anrufer abschaltbar
+    """
+    ALTER TABLE users ADD COLUMN netbox TEXT NOT NULL DEFAULT '';
+    """,
 ]
 
 def _statements(script: str):
@@ -483,7 +487,7 @@ _UPDATABLE = {"real_name", "email", "location", "level", "lang", "locked",
               "ratio_free", "expires", "expire_to", "signature", "bank_minutes", "address", "phone", "birthdate",
               "gender", "note", "pw_changed", "invisible", "failed_logins", "start_menu", "screen_width", "screen_height",
               "protocol", "menu_mode", "bar_color", "email_verified", "theme", "tagline", "answers", "no_idle",
-              "zipcode", "mobile", "user_note", "date_format", "editor_mode", "msg_index", "points"}
+              "zipcode", "mobile", "user_note", "date_format", "editor_mode", "msg_index", "netbox", "points"}
 
 
 # Bereichs-Zugriff über Gruppen: Hat ein Bereich Gruppen, müssen Benutzer Mitglied einer davon sein (Stufe 200+ immer).

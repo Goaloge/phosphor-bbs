@@ -470,6 +470,8 @@ class Session:
             return {"editor_mode": "" if await self.confirm("pref.editor", True) else "line"}
         if name == "msg_index":
             return {"msg_index": "" if await self.confirm("pref.msgindex", True) else "off"}
+        if name == "netbox":
+            return {"netbox": "" if await self.confirm("pref.netbox", True) else "off"}
         if name == "hotkeys":
             return {"menu_mode": "" if await self.confirm("pref.lightbar", True) else "hotkeys"}
         if name == "date_format":

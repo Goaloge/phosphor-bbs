@@ -116,6 +116,7 @@ files_dir|Central file folder|One subfolder per file area. Empty = data/files/ar
 file_roots|Additional allowed folders|Comma separated. File areas must lie below data/files or one of these.
 desc_sources|Sources for file descriptions|Order, first match wins: desc, file_id, desc_sdi, descript_ion, index, comment.
 import_check_zip|Fully check ZIPs on mass upload|Test-unpacks every ZIP and skips damaged ones. Off: faster, only the table of contents is read. Uploads by users are always checked.
+netbox_show|Network addresses in the message menu|Shows name@address for each network. Every caller can turn it off in the profile.
 ansi_post_users|ANSI pictures for all users|Users may put a picture into their message with a line [ANSI]. Sysops always may.
 desc_colors|Coloured file descriptions|Shows colours from FILE_ID.DIZ and pipe colour codes. Off: all descriptions in one colour.
 desc_audio|Description from audio metadata|MP3, WAV, FLAC, OGG, M4A and tracker modules, also inside ZIP. Used when no other source provides anything.

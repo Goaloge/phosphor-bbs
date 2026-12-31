@@ -161,6 +161,7 @@ GROUPS: List[Tuple[str, List[Tuple[str, str, str, str, int, int]]]] = [
         ("desc_colors", "bool", "Farbige Dateibeschreibungen", "Zeigt Farben aus FILE_ID.DIZ und Farbcodes an. Aus: alle Beschreibungen einfarbig.", 0, 0),
         ("ansi_post_users", "bool", "ANSI-Bilder für alle Benutzer", "Benutzer dürfen mit einer Zeile [ANSI] ein Bild in ihre Nachricht setzen. Sysops dürfen das immer.", 0, 0),
         ("desc_audio", "bool", "Beschreibung aus Audio-Metadaten", "MP3, WAV, FLAC, OGG, M4A und Tracker-Module, auch in ZIP. Greift, wenn keine andere Quelle etwas liefert.", 0, 0),
+        ("netbox_show", "bool", "Netz-Adressen im Nachrichtenmenü", "Zeigt je Netz Name@Adresse. Jeder Anrufer kann es für sich im Profil abschalten.", 0, 0),
         ("echo_subscribed", "bool", "Netzbretter von Anfang an abonniert", "Aus: Neue Netzbretter und neue Benutzer starten ohne abonnierte Netzbretter, jeder wählt in der Brettliste selbst (Taste S). Bestehende Benutzer behalten ihre Auswahl.", 0, 0),
         ("index_files", "globs", "Indexdateien je Ordner", "Dateinamen, durch Komma getrennt, z. B. files.bbs, 00index.txt.", 0, 0),
         ("index_format", "str", "Format der Indexdatei", "auto, inline, pcboard, gtpower oder custom.", 0, 10),
@@ -316,7 +317,7 @@ SUBTABS = {
         ("BBS-Liste", "bbslist_level bbslist_dial bbslist_dial_level bbslist_approval"),
     ],
     "Dateien": [
-        ("Hochladen", "file_max_mb upload_min_free_mb upload_approval desc_colors ansi_post_users files_dir file_roots echo_subscribed scan_command sz_path rz_path"),
+        ("Hochladen", "file_max_mb upload_min_free_mb upload_approval desc_colors ansi_post_users netbox_show files_dir file_roots echo_subscribed scan_command sz_path rz_path"),
         ("Beschreibungen", "desc_sources desc_audio index_files index_format index_desc_first index_desc_char index_wrap index_update index_delete import_uploader import_no_desc import_ignore"),
         ("Entpacken", "import_check_zip archivers extract_max_mb extract_max_files extract_max_ratio"),
     ],

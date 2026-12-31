@@ -1,5 +1,9 @@
 # Changes by version
 
+## 1.0.40 (2026-12-31)
+
+- **New:** the network address box can be designed in the ANSI editor and switched off by the sysop or the caller. Real names are always written out.
+
 ## 1.0.39 (2026-12-31)
 
 - **New:** the message menu shows your address (name@number) for each network.

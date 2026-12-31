@@ -1,5 +1,9 @@
 # Änderungen nach Version
 
+## 1.0.40 (2026-12-31)
+
+- **Neu:** Die Netz-Adressen lassen sich im ANSI-Editor gestalten und von Sysop oder Anrufer abschalten. Echte Namen stehen immer ausgeschrieben.
+
 ## 1.0.39 (2026-12-31)
 
 - **Neu:** Das Nachrichtenmenü zeigt je Netz deine Adresse (Name@Nummer).

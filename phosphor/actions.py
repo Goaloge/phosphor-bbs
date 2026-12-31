@@ -1,6 +1,7 @@
 """Menüaktionen (Wer ist online, Letzte Anrufer, Profil, Sysop-Werkzeuge ...)."""
 from __future__ import annotations
 
+from . import netbox
 from . import __version__
 
 import time
@@ -267,6 +268,8 @@ async def edit_profile(s, arg: str) -> None:
                  and (f == "birthdate" or real_name_of(dict(me)))]        # ändert nur der Sysop im Backend
         labels = ["%-16s %s%s" % (s.t(profile.FIELDS[f][1]), me[f] or "-",
                                   "  " + s.t("profile.fixed") if f in fixed else "") for f in fields]
+        if getattr(cfg, "netbox_show", False) and netbox.entries(s):
+            prefs.append("netbox")
         labels += [s.t("pick.pref." + n) for n in prefs]
         if not labels:
             return

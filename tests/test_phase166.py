@@ -20,6 +20,8 @@ def session(nets):
     s.server.ftn.all.return_value = managers
     s.user = {"handle": "Tester", "real_name": "Erika Muster"}
     s.t = lambda key, **kw: "Netz-Adressen"
+    s.server.config.netbox_show = True
+    s.theme.screen.return_value = None
     return s
 
 
@@ -41,9 +43,36 @@ class NetboxTests(unittest.TestCase):
         self.assertEqual(len(netbox.lines(s, 76)), 7)           # zweispaltig
         self.assertEqual(netbox.lines(session([]), 76), [])
 
-    def test_long_names_keep_the_address(self):
-        self.assertEqual(netbox.shorten("Erika Muster@2:240/8006", 22), "E. Muster@2:240/8006")
-        self.assertEqual(netbox.shorten("Langerhandlename@314:413/92", 20), "Langerhan@314:413/92")
+    def test_real_names_are_never_shortened(self):
+        screens = Path(__file__).resolve().parent.parent / "phosphor/themes/default/screens"
+        s = session([("BBSnet", "75:49/7", True, False), ("FidoNet", "2:240/8006", True, True), ("fsxNet", "21:4/120", True, False),
+                     ("PiNet", "23:500/16", True, False)])
+        s.user["real_name"] = "Maximiliane Musterfrau"
+        for art in (None, (screens / "netbox.de.ans").read_text(encoding="utf-8")):
+            s.theme.screen.return_value = art
+            out = [visible(l) for l in netbox.lines(s, 76)]
+            self.assertEqual({len(l) for l in out}, {76})
+            self.assertIn("Maximiliane Musterfrau@2:240/8006", "".join(out))
+            self.assertIn("Tester@23:500/16", "".join(out))
+
+    def test_the_theme_picture_is_filled_and_keeps_its_shape(self):
+        screens = Path(__file__).resolve().parent.parent / "phosphor/themes/default/screens"
+        s = session([("Netz%d" % i, "%d:100/1" % i, True, False) for i in range(1, 6)])
+        s.theme.screen.return_value = (screens / "netbox.de.ans").read_text(encoding="utf-8")
+        out = [visible(l) for l in netbox.lines(s, 76)]
+        self.assertEqual({len(l) for l in out}, {76})
+        self.assertEqual(len(out), 5)                            # Rahmen, drei Zeilen, Rahmen
+        self.assertIn("Netz4", out[1])                           # zweite Spalte, erste Zeile
+        self.assertIn("Tester@1:100/1", out[1])
+        self.assertNotIn("|X", "".join(out))
+
+    def test_sysop_and_caller_can_switch_it_off(self):
+        s = session([("Netz", "1:1/1", True, False)])
+        s.user["netbox"] = "off"
+        self.assertEqual(netbox.lines(s, 76), [])
+        s.user["netbox"] = ""
+        s.server.config.netbox_show = False
+        self.assertEqual(netbox.lines(s, 76), [])
 
 
 if __name__ == "__main__":
