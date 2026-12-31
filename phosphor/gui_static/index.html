@@ -1159,8 +1159,7 @@ function viewFtn(part) {
         el("h3", {style:"margin-top:18px"}, "FileFix bei " + (l.name || l.address || "?") + " (Dateibereiche):"),
         el("div", {class:"row"},
           btn("Liste anfordern", () => areafix(l, {query:"list", robot:"FileFix"})),
-          btn("Meine Bereiche", () => areafix(l, {query:"linked", robot:"FileFix"})),
-          rescanOrder(l, "FileFix")),
+          btn("Meine Bereiche", () => areafix(l, {query:"linked", robot:"FileFix"}))),
         hubPicker(l, "FileFix"), manualOrder(l, "FileFix"), pollRow(l))));
   }
   function writeTic() {

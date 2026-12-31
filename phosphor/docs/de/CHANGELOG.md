@@ -1,5 +1,9 @@
 # Änderungen nach Version
 
+## 1.0.36 (2026-12-31)
+
+- **Entfernt:** „Tage Rückblick anfordern“ für Dateibereiche (FileFix); die Hubs kennen den Befehl nicht.
+
 ## 1.0.35 (2026-12-31)
 
 - **Behoben:** Beim Schreiben von Netmail, Internet-E-Mail und Rundmail zeigt der Editorkopf Betreff und Empfänger.

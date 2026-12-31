@@ -1,5 +1,9 @@
 # Changes by version
 
+## 1.0.36 (2026-12-31)
+
+- **Removed:** requesting days back for file areas (FileFix); hubs do not support the command.
+
 ## 1.0.35 (2026-12-31)
 
 - **Fixed:** the editor header shows subject and recipient when writing netmail, Internet e-mail and broadcasts.

@@ -70,6 +70,6 @@ Mit **„Neue Bretter und Dateibereiche in einen Ordner mit dem Netznamen legen�
 
 Die Übersicht zeigt unter „Netzabrufe“ je Uplink den letzten Anruf und einen Countdown bis zum nächsten (ab 1.0.30). Der Abruf selbst kann bis zu 30 Sekunden nach Ablauf starten.
 
-Auch bei FileFix (Seite „Dateien“) kannst du „Tage Rückblick anfordern“ (ab 1.0.31). Ob der Hub ältere Dateien nachschickt, hängt von seiner Software ab; seine Antwort kommt als Netmail.
+Alte Dateien lassen sich nicht rückwirkend anfordern: FileFix kennt bei Mystic und htick kein `%RESCAN` (der Knopf aus 1.0.31 wurde in 1.0.36 entfernt). Einzelne Dateien holst du per Dateianfrage (FREQ).
 
 Jede Antwort von AreaFix/FileFix landet im Postfach, und eine neue vollständige Liste ersetzt die alte (ab 1.0.33).
