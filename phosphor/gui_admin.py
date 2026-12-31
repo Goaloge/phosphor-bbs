@@ -601,7 +601,8 @@ class Data:
         files = robot == "FileFix"
         done = {str(t).upper() for t in (net.tic_areas if files else net.areas)}
         done |= {str(t).upper() for t in (auto.get("files" if files else "areas") or {})}
-        ordered: Dict[str, str] = {}
+        linked = (auto.get("linked") or {}).get("f" if files else "m") or []       # Stern in der Liste des Hubs
+        ordered: Dict[str, str] = {str(t).upper(): "+" for t in linked}
         try:
             with self._db() as db:
                 if not files:

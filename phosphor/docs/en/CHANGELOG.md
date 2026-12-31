@@ -1,5 +1,9 @@
 # Changes by version
 
+## 1.0.37 (2026-12-31)
+
+- **Fixed:** area lists from hpt/htick hubs (e.g. fsxNet) are read; areas marked as linked show up as ordered in the picker.
+
 ## 1.0.36 (2026-12-31)
 
 - **Removed:** requesting days back for file areas (FileFix); hubs do not support the command.

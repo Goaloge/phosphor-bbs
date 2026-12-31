@@ -67,6 +67,19 @@ class DescriptionTests(unittest.IsolatedAsyncioTestCase):
             ' MIN_BBS   (618:500/1, 0kB) "BBS Dateien"']))
         self.assertEqual((sub._auto_desc["m"]["MIN_BBS"], sub._auto_desc["f"]["MIN_BBS"]), ("BBS Chat", "BBS Dateien"))
 
+    async def test_the_list_of_an_hpt_hub_is_understood(self):
+        s, sub = await self.boot()
+        sub._learn_list(SimpleNamespace(frm="Areafix", body=[
+            "Available areas for 21:4/120", "fsxNet",
+            '*S   FSX_ADS ........................ "Ads + ANSI Art"',
+            '     FSX_CRY .......... "Cryptographics"',
+            "'*' = area is active"]))
+        sub._learn_list(SimpleNamespace(frm="Filefix", body=[
+            "Available fileareas for 21:4/120", '*SR  FSX_ARTS ........... "ANSI Art"']))
+        self.assertEqual(sub._auto_desc["m"], {"FSX_ADS": "Ads + ANSI Art", "FSX_CRY": "Cryptographics"})
+        self.assertEqual(sub._auto_desc["f"], {"FSX_ARTS": "ANSI Art"})
+        self.assertEqual(sub._auto["linked"], {"m": ["FSX_ADS"], "f": ["FSX_ARTS"]})
+
     async def test_a_list_is_read_even_when_it_is_a_dupe(self):
         s, sub = await self.boot()
         link = sub.cfg.links[0]

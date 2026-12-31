@@ -1,5 +1,9 @@
 # Änderungen nach Version
 
+## 1.0.37 (2026-12-31)
+
+- **Behoben:** Listen von hpt/htick-Hubs (z. B. fsxNet) werden gelesen; der Stern für „bei dir bestellt“ erscheint in der Auswahlliste als bestellt.
+
 ## 1.0.36 (2026-12-31)
 
 - **Entfernt:** „Tage Rückblick anfordern“ für Dateibereiche (FileFix); die Hubs kennen den Befehl nicht.

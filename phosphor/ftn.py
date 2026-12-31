@@ -589,7 +589,8 @@ class FtnManager:
             self._auto = {"areas": {str(k).upper(): str(v) for k, v in (data.get("areas") or {}).items()},
                           "files": {str(k).upper(): str(v) for k, v in (data.get("files") or {}).items()},
                           "day": str(data.get("day", "")), "count": int(data.get("count", 0)),
-                          "asked": {str(k): int(v) for k, v in (data.get("asked") or {}).items()}}
+                          "asked": {str(k): int(v) for k, v in (data.get("asked") or {}).items()},
+                          "linked": {k: [str(t).upper() for t in v] for k, v in (data.get("linked") or {}).items()}}
         except (OSError, ValueError, AttributeError, TypeError):
             log.error("FTN: %s ist unlesbar, automatisch angelegte Bretter werden ignoriert", self.auto_file)
         for tag, local in self._auto["areas"].items():
@@ -651,6 +652,9 @@ class FtnManager:
     # BBBS (Robot „BRoboCop“): `+TAG   (618:500/1) "Beschreibung`, die bis zum schließenden Anführungszeichen umbrechen kann
     _BBBS_ROW = re.compile(r"""^[ +]?([A-Za-z0-9][A-Za-z0-9_.&!$'\-]{2,39})\s+\(\d+:\d+/\d+(?:\.\d+)?(?:,[^)]*)?\)\s+"(.*)$""")
 
+    # hpt/htick: `*SR  TAG ........ "Beschreibung"`, der Stern heißt „bei dir bestellt“
+    _HPT_ROW = re.compile(r"""^([* ])[SRWM ]{0,5}\s+([A-Za-z0-9][A-Za-z0-9_.&!$'\-]{1,39})\s+\.+\s*"(.*?)"?\s*$""")
+
     _FULL_LIST = re.compile(r"\blist of (all|available) (file |echo )*(echo ?)?areas\b", re.I)
 
     def _learn_list(self, m: "Msg") -> None:
@@ -664,6 +668,15 @@ class FtnManager:
             if title:
                 what = title.group(0).lower()
                 kind = "f" if "file" in what else "m" if "echo" in what else kind
+            hpt = self._HPT_ROW.match(line)
+            if hpt:
+                star, tag, text = hpt.groups()
+                linked = self._auto.setdefault("linked", {}).setdefault(kind, [])
+                if (tag.upper() in linked) != (star == "*"):
+                    linked.append(tag.upper()) if star == "*" else linked.remove(tag.upper())
+                    self._auto_dirty = True
+                rows.append((kind, tag, text))
+                continue
             row = self._BBBS_ROW.match(line)
             if row:
                 text = row.group(2).rstrip()
