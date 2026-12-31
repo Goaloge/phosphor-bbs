@@ -264,7 +264,7 @@ async def email_send(s, arg: str) -> None:
     subject = "".join(c for c in (await s.prompt("msg.subject", 70)) if c.isprintable()).strip()
     if not subject:
         return await s.say("msg.cancelled")
-    body = await messages.edit_text(s)
+    body = await messages.edit_text(s, subject, where=to_addr)
     if not body:
         return await s.say("msg.cancelled")
     await s.say("email.sending")

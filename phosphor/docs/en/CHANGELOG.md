@@ -1,5 +1,9 @@
 # Changes by version
 
+## 1.0.35 (2026-12-31)
+
+- **Fixed:** the editor header shows subject and recipient when writing netmail, Internet e-mail and broadcasts.
+
 ## 1.0.34 (2026-12-31)
 
 - **Fixed:** when a hub sends the message and file area lists in one reply (BBBS), they are read separately; the file list no longer overwrites board descriptions.

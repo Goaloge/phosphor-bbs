@@ -957,7 +957,7 @@ async def broadcast_mail(s) -> None:
     subject = (await s.prompt("msg.subject", 60)).strip()
     if not subject:
         return await s.say("msg.cancelled")
-    body = await edit_text(s, subject[:60], private=True)
+    body = await edit_text(s, subject[:60], private=True, where="%d+" % int(raw or 0))
     if not body or not await s.confirm("broadcast.confirm", default=False, n=len(targets)):
         return await s.say("msg.cancelled")
     body += _extras(s)

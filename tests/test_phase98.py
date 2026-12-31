@@ -2,11 +2,12 @@
 import asyncio_quiet  # noqa: F401
 import sys
 import unittest
+from unittest import mock
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from phosphor import ftn
+from phosphor import ftn, messages
 from test_phase5a import ENTER
 from test_phase6 import FtnBase, HUB, ME
 
@@ -57,6 +58,24 @@ class ReplyFlowTests(FtnBase):
         self.assertEqual((row["to_name"], row["to_addr"], row["subject"], row["from_handle"]),
                          ("Fido Friend", HUB, "Re: Question", "alice"))
         self.assertIn("Thanks, got it", row["body"])
+
+    async def test_the_editor_head_gets_subject_and_recipient(self):
+        await self.deliver()
+        seen = []
+
+        async def fake(s, subject="", reply=None, private=False, where=""):
+            seen.append((subject, where))
+            return "Text"
+
+        with mock.patch.object(messages, "edit_text", fake):
+            c = await self.telnet_login("alice")
+            c.send("E")
+            await c.expect("Private mail")
+            c.send("1" + ENTER)
+            await c.expect("Hello over there")
+            c.send("R")
+            await c.expect("Netmail queued")
+        self.assertEqual(seen, [("Re: Question", "Fido Friend (%s)" % HUB)])
 
     async def test_netmail_is_marked_in_the_list(self):
         await self.deliver()

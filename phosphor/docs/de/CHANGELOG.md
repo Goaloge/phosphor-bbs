@@ -1,5 +1,9 @@
 # Änderungen nach Version
 
+## 1.0.35 (2026-12-31)
+
+- **Behoben:** Beim Schreiben von Netmail, Internet-E-Mail und Rundmail zeigt der Editorkopf Betreff und Empfänger.
+
 ## 1.0.34 (2026-12-31)
 
 - **Behoben:** Schickt ein Hub Bretter- und Dateiliste in einer Antwort (BBBS), werden sie getrennt ausgewertet; die Dateiliste überschreibt keine Brettbeschreibungen mehr.

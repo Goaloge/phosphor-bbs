@@ -2072,7 +2072,7 @@ async def reply_netmail(s, mail: Dict[str, Any], name: str, dest: "Addr") -> Non
     await s.say("msg.subject.auto", subj=esc(subject))
     if mgr.for_zone(dest.zone).cfg.real_names and not await messages.ensure_real_name(s):
         return
-    body = await messages.edit_text(s, subject, mail, private=True)
+    body = await messages.edit_text(s, subject, mail, private=True, where="%s (%s)" % (name, dest))
     if not body:
         return await s.say("msg.cancelled")
     s.server.db.add_netmail_out(s.user["id"], name, str(dest), subject[:71], body, "")
@@ -2115,7 +2115,7 @@ async def netmail(s, arg: str) -> None:
     subject = (await s.prompt("msg.subject", 60)).strip()
     if not subject:
         return await s.say("msg.cancelled")
-    body = await messages.edit_text(s, private=True)
+    body = await messages.edit_text(s, subject[:71], private=True, where="%s (%s)" % (to_name, dest))
     if not body:
         return await s.say("msg.cancelled")
     flag = ""
