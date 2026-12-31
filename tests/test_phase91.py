@@ -113,7 +113,7 @@ class PanelApiTests(unittest.TestCase):
 
     def test_refusals_are_explained(self):
         write_ftn(self.base, enabled=False)
-        self.assertIn("nicht eingeschaltet", self.err(address="21:1/1"))
+        self.assertIn("Kein Netz ist eingeschaltet", self.err(address="21:1/1"))
         write_ftn(self.base)
         self.assertIn("nicht gespeichert", self.err(address="9:9/9"))
         write_ftn(self.base, links=[dict(link(), host="")])

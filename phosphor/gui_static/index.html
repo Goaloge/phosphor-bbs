@@ -717,7 +717,7 @@ function viewStart() {
     const cards = [el("div", {class:"card"}, el("h2", {}, "Verbindungen jetzt"),
       el("p", {class:"sub"}, !n.online ? "Die BBS ist gestoppt." : nodes.length ? nodes.length + " verbunden. Die Ansicht aktualisiert sich alle paar Sekunden." : "Gerade ist niemand verbunden."),
       nodes.length ? el("div", {style:"overflow-x:auto"}, el("table", {style:"white-space:nowrap"}, el("thead", {}, el("tr", {}, ["Node","Name","Zugang","Adresse","Seit","Bereich"].map(h => el("th", {}, h)))), el("tbody", {}, ...nodeRows))) : null)];
-    if (!n.enabled) cards.push(el("div", {class:"card"}, el("h2", {}, "Netzwerk"), el("p", {class:"sub"}, "FidoNet ist ausgeschaltet. Unter „Netzwerk“ richtest du es ein."),
+    if (!n.enabled) cards.push(el("div", {class:"card"}, el("h2", {}, "Netzwerk"), el("p", {class:"sub"}, "Kein Netz ist eingeschaltet. Unter „Netzwerk“ richtest du eins ein."),
       el("button", {class:"b sec", type:"button", onclick: () => go("ftnserver")}, "Netzwerk einrichten")));
     else {
       const h = n.held || {};
@@ -725,7 +725,7 @@ function viewStart() {
         el("div", {class:"tile"}, el("b", {}, String(h.total || 0)), el("span", {}, "Post zurückgehalten")), el("div", {class:"tile"}, el("b", {}, String(h.dropped_total || 0)), el("span", {}, "Post verworfen"))));
       for (const net of n.networks) {
         const f = net.folders, tile = (v, l) => el("div", {class:"tile"}, el("b", {}, String(v)), el("span", {}, l));
-        cards.push(el("div", {class:"card"}, el("h2", {}, (net.main ? "Hauptnetz" : "Netz " + net.name) + (net.address ? " · " + net.address : "") + (net.domain ? "@" + net.domain : "")),
+        cards.push(el("div", {class:"card"}, el("h2", {}, el("span", {}, net.name), (net.address ? " · " + net.address : "") + (net.domain ? "@" + net.domain : "")), net.enabled ? null : el("p", {class:"sub"}, "Ausgeschaltet."),
           el("div", {class:"tiles"}, tile(f.inbound, "im Eingang"), tile(f.outbound, "im Ausgang"), tile(f.held, "zurückgehalten"), tile(f.other, "abgelegt"), tile(f.bad, "defekt")),
           net.links.length ? el("div", {style:"overflow-x:auto"}, el("table", {style:"white-space:nowrap"}, el("thead", {}, el("tr", {}, ["Uplink","Adresse","Rechner","Takt","Letzter Anruf",""].map(x => el("th", {}, x)))),
             el("tbody", {}, ...net.links.map(l => el("tr", {}, el("td", {}, l.name || "–"), el("td", {}, l.address), el("td", {}, l.host || el("i", {style:"color:var(--dim)"}, "ruft nur an")),
@@ -1007,6 +1007,8 @@ function viewFtn(part) {
   const root = el("div", {}, el("div", {class:"card"}, "Lade …"));
   let cfg = null, echoes = [], ticRows = [];             // je Netz die Zeilen für Echos und TIC-Bereiche
   const nets = () => [cfg].concat(cfg.networks || []);
+  const netLabel = (net, n) => net.title || net.name || (n ? "" : net.domain) || "Neues Netz";   // die Karte heißt, wie der Sysop sein Netz nennt
+  const newNets = new WeakSet();                         // gerade angelegt: der Kurzname folgt dem Namen
   const touch = () => { dirty = true; };
 
   function inp(obj, key, o) {                            // Eingabefeld, das direkt in obj[key] schreibt
@@ -1102,19 +1104,30 @@ function viewFtn(part) {
     net.links = net.links || [];
     const main = n === 0;
     const rows = [field("Eigene Adresse", inp(net, "address", {ph:"2:240/9999"}), "Bekommst du vom Netz. Jedes Netz braucht eine eigene Zone."),
-                  field("Origin-Text", inp(net, "origin", {ph: main ? "" : "wie Hauptnetz"}), "Steht unter jedem Beitrag."),
+                  field("Origin-Text", inp(net, "origin", {ph: main ? "" : "wie beim ersten Netz"}), "Steht unter jedem Beitrag."),
                   field("Domain", inp(net, "domain", {ph:"fsxnet"}), "Optional. Manche Uplinks erwarten die Adresse mit Domain, zum Beispiel 21:1/100@fsxnet. Leer = ohne Domain.")];
-    if (!main) rows.unshift(field("Anzeigename", inp(net, "title", {ph:"RetroNet"}), "Optional. So heißt der Ordner im Nachrichten- und Dateibaum, mit Groß- und Kleinschreibung. Leer = der Kurzname. Ändern benennt den Ordner um."),
-                            field("Kurzname des Netzes", inp(net, "name", {ph:"retronet"}), "a–z, 0–9, _ und -. Benennt auch den Datenordner."));
-    else rows.push(field("BinkP-Port", inp(net, "binkp_port", {type:"number", ph:"24554"}), "Ein Port für alle Netze. 0 = niemand kann uns anrufen."),
-              field("BinkP-TLS-Port", inp(net, "binkp_tls_port", {type:"number", ph:"0"}), "Zusätzlich verschlüsselt, braucht ein TLS-Zertifikat. 0 = aus."));
-    return el("div", {class:"card"}, el("h2", {}, main ? "Hauptnetz" : "Netz " + (net.name || "(neu)")),
-      main ? chk(net, "enabled", "FidoNet eingeschaltet") : null,
+    const head = el("h2", {}, netLabel(net, n));
+    const title = inp(net, "title"), short = main ? null : inp(net, "name");
+    title.addEventListener("input", () => {
+      if (short && newNets.has(net)) { short.value = title.value.toLowerCase().replace(/[^a-z0-9_\-]/g, "").slice(0, 16); net.name = short.value; }
+      head.textContent = netLabel(net, n);
+    });
+    if (short) short.addEventListener("input", () => { newNets.delete(net); head.textContent = netLabel(net, n); });
+    if (!main) rows.unshift(field("Kurzname des Netzes", short, "a–z, 0–9, _ und -. Benennt auch den Datenordner."));
+    rows.unshift(field("Name des Netzes", title, "So heißen diese Karte und der Ordner im Nachrichten- und Dateibaum. Ändern benennt den Ordner um."));
+    return el("div", {class:"card"}, head,
+      chk(net, "enabled", "Netz eingeschaltet", "Aus: Dieses Netz ruft nicht an, nimmt nichts an und sendet nichts. Beiträge warten."),
       el("div", {class:"grid"}, rows), netOptions(net, main), net.links.map(l => linkCard(net, l)),
       el("div", {class:"row", style:"margin-top:12px"},
         btn("+ Uplink", () => { net.links.push({name:"", address:"", areas:[], netmail:true}); touch(); draw(); }),
         main ? null : btn("Netz löschen", () => removeAsk("Netz „" + (net.name || "?") + "“ mit seinen Uplinks und Brettern aus der Konfiguration löschen? Nachrichten bleiben erhalten.",
           () => { cfg.networks.splice(n - 1, 1); echoes.splice(n, 1); ticRows.splice(n, 1); }), "danger sm")));
+  }
+  function sharedCard() {                              // was nicht zu einem einzelnen Netz gehört
+    return el("div", {class:"card"}, el("h2", {}, "Für alle Netze"), el("div", {class:"grid"},
+      field("BinkP-Port", inp(cfg, "binkp_port", {type:"number", ph:"24554"}), "Ein Port für alle Netze. 0 = niemand kann uns anrufen."),
+      field("BinkP-TLS-Port", inp(cfg, "binkp_tls_port", {type:"number", ph:"0"}), "Zusätzlich verschlüsselt, braucht ein TLS-Zertifikat. 0 = aus."),
+      field("BinkP lauscht auf", inp(cfg, "binkp_host", {ph:"0.0.0.0"}))));
   }
   function netOptions(net, main) {
     return more("Weitere Einstellungen (Bretter automatisch anlegen, Zeichensatz, Hub, Nodelist)",
@@ -1129,10 +1142,9 @@ function viewFtn(part) {
         field("Höchstens neue Bretter je Tag", num(net, "auto_daily", "500"), "Schutz vor einer Flut: Der Hub kann Hunderte Echos schicken."),
         field("Post für Echos ohne Brett", sel(net, "unknown_echoes", [["auto","Automatisch (aufheben, aus großen Bündeln verwerfen)"],["hold","Immer aufheben"],["drop","Immer verwerfen"]], "auto"),
           "Der Hub schickt oft mehr Echos, als du als Brett angelegt hast. Aufgehoben wird bis 30 Tage; große Bündel (Rückstau, ab 32 MB) bestehen fast nur aus solcher Post und würden die Ablage füllen."),
-        field("Zeichensatz", sel(net, "charset", (main ? [] : [["", "wie Hauptnetz"]]).concat([["cp437","CP437 (üblich)"],["utf-8","UTF-8"]]), main ? "cp437" : "")),
+        field("Zeichensatz", sel(net, "charset", (main ? [] : [["", "wie beim ersten Netz"]]).concat([["cp437","CP437 (üblich)"],["utf-8","UTF-8"]]), main ? "cp437" : "")),
         field("Höchstzahl Stationen für Netmail", num(net, "max_hops", "20")),
-        field("Nodelist-Dateimuster", inp(net, "nodelist", {ph:"nodelist.*"})),
-        main ? field("BinkP lauscht auf", inp(net, "binkp_host", {ph:"0.0.0.0"})) : null),
+        field("Nodelist-Dateimuster", inp(net, "nodelist", {ph:"nodelist.*"}))),
       chk(net, "hub", "Hub-Betrieb", "Du leitest Echos und Netmail für Gegenstellen weiter.", !main && !!cfg.hub),
       chk(net, "real_names", "Nur mit echtem Namen schreiben (statt Handle)"),
       chk(net, "nodelist_strict", "Netmail nur an Knoten aus der Nodelist"),
@@ -1142,7 +1154,7 @@ function viewFtn(part) {
     const tic = net.tic = net.tic || {}, freq = net.freq = net.freq || {};
     tic.areas = tic.areas || {};
     const rows = ticRows[n];
-    return el("div", {class:"card"}, el("h2", {}, (n === 0 ? "Hauptnetz" : "Netz " + (net.name || "(neu)")) + (net.address ? " · " + net.address : "")),
+    return el("div", {class:"card"}, el("h2", {}, netLabel(net, n) + (net.address ? " · " + net.address : "")),
       el("h3", {}, "Dateiverteilung (TIC)"), chk(tic, "enabled", "TIC eingeschaltet"),
       rows.map(r => el("div", {class:"box", style:"display:block;max-height:none;margin-top:10px;padding:12px"},
         el("div", {class:"grid"}, field("TIC-Name im Netz", inp(r, "tag", {upper:true})), field("Dateibereich (Kürzel)", inp(r.spec, "area")), field("Name", inp(r.spec, "name"))),
@@ -1157,9 +1169,7 @@ function viewFtn(part) {
         field("Antworten ablegen in Bereich", inp(freq, "import_area"), "Leer = Ordner data/ftn/freq_in")),
       (net.links || []).map(l => el("div", {},
         el("h3", {style:"margin-top:18px"}, "FileFix bei " + (l.name || l.address || "?") + " (Dateibereiche):"),
-        el("div", {class:"row"},
-          btn("Liste anfordern", () => areafix(l, {query:"list", robot:"FileFix"})),
-          btn("Meine Bereiche", () => areafix(l, {query:"linked", robot:"FileFix"}))),
+        commandPicker(l, "FileFix"),
         hubPicker(l, "FileFix"), manualOrder(l, "FileFix"), pollRow(l))));
   }
   function writeTic() {
@@ -1214,13 +1224,35 @@ function viewFtn(part) {
     const show = btn("Protokoll", () => { box.style.display = box.style.display === "none" ? "block" : "none"; refresh(); });
     return el("div", {style:"margin-top:8px"}, el("div", {class:"row"}, b, show, span), box);
   }
-  function rescanOrder(l, robot) {                    // Rückblick: Abonniertes der letzten n Tage noch einmal anfordern
+  function commandPicker(l, robot) {                   // AreaFix/FileFix: Befehl auswählen und senden
+    const files = robot === "FileFix";
+    const cmds = [
+      ["list", files ? "Liste aller Dateibereiche (%LIST)" : "Liste aller Bretter (%LIST)"],
+      ["linked", files ? "Meine Dateibereiche (%LINKED)" : "Meine Bretter (%LINKED)"],
+      ["unlinked", "Noch nicht bestellt (%UNLINKED)"],
+      ["all", "Alles bestellen (%ALL)"],
+      ["-all", "Alles abbestellen (%-ALL)"],
+      ["help", "Hilfe des Hubs (%HELP)"],
+      ...(files ? [["resend", "Datei erneut senden (%RESEND, nur htick)"], ["pause", "Zusenden pausieren (%PAUSE, nur htick)"], ["resume", "Zusenden fortsetzen (%RESUME, nur htick)"]]
+        : [["rescan", "Alte Nachrichten anfordern (%RESCAN, Mystic)"]])];
+    const pick = el("select", {"aria-label":"Befehl", style:"width:auto;max-width:100%"}, cmds.map(([v, t]) => el("option", {value:v}, t)));
     const days = el("input", {type:"number", min:1, max:365, value:2, "aria-label":"Tage zurück", style:"width:80px"});
-    return el("span", {class:"row", style:"gap:6px"}, days, btn("Tage Rückblick anfordern", () => {
-      const n = Number(days.value);
-      if (!Number.isInteger(n) || n < 1 || n > 365) return toast("Rückblick: 1 bis 365 Tage", true);
-      areafix(l, {rescan_days:n, robot});
-    }));
+    const file = el("input", {type:"text", placeholder:"Dateiname", "aria-label":"Dateiname", style:"width:200px"});
+    const show = () => { days.classList.toggle("hide", pick.value !== "rescan"); file.classList.toggle("hide", pick.value !== "resend"); };
+    pick.addEventListener("change", show); show();
+    const send = btn("Senden", async () => {
+      const cmd = pick.value;
+      if (cmd === "rescan") {
+        const n = Number(days.value);
+        if (!Number.isInteger(n) || n < 1 || n > 365) return toast("Rückblick: 1 bis 365 Tage", true);
+        return areafix(l, {rescan_days:n, robot});
+      }
+      if (cmd === "resend") return file.value.trim() ? areafix(l, {resend:file.value.trim(), robot}) : toast("Erst den Dateinamen eintragen.", true);
+      if (cmd === "all" && !(await askConfirm("Wirklich alles bestellen, was der Hub anbietet? Das können sehr viele Bereiche sein.", {ok:"Bestellen"}))) return;
+      if (cmd === "-all" && !(await askConfirm("Wirklich alles beim Hub abbestellen?", {ok:"Abbestellen"}))) return;
+      areafix(l, {query:cmd, robot});
+    });
+    return el("div", {class:"row", style:"margin-top:8px"}, el("span", {class:"h"}, "Befehl:"), pick, days, file, send);
   }
   function manualOrder(l, robot) {                    // Namen selbst eintippen, ohne Liste vom Hub
     const files = robot === "FileFix";
@@ -1231,7 +1263,7 @@ function viewFtn(part) {
     return el("div", {}, el("div", {class:"row", style:"margin-top:8px"}, el("span", {class:"h"}, "Von Hand:"), box,
         btn("Bestellen", () => send("add")), btn("Abbestellen", () => send("remove"), "danger sm")),
       el("div", {class:"h", style:"margin-top:4px"}, files
-        ? "Die Liste des Hubs kommt nach „Liste anfordern“ und dem nächsten Abruf als Netmail beim Sysop an. Die Namen daraus hier eintragen. Sobald die erste Datei eines Bereichs eintrifft, legt die BBS den Dateibereich selbst an."
+        ? "Die Liste des Hubs kommt nach dem Befehl „Liste“ und dem nächsten Abruf als Netmail beim Sysop an. Die Namen daraus hier eintragen. Sobald die erste Datei eines Bereichs eintrifft, legt die BBS den Dateibereich selbst an."
         : "Mit „Bretter für neue Echos automatisch anlegen“ entsteht das Brett, sobald die erste Nachricht eintrifft. Sonst oben mit „+ Brett“ anlegen."));
   }
   function hubPicker(l, robot) {                       // Angebot des Hubs zum Ankreuzen
@@ -1239,7 +1271,7 @@ function viewFtn(part) {
     const load = async () => {
       let items = [];
       try { items = (await api("/api/q/hub_list?robot=" + robot + "&address=" + encodeURIComponent(l.address))).items; } catch (e) { toast(e.message, true); }
-      if (!items.length) return box.replaceChildren(el("div", {class:"row"}, el("span", {class:"h"}, "Noch keine Liste vom Hub. Erst „Liste anfordern“, dann „Jetzt abrufen“."), btn("Liste neu laden", load)));
+      if (!items.length) return box.replaceChildren(el("div", {class:"row"}, el("span", {class:"h"}, "Noch keine Liste vom Hub. Erst den Befehl „Liste“ senden, dann „Jetzt abrufen“."), btn("Liste neu laden", load)));
       const rows = items.map(it => { const c = el("input", {type:"checkbox"});
         return {tag: it.tag, state: it.state || "", c, node: el("label", {class:"row", style:"gap:6px"}, c, it.tag + "  " + it.desc)}; });
       const groups = [["", "Nicht bestellt"], ["ordered", "Bestellt, noch nichts angekommen"], ["done", "✓ Eingerichtet"]].map(([state, title]) => {
@@ -1286,15 +1318,12 @@ function viewFtn(part) {
             await areafix(l, {remove:[r.old]});
           rows.splice(rows.indexOf(r), 1); touch(); draw();
         }, "danger sm"))));
-    return el("div", {class:"card"}, el("h2", {}, (n === 0 ? "Hauptnetz" : "Netz " + (net.name || "(neu)")) + (net.address ? " · " + net.address : "")),
+    return el("div", {class:"card"}, el("h2", {}, netLabel(net, n) + (net.address ? " · " + net.address : "")),
       rows.length ? table : el("div", {class:"h"}, "Noch keine Bretter."),
       el("div", {class:"row", style:"margin-top:12px"}, btn("+ Brett", () => { rows.push({tag:"", spec:{}, links:new Set(net.links || [])}); touch(); draw(); })),
       (net.links || []).map(l => el("div", {}, el("div", {class:"row", style:"margin-top:8px"}, el("span", {class:"h"}, "AreaFix bei " + (l.name || l.address || "?") + ":"),
-        btn("Bretter bestellen", () => areafix(l, {add: rows.filter(r => r.links.has(l)).map(r => r.tag)})),
-        btn("Liste anfordern", () => areafix(l, {query:"list"})),
-        btn("Meine Bretter", () => areafix(l, {query:"linked"})),
-        btn("Noch nicht bestellt", () => areafix(l, {query:"unlinked"})),
-        rescanOrder(l, "AreaFix")),
+        btn("Bretter bestellen", () => areafix(l, {add: rows.filter(r => r.links.has(l)).map(r => r.tag)}))),
+        commandPicker(l, "AreaFix"),
         hubPicker(l, "AreaFix"), manualOrder(l, "AreaFix"), pollRow(l))));
   }
 
@@ -1326,15 +1355,18 @@ function viewFtn(part) {
       : null;
     root.replaceChildren(...[el("div", {class:"card"}, el("p", {class:"sub"}, intro)), heldCard, droppedCard].filter(Boolean),     // null würde als Text erscheinen
       ...nets().map(part === "server" ? serverCard : part === "files" ? filesCard : echoCard),
+      part === "server" ? sharedCard() : null,
       el("div", {class:"card"}, el("div", {class:"row"}, save,
-        part === "server" ? btn("+ Weiteres Netz", () => { (cfg.networks = cfg.networks || []).push({name:"", address:"", links:[], areas:{}}); echoes.push([]); ticRows.push([]); touch(); draw(); }, "sec") : null, info)));
+        part === "server" ? btn("+ Weiteres Netz", () => { (cfg.networks = cfg.networks || []).push({name:"", address:"", links:[], areas:{}, enabled:true}); newNets.add(cfg.networks[cfg.networks.length - 1]); echoes.push([]); ticRows.push([]); touch(); draw(); }, "sec") : null, info)));
   }
 
   let held = {total: 0, tags: {}};
   api("/api/q/poll_state").then(r => { pollState = r; }).catch(() => {});
   api("/api/q/held_state").then(r => { held = r; if (cfg) draw(); }).catch(() => {});
   api("/api/file?name=ftn").then(r => {
-    cfg = JSON.parse(r.text); echoes = nets().map(readEchoes);
+    cfg = JSON.parse(r.text); cfg.enabled = !!cfg.enabled;
+    for (const n of cfg.networks || []) if (n.enabled === undefined) n.enabled = cfg.enabled;
+    echoes = nets().map(readEchoes);
     ticRows = nets().map(n => Object.entries((n.tic || {}).areas || {}).map(([tag, spec]) => ({tag, spec: Object.assign({}, spec)})));
     draw(r.exists ? "" : "Noch nicht eingerichtet. Die Datei wird beim Speichern angelegt.");
   }).catch(e => root.replaceChildren(el("div", {class:"card"}, el("p", {}, "ftn.json ist nicht lesbar: " + e.message), el("button", {class:"b sec", onclick: () => go("ftn")}, "Datei als Text öffnen"))));
@@ -2996,7 +3028,7 @@ function viewNetadmin() {
       const rows = d.applications.map(a => {
         const yes = el("button", {class:"b", onclick: async () => { yes.disabled = true; try { const r = await api("/api/op/netadmin_accept", {id:a.id}); toast(r.message); show(r.infopack); await load(); } catch (e) { toast(e.message, true); yes.disabled = false; } }}, "Annehmen");
         const no = el("button", {class:"b sec", onclick: () => rejectDialog(a, load)}, "Ablehnen");
-        return el("tr", {}, el("td", {}, a.bbs_name), el("td", {}, a.handle || "-"), el("td", {}, a.network || "Hauptnetz"), el("td", {}, [a.location, a.host, a.note].filter(Boolean).join(" · ")),
+        return el("tr", {}, el("td", {}, a.bbs_name), el("td", {}, a.handle || "-"), el("td", {}, a.network || "erstes Netz"), el("td", {}, [a.location, a.host, a.note].filter(Boolean).join(" · ")),
           el("td", {}, a.status === "open" ? [yes, " ", no] : a.status === "ok" ? "aufgenommen " + a.address : "abgelehnt"));
       });
       box.replaceChildren(...(nets.length ? nets : [el("p", {class:"sub"}, "Noch kein Netz mit Adresse. Lege es unter „Netze und Uplinks“ an.")]),

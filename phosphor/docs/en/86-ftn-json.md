@@ -4,7 +4,7 @@
 
 | Field | Default | Meaning |
 |---|---|---|
-| `enabled` | false | enable FidoNet |
+| `enabled` | false | enable the network (per network; missing under `networks` means the top-level value) |
 | `address` | – | own address, e.g. `2:240/9999` (required) |
 | `origin` | empty | text of the origin line |
 | `domain` | empty | domain of the network (since 0.42.0), e.g. `fsxnet`: BinkP reports the address as `21:1/100@fsxnet`. Per network, not inherited from the main network |

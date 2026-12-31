@@ -80,6 +80,18 @@ class AreafixTests(unittest.TestCase):
                     data.write("areafix", {"address": FSX_UP, "rescan_days": bad})
             with self.assertRaises(ValueError):                 # FileFix kennt keinen Rückblick
                 data.write("areafix", {"address": FSX_UP, "rescan_days": 3, "robot": "FileFix"})
+            for query, body in (("all", "%ALL"), ("-all", "%-ALL"), ("pause", "%PAUSE")):
+                data.write("areafix", {"address": FSX_UP, "query": query, "robot": "FileFix"})
+                db = Database(base / "data" / "bbs.db")
+                self.assertEqual(db.pending_netmail()[-1]["body"], body)
+                db.close()
+            data.write("areafix", {"address": FSX_UP, "resend": "fsxnet.zip", "robot": "FileFix"})
+            db = Database(base / "data" / "bbs.db")
+            self.assertEqual(db.pending_netmail()[-1]["body"], "%RESEND fsxnet.zip")
+            db.close()
+            for bad in ({"query": "pause"}, {"resend": "a.zip"}, {"resend": "a b", "robot": "FileFix"}):
+                with self.assertRaises(ValueError):
+                    data.write("areafix", dict(bad, address=FSX_UP))
             link["active"] = False
             path.write_text(json.dumps(cfg))
             loaded = FtnConfig.load(path)

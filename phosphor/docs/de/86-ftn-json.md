@@ -4,7 +4,7 @@
 
 | Feld | Standard | Bedeutung |
 |---|---|---|
-| `enabled` | false | FidoNet einschalten |
+| `enabled` | false | Netz einschalten (je Netz; fehlt es unter `networks`, gilt der obere Wert) |
 | `address` | – | eigene Adresse, z. B. `2:240/9999` (Pflicht) |
 | `origin` | leer | Text der Origin-Zeile |
 | `domain` | leer | Domain des Netzes (ab 0.42.0), z. B. `fsxnet`: bei BinkP wird die Adresse als `21:1/100@fsxnet` gemeldet. Gilt je Netz und wird nicht vom Hauptnetz geerbt |

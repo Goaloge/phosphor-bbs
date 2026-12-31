@@ -1,5 +1,10 @@
 # Änderungen nach Version
 
+## 1.0.38 (2026-12-31)
+
+- **Neu:** Jedes Netz hat seinen eigenen Schalter „Netz eingeschaltet“. Jede Netzkarte hat das Feld „Name des Netzes“ und heißt so, wie du dein Netz nennst; die BinkP-Ports stehen unter „Für alle Netze“.
+- **Neu:** AreaFix und FileFix haben eine Befehlsauswahl statt einzelner Knöpfe, auch mit `%ALL`, `%-ALL`, `%HELP` und bei Dateien `%RESEND`, `%PAUSE`, `%RESUME`.
+
 ## 1.0.37 (2026-12-31)
 
 - **Behoben:** Listen von hpt/htick-Hubs (z. B. fsxNet) werden gelesen; der Stern für „bei dir bestellt“ erscheint in der Auswahlliste als bestellt.

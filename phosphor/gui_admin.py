@@ -498,7 +498,7 @@ class Data:
         return out
 
     def areafix(self, address: str = "", add: Any = None, remove: Any = None, query: str = "", robot: str = "AreaFix",
-                rescan_days: int = 0) -> Dict[str, Any]:
+                rescan_days: int = 0, resend: str = "") -> Dict[str, Any]:
         """Netmail an „AreaFix“ (oder „FileFix“ für Dateibereiche) der Gegenstelle in den Ausgang legen: Passwort im Betreff, Befehle im Text."""
         if robot not in ("AreaFix", "FileFix"):
             raise ValueError("Unbekannter Dienst")
@@ -520,9 +520,17 @@ class Data:
                     raise ValueError("Ungültiger Echoname")
                 lines.append(sign + tag)
         if query:
-            if query not in ("list", "query", "help", "linked", "unlinked"):
+            allowed = ("list", "query", "help", "linked", "unlinked", "all", "-all")
+            if robot == "FileFix":
+                allowed += ("pause", "resume")                       # htick
+            if query not in allowed:
                 raise ValueError("Unbekannte Anfrage")
             lines.append("%" + query.upper())
+        if resend:
+            name = str(resend).strip()
+            if robot != "FileFix" or not re.match(r"^[^\s/\\%]{1,80}$", name):
+                raise ValueError("Ungültiger Dateiname")
+            lines.append("%RESEND " + name)
         if rescan_days:
             if robot == "FileFix":                               # Mystic und htick kennen %RESCAN bei Dateien nicht
                 raise ValueError("Rückblick gibt es nur für Bretter.")
@@ -630,8 +638,8 @@ class Data:
         from . import control
         from .ftn import Addr, FtnConfig
         main = FtnConfig.load(self.base / "config" / "ftn.json")
-        if not main.enabled:
-            raise ValueError("FidoNet ist nicht eingeschaltet. Einschalten, speichern und die BBS neu starten.")
+        if not main.any_enabled():
+            raise ValueError("Kein Netz ist eingeschaltet. Einschalten, speichern und die BBS neu starten.")
         want = Addr.parse(address)
         link = next((l for c in [main] + main.networks for l in c.links if l.address == want), None)
         if link is None:

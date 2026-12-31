@@ -65,7 +65,7 @@ class OverviewTabsTests(unittest.TestCase):
         (self.base / "data" / "ftn" / "nets" / "fidonet" / "other" / "1_X.tic").write_bytes(b"x")
         r = self.d.read("network", {})
         self.assertTrue(r["enabled"])
-        self.assertEqual([n["name"] for n in r["networks"]], ["Hauptnetz", "fidonet"])
+        self.assertEqual([n["name"] for n in r["networks"]], ["bbsnet", "fidonet"])
         self.assertEqual(r["networks"][1]["folders"]["other"], 1)
         self.assertEqual(r["networks"][0]["links"][0]["poll_minutes"], 30)
         self.assertIsNone(r["networks"][0]["links"][0]["last"])

@@ -374,11 +374,20 @@ class FtnConfig:
                 raise ValueError("networks: jedes Netz braucht einen eigenen Namen (a-z, 0-9, _ -): %r" % name)
             # Zeichensatz, Origin und Grenzen gelten wie im Hauptnetz, wenn das Netz nichts Eigenes sagt
             base = {k: data[k] for k in ("origin", "charset", "max_hops", "hub") if k in data}
-            net = cls._from_data(dict(base, **entry, enabled=True))
+            # jedes Netz hat seinen eigenen Schalter; fehlt er (ältere Datei), gilt der des ersten Netzes
+            net = cls._from_data(dict(base, **dict(entry, enabled=entry.get("enabled", data.get("enabled", False)))))
             net.name = name
             main.networks.append(net)
         cls._check_networks(main)
+        for cfg in [main] + main.networks:
+            if not cfg.enabled:                              # aus: niemanden anrufen, niemanden annehmen
+                for l in cfg.links:
+                    cfg.paused.update(l.areas)
+                cfg.links = []
         return main
+
+    def any_enabled(self) -> bool:
+        return any(c.enabled for c in [self] + self.networks)
 
     @staticmethod
     def _check_networks(main: "FtnConfig") -> None:
@@ -563,7 +572,7 @@ class FtnManager:
         self._fwd: Dict[str, List[Tuple]] = {}         # Link-Schlüssel -> weitergeleitete Nachrichten
         self.nodelist_dir = root / "nodelist"
         self.nodelist_dir.mkdir(parents=True, exist_ok=True)
-        if not main:
+        if not main and self.cfg.links:
             try:
                 (root / ".links").write_text(" ".join(sorted(l.key for l in self.cfg.links)), encoding="utf-8")   # damit eine Umbenennung das Netz wiederfindet
             except OSError:
@@ -746,11 +755,11 @@ class FtnManager:
         mark = self.nodelist_dir.parent / ".folder"
         want = self.folder_name()
         try:
-            prev = mark.read_text(encoding="utf-8").strip() or self.name
+            prev = mark.read_text(encoding="utf-8").strip() or self.name or self.cfg.domain or "FidoNet"
         except OSError:
-            prev = self.name                                     # ältere Datenordner: der Ordner hieß wie das Netz
+            prev = self.name or self.cfg.domain or "FidoNet"      # ältere Datenordner: der Ordner hieß wie das Netz
         if prev != want:
-            self.server.ftn._rename_folder(prev, want)
+            self._rename_folder(prev, want)
         try:
             mark.write_text(want, encoding="utf-8")
         except OSError:
@@ -1045,14 +1054,16 @@ class FtnManager:
                 break
 
     async def start(self) -> None:
-        if not self.cfg.enabled or self.cfg.address is None:
+        if self.cfg.address is None or not (self.cfg.enabled if self.name else self.cfg.any_enabled()):
             return
-        self.ensure_areas()
-        if self.cfg.tic_enabled:
-            self.tic.ensure_areas()
+        if self.cfg.enabled:
+            self.ensure_areas()
+            if self.cfg.tic_enabled:
+                self.tic.ensure_areas()
         self.reload_nodelist()
         if not self.name:
             self._follow_renamed_nets()
+            self._sync_folder()
             self._describe_folders()
             self._sort_once()
         for net in self.cfg.networks:
@@ -1092,7 +1103,8 @@ class FtnManager:
             try:
                 now = time.time()
                 self.reload_nodelist()
-                self.tic.hatch()
+                if self.cfg.enabled:
+                    self.tic.hatch()
                 for link in self.cfg.links:
                     if self.endpoint(link) and link.poll_minutes and now >= self._due.get(link.key, 0):
                         self._due[link.key] = now + link.poll_minutes * 60
@@ -1185,6 +1197,8 @@ class FtnManager:
 
     async def _toss(self) -> Dict[str, int]:
         res = toss_result()
+        if not self.cfg.enabled:
+            return res                                       # Eingang bleibt liegen, bis das Netz wieder an ist
         self._dropped_tags = {}
         self._warned_full = False
         self._fresh_lists = set()
@@ -1890,6 +1904,8 @@ class FtnManager:
 
     def _scan_own(self) -> int:
         db, cfg = self.server.db, self.cfg
+        if not cfg.enabled:
+            return 0                                         # Beiträge und Netmail warten
         me = cfg.address
         count = 0
         per_link: Dict[str, List[Tuple]] = {}
@@ -2183,7 +2199,7 @@ def _install_admin() -> None:
         mgr = getattr(s.server, "ftn", None)
         while True:
             await s.head("head_sysop", "adm.ftn.title", keep=True, clear=True)
-            if mgr is None or not mgr.cfg.enabled:
+            if mgr is None or not mgr.cfg.any_enabled():
                 await s.say("adm.ftn.off")
                 return await s.pause()
             await s.term.send("|07%s  AKA |15%s|07\n\n" % (esc(s.t("adm.ftn.address")), ", ".join(str(m.cfg.address) for m in mgr.all())))

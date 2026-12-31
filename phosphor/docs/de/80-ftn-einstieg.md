@@ -18,7 +18,7 @@
 4. Kennst du die Namen schon, trägst du sie bei „Von Hand“ ein und drückst **Bestellen**, ohne vorher ein Brett anzulegen (ab 1.0.25).
 
 ## Bretter bestellen
-1. Netzwerk → Bretter (Echomail): „Liste anfordern“. Das legt eine Netmail an AreaFix in den Ausgang.
+1. Netzwerk → Bretter (Echomail): beim Uplink unter **Befehl** „Liste aller Bretter“ wählen und **Senden**. Das legt eine Netmail an AreaFix in den Ausgang.
 2. Nach dem nächsten Anruf steht die Antwort in deiner Post.
 3. Zuerst **ein Test-Echo** bestellen und jedem Echo einen lokalen Bereich zuordnen. Neue Bereiche landen beim nächsten Start im Ordner des Netzes; wohin du sie danach verschiebst, bleibt so.
 
@@ -58,13 +58,15 @@ Wer wie bei Mystic alle Echos eines Hubs lesen will, schaltet unter **Netzwerk �
 
 Die Bretter heißen wie das Echo (Kürzel kleingeschrieben, höchstens 20 Zeichen). Nachrichten, die vor dem Einschalten verworfen wurden, kommen nicht zurück; dafür kannst du beim Uplink per AreaFix `%RESCAN` anfragen. Willst du ein Echo doch nicht, löschst du das Brett auf der Echomail-Seite und bestellst es beim Uplink ab.
 
-Für den Start: Trage beim Uplink im Feld neben **„Tage Rückblick anfordern“** die Zahl der Tage ein (1 bis 365) und drücke den Knopf. Die BBS fordert dann per AreaFix `%RESCAN D=n` diese Tage aller abonnierten Echos noch einmal an; wie weit es wirklich zurückgeht, entscheidet der Uplink. Die Antwort kommt beim nächsten Abruf, und dank des Schalters entstehen dabei sofort alle Bretter samt Nachrichten.
+Für den Start: Trage beim Uplink unter **Befehl** „Alte Nachrichten anfordern“ die Zahl der Tage ein (1 bis 365) und drücke **Senden**. Die BBS fordert dann per AreaFix `%RESCAN D=n` diese Tage aller abonnierten Echos noch einmal an; wie weit es wirklich zurückgeht, entscheidet der Uplink. Die Antwort kommt beim nächsten Abruf, und dank des Schalters entstehen dabei sofort alle Bretter samt Nachrichten. Die Schreibweise `D=n` ist die von Mystic; andere Hub-Programme (z. B. hpt) verstehen sie nicht.
 
 ## Dateibereiche automatisch anlegen (TIC)
 
 Wie bei den Brettern gibt es je Netz den Schalter **„Dateibereiche für neue TIC-Bereiche automatisch anlegen“** (unter „Weitere Einstellungen“). Voraussetzungen: TIC ist unter „Dateien & FREQ“ eingeschaltet, und der Uplink hat ein **TIC-Passwort**. Kommt dann eine `.TIC` für einen Bereich, den du nicht eingetragen hast, legt die BBS den Dateibereich an (Kürzel aus dem Bereichsnamen, höchstens 20 Zeichen) und trägt ihn beim Uplink als bestellt ein. Es gelten dieselben Muster und dasselbe Tageslimit wie bei den Brettern. Ein falsches TIC-Passwort legt nie einen Bereich an. Die Liste steht in `data/ftn/auto_areas.json`.
 
 Mit **„Neue Bretter und Dateibereiche in einen Ordner mit dem Netznamen legen“** (Standard: an) stehen alle automatisch angelegten Bretter und Dateibereiche gesammelt unter einem Ordner, zum Beispiel „Fidonet“, im Nachrichten- und im Dateimenü.
+
+**Befehle an den Hub (ab 1.0.38):** Unter **Bretter (Echomail)** und **Dateien (TIC, FREQ)** wählst du je Uplink unter **Befehl** aus, was an AreaFix bzw. FileFix geht: Listen (`%LIST`, `%LINKED`, `%UNLINKED`), alles bestellen oder abbestellen (`%ALL`, `%-ALL`, mit Rückfrage), Hilfe (`%HELP`); bei Brettern Rückblick (`%RESCAN`), bei Dateien `%RESEND <Name>`, `%PAUSE`, `%RESUME` (htick). Die Antwort kommt als Netmail; nicht jeder Hub kennt jeden Befehl.
 
 **Beschreibungen (ab 0.59.0):** Die BBS trägt die Beschreibung eines Bretts oder Dateibereichs selbst ein, sobald der Hub sie kennt. Bei Dateibereichen steht sie als `Areadesc` in der TIC-Datei. Bei Brettern und Dateibereichen liest die BBS sie aus der Antwort auf „Liste anfordern“ (AreaFix und FileFix, Zeilen wie `RTN_ADM   RetroNet-Verwaltung`). Solange nichts bekannt ist, steht „FidoNet echo …“ dort. Eine Beschreibung, die du selbst geschrieben hast, bleibt immer stehen. Gelesen werden auch die Listen von hpt/htick-Hubs; was der Hub dort mit `*` als verbunden markiert, gilt in der Auswahlliste als bestellt (ab 1.0.37). Stehen Bretter- und Dateiliste in einer Antwort (so bei BBBS-Hubs), werden sie getrennt ausgewertet (ab 1.0.34). Ab 0.83.0 bestellt die BBS diese Liste selbst, wenn sie ein Brett oder einen Dateibereich ohne Beschreibung anlegt (auch beim Start für vorhandene mit Standardzeile): eine Netmail `%LIST` an den Hub, höchstens einmal pro Woche und Gegenstelle. Dafür muss beim Link „Netmail über diesen Link“ an und das AreaFix-Passwort eingetragen sein. Die Anfrage geht beim nächsten Abruf raus, die Antwort kommt bei einem der folgenden.
 

@@ -70,12 +70,12 @@ def network(base: Path, db) -> Dict[str, Any]:
             p = polls.get(str(l.address))
             links.append({"name": l.name, "address": str(l.address), "host": l.host, "poll_minutes": l.poll_minutes,
                           "last": None if not p else {"time": p["time"], "text": p["text"], "running": p["running"]}})
-        out.append({"name": cfg.name or "Hauptnetz", "main": n == 0, "address": str(cfg.address or ""), "domain": cfg.domain,
-                    "enabled": main.enabled, "links": links,
+        out.append({"name": cfg.title or cfg.name or cfg.domain or "Hauptnetz", "main": n == 0, "address": str(cfg.address or ""), "domain": cfg.domain,
+                    "enabled": cfg.enabled, "links": links,
                     "folders": {"inbound": _count(root / "inbound"), "outbound": _count(root / "outbound"),
                                 "held": _count(root / "held", "*.pkt"), "other": _count(root / "other"), "bad": _count(root / "bad")}})
     pending = db.conn.execute("SELECT COUNT(*) FROM netmail_out WHERE status='pending'").fetchone()[0]
-    return {"enabled": main.enabled, "networks": out, "netmail_pending": pending,
+    return {"enabled": main.any_enabled(), "networks": out, "netmail_pending": pending,
             "held": control.read_held(base), "online": control.read_online(base)["running"]}
 
 
@@ -83,7 +83,7 @@ def schedule(base: Path, now: Optional[float] = None) -> List[Dict[str, Any]]:
     """Je Uplink: wann zuletzt und in wie vielen Sekunden wieder abgerufen wird (`due_in` None: nur von Hand oder noch nicht geplant)."""
     from .ftn import FtnConfig
     main = FtnConfig.load(Path(base) / "config" / "ftn.json")
-    if not main.enabled:
+    if not main.any_enabled():
         return []
     now = time.time() if now is None else now
     polls, coming = control.read_polls(base, now), control.read_next(base)
@@ -91,7 +91,7 @@ def schedule(base: Path, now: Optional[float] = None) -> List[Dict[str, Any]]:
     for cfg in [main] + list(main.networks):
         for l in cfg.links:
             p, due = polls.get(str(l.address)) or {}, coming.get(str(l.address))
-            out.append({"net": cfg.name or "Hauptnetz", "address": str(l.address), "poll_minutes": l.poll_minutes,
+            out.append({"net": cfg.title or cfg.name or cfg.domain or "Hauptnetz", "address": str(l.address), "poll_minutes": l.poll_minutes,
                         "running": bool(p.get("running")), "last": p.get("time"),
                         "due_in": max(0, int(due - now)) if due and l.poll_minutes else None})
     return out

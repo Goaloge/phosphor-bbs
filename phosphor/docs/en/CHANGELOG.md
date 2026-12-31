@@ -1,5 +1,10 @@
 # Changes by version
 
+## 1.0.38 (2026-12-31)
+
+- **New:** every network has its own “Network enabled” switch. Every network card has a “Name of the network” field and is titled with what you enter; the BinkP ports moved to “For all networks”.
+- **New:** AreaFix and FileFix have a command drop-down instead of single buttons, including `%ALL`, `%-ALL`, `%HELP` and for files `%RESEND`, `%PAUSE`, `%RESUME`.
+
 ## 1.0.37 (2026-12-31)
 
 - **Fixed:** area lists from hpt/htick hubs (e.g. fsxNet) are read; areas marked as linked show up as ordered in the picker.
