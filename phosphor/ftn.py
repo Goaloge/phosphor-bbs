@@ -2213,17 +2213,33 @@ async def nodelist_search(s, arg: str) -> None:
         await s.say("nodelist.off")
         return await s.pause()
     await s.head("head_nodelist", "nodelist.title", keep=True, title=esc(nl.title or nl.path), n=len(nl))
+    await s.say("nodelist.help")
     text = (await s.prompt("nodelist.search", 40)).strip()
     if not text:
         return
-    found = nl.search(text, 15)
+    found = nl.search(text, len(nl))
     if not found:
         await s.say("nodelist.none")
         return await s.pause()
-    for n in found:
-        await s.term.send(_node_lines(n))
-    if len(found) == 15:
-        await s.say("nodelist.more")
+    await _show_nodes(s, found)
+
+
+async def _show_nodes(s, found) -> None:
+    """Alle Treffer seitenweise: Enter oder Leertaste blättert weiter, Q oder Esc bricht ab."""
+    size = max(3, (getattr(s.term, "height", 24) - 4) // 3)        # drei Zeilen je Knoten
+    if not isinstance(size, int):
+        size = 6
+    for start in range(0, len(found), size):
+        page = found[start:start + size]
+        for n in page:
+            await s.term.send(_node_lines(n))
+        if start + size >= len(found):
+            break
+        await s.say("nodelist.page", nl=False, first=start + 1, last=start + len(page), n=len(found))
+        key = await s.term.read_key()
+        await s.term.send("|07\n")
+        if str(key).upper() in ("Q", "ESC"):
+            return
     await s.pause()
 
 

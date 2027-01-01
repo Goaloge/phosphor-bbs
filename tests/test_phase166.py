@@ -164,6 +164,18 @@ class NamedNodelistTests(unittest.TestCase):
                 handler._feed_nodelist("CNET.z01", root / "stored", res)
                 self.assertEqual([p.name for p in (root / "nl").iterdir()], expected)
 
+class NodelistPagingTests(unittest.IsolatedAsyncioTestCase):
+    async def test_all_hits_page_by_page_and_q_stops(self):
+        from phosphor import ftn
+        nodes = [SimpleNamespace(address="21:1/%d" % i, name="n", sysop="s", location="l", phone="-", flags=[], kind="") for i in range(20)]
+        for key, expected in (("ENTER", 20), ("q", 6)):
+            s = mock.MagicMock()
+            s.term.height = 24
+            s.term.send, s.term.read_key = mock.AsyncMock(), mock.AsyncMock(return_value=key)
+            s.say, s.pause = mock.AsyncMock(), mock.AsyncMock()
+            await ftn._show_nodes(s, nodes)
+            self.assertEqual(sum("21:1/" in str(c) for c in s.term.send.call_args_list), expected)
+
 
 if __name__ == "__main__":
     unittest.main()

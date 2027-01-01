@@ -1,5 +1,9 @@
 # Änderungen nach Version
 
+## 1.0.45 (2027-01-01)
+
+- **Neu:** Der Nodelist-Browser blättert durch alle Treffer und erklärt die Suche samt Platzhaltern.
+
 ## 1.0.44 (2027-01-01)
 
 - **Neu:** Nodelisten, die nach dem Netz heißen (z. B. `CNET.z01`, `FSXNET.Z01`, `MICRONET.001`) und per TIC kommen, werden selbst übernommen.

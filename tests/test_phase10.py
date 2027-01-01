@@ -319,6 +319,8 @@ class UserInterfaceTests(NodelistBase):
         c.send("L")
         await c.expect("Search")
         c.send("2:240/*" + ENTER)
+        await c.expect("Hits 1-6 of 9")                          # mehr Treffer als eine Seite: weiterblättern
+        c.send(ENTER)
         await c.expect("2:240/21")
         await c.expect("press any key")
 
