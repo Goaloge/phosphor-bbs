@@ -1,5 +1,9 @@
 # Changes by version
 
+## 1.0.51 (2027-01-01)
+- File descriptions from TIC: DOS text art is read correctly, lines are kept, FILE_ID.DIZ from the archive wins
+- Lists: long key lines wrap, no more blinking cursor
+
 ## 1.0.50 (2027-01-01)
 - Advertisement: upload the ANSI picture right in the control panel
 

@@ -1,5 +1,9 @@
 # Änderungen nach Version
 
+## 1.0.51 (2027-01-01)
+- Dateibeschreibungen aus TIC: DOS-Textgrafik wird richtig gelesen, Zeilen bleiben erhalten, FILE_ID.DIZ aus dem Archiv geht vor
+- Listen: lange Tastenzeilen werden umbrochen, kein blinkender Cursor mehr
+
 ## 1.0.50 (2027-01-01)
 - Werbetext: ANSI-Bild direkt im Backend hochladen
 

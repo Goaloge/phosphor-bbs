@@ -25,7 +25,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
-from . import colordesc
+from . import colordesc, descriptions
 from .ftn import Addr
 from .files import safe_name
 from .nodelist import Nodelist, NodelistError, prune, read_raw
@@ -82,6 +82,7 @@ def parse(data: bytes) -> Tic:
     t = Tic()
     seen = set()
     for raw in lines[:MAX_LINES * 2]:
+        whole = raw.rstrip(" \t")
         raw = raw.strip()
         if not raw or raw.startswith(";"):
             continue
@@ -92,7 +93,7 @@ def parse(data: bytes) -> Tic:
                 getattr(t, key).append(val)
         elif key == "ldesc":
             if len(t.ldesc) < 50:
-                t.ldesc.append(val)
+                t.ldesc.append("".join(c for c in whole.lstrip()[6:] if c >= " " and c != "\x7f")[:300])            # Einrückungen gehören zur Textgrafik
         elif key in seen:
             continue
         else:
@@ -121,6 +122,9 @@ def parse(data: bytes) -> Tic:
                 t.magic = val
             elif key == "areadesc":
                 t.areadesc = val
+    # Beschreibungen kommen oft im DOS-Zeichensatz (Textgrafik): nach Augenschein lesen wie eine FILE_ID.DIZ
+    raw_desc = [t.desc] + t.ldesc
+    t.desc, *t.ldesc = descriptions.decode("\n".join(raw_desc).encode("latin-1")).split("\n")
     if not AREA_RE.match(t.area):
         raise TicError("bad or missing Area")
     if not FILE_RE.match(t.file) or t.file in (".", ".."):
@@ -153,7 +157,11 @@ def format_tic(t: Tic) -> bytes:
     lines += ["Seenby " + x for x in t.seenby]
     lines += ["Path " + x for x in t.path]
     lines.append("Pw " + t.pw)
-    return ("\r\n".join(lines) + "\r\n").encode("latin-1", "replace")
+    text = "\r\n".join(lines) + "\r\n"
+    try:
+        return text.encode("latin-1")
+    except UnicodeEncodeError:                                          # Textgrafik in der Beschreibung
+        return text.encode("cp437", "replace")
 
 
 def crc32_file(path: Path) -> int:
@@ -200,7 +208,9 @@ def import_file(mgr, path: Path, local_area: str, name: str, description: str, s
     sha = sha or sha256_file(path)
     if db.find_file_by_hash(sha):
         return None, "duplicate"
-    fid = db.add_file(area["id"], safe_name(name), _clean(description, 300), size, sha, _sysop_id(mgr), "ok")
+    diz, source = descriptions.describe(path, ("file_id",), safe_name(name))       # FILE_ID.DIZ aus dem Archiv geht vor
+    text = diz if source == "file_id" else descriptions.clean(description, True)
+    fid = db.add_file(area["id"], safe_name(name), text, size, sha, _sysop_id(mgr), "ok")
     try:
         mgr.server.storage.place(fid, path, area["id"], safe_name(name))
     except (OSError, ValueError) as exc:
@@ -405,7 +415,7 @@ class TicHandler:
             return
         sha = sha256_file(data)
         try:
-            fid, why = import_file(mgr, data, local, tic.file, " ".join(tic.ldesc) if tic.ldesc else tic.desc, sha)
+            fid, why = import_file(mgr, data, local, tic.file, "\n".join(tic.ldesc) if tic.ldesc else tic.desc, sha)
         except TicError as exc:
             return self._reject(p, data, res, str(exc))
         p.unlink(missing_ok=True)

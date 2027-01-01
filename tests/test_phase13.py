@@ -131,7 +131,7 @@ class TicReceiveTests(TicBase):
         res = await self.mgr.toss()
         self.assertEqual((res["tic"], res["bad"], res["dupes"]), (1, 0, 0))
         f = self.files_in()[0]
-        self.assertEqual((f["name"], f["size"], f["status"], f["description"]), ("utils1.zip", len(PAYLOAD), "ok", "Long text second line"))
+        self.assertEqual((f["name"], f["size"], f["status"], f["description"]), ("utils1.zip", len(PAYLOAD), "ok", "Long text\nsecond line"))
         self.assertEqual(self.server.storage.path(f).read_bytes(), PAYLOAD)
         self.assertEqual(list(self.mgr.inbound.iterdir()), [])
         self.assertEqual(self.db.file_area_by_tag("other")["upload_level"], 255)                  # neu angelegte Bereiche: nur Sysop lädt hoch

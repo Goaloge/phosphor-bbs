@@ -110,7 +110,30 @@ def thumb(count: int, top: int, shown: int, height: int) -> Tuple[int, int]:
     return min(height - size, (height - size) * top // last), size
 
 
-async def pick(s, count: int, row_lines: RowLines, *, header: str, hint: str = "", keys: str = "", start: int = 0,
+def _wrap(hint: str, width: int) -> List[str]:
+    """An den Trennzeichen zwischen den Tasten umbrechen."""
+    lines = [""]
+    for part in re.split(r"( [·-] )", hint):
+        if len(lines[-1]) + len(part) <= width:
+            lines[-1] += part
+        elif part.strip() not in ("·", "-"):
+            lines.append(part[:width])
+    return [l.rstrip(" ·-") for l in lines]
+
+
+async def pick(s, count: int, row_lines: RowLines, **options) -> Tuple[str, int]:
+    """Wie `_pick`, aber ohne blinkenden Cursor hinter der Tastenzeile."""
+    await s.term.send("\x1b[?25l")
+    try:
+        return await _pick(s, count, row_lines, **options)
+    finally:
+        try:
+            await s.term.send("\x1b[?25h")
+        except (ConnectionError, OSError):
+            pass
+
+
+async def _pick(s, count: int, row_lines: RowLines, *, header: str, hint: str = "", keys: str = "", start: int = 0,
                marks: Optional[Set[int]] = None, layout: Optional[Layout] = None) -> Tuple[str, int]:
     """Zeigt die Liste und wartet auf eine Wahl.
 
@@ -140,7 +163,8 @@ async def pick(s, count: int, row_lines: RowLines, *, header: str, hint: str = "
             art = []
         header = "".join(line + "|16|07\n" for line in art + head)
     first_y = header.count("\n") + 1
-    footer_y = max(first_y + 2, term.height - 1)
+    hints = _wrap(hint, width)                                     # lange Tastenzeilen umbrechen statt abschneiden
+    footer_y = max(first_y + 2, term.height - len(hints))
     avail = max(1, footer_y - first_y)
     sel = max(0, min(start, count - 1))
     top = 0
@@ -181,15 +205,17 @@ async def pick(s, count: int, row_lines: RowLines, *, header: str, hint: str = "
         at, size = thumb(count, top, shown, avail)
         return "█" if at <= row < at + size else "░"
 
+    def keys_help() -> str:
+        return "".join(term.goto(1, footer_y + 1 + n) + "|08" + line + "|07\x1b[K" for n, line in enumerate(hints))
+
     def status(win_end: int) -> str:
         extra = "  |15Nr: %s|07" % digits if digits else ""
         arrows = "  |08%s%s|07" % ("^" if top > 0 else " ", "v" if win_end < count else " ")     # ASCII: gilt für alle Zeichensätze
         if framed:
             label = "|15 %d/%d%s " % (sel + 1, count, "  Nr: " + digits if digits else "") + color
             first = color + "╚═" + label + "═" * max(0, width - 3 - visible_len(label)) + "╝|07\x1b[K"
-            return (term.goto(1, footer_y) + first + term.goto(1, footer_y + 1) + "|08" + hint[:width] + "|07\x1b[K")
-        return (term.goto(1, footer_y) + "|08%d/%d|07%s%s\x1b[K" % (sel + 1, count, extra, arrows)
-                + term.goto(1, footer_y + 1) + "|08" + hint[:width] + "|07\x1b[K")
+            return term.goto(1, footer_y) + first + keys_help()
+        return term.goto(1, footer_y) + "|08%d/%d|07%s%s\x1b[K" % (sel + 1, count, extra, arrows) + keys_help()
 
     full = True
     old_sel = sel
