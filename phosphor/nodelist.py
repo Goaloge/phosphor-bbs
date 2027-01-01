@@ -103,6 +103,7 @@ def read_raw(path: Path) -> bytes:
 class Nodelist:
     def __init__(self):
         self.nodes: Dict[Tuple[int, int, int], Node] = {}
+        self.parts = 1                            # aus wie vielen Listen zusammengesetzt
         self.title = ""
         self.day = 0
         self.crc_ok: Optional[bool] = None       # None = Kopfzeile ohne CRC
@@ -267,6 +268,7 @@ def merged(first: List["Nodelist"], directories: List[Path]) -> Optional["Nodeli
             out.nodes.setdefault(key, node)
     out.title = " + ".join(dict.fromkeys((n.path or "?").split(".")[0] for n in parts))
     out.loaded = time.time()
+    out.parts = len(parts)
     return out
 
 

@@ -1,5 +1,9 @@
 # Änderungen nach Version
 
+## 1.0.46 (2027-01-01)
+
+- **Behoben:** Die Suchhilfe im Nodelist-Browser brach um; bei mehreren Listen steht jetzt ihre Anzahl im Titel.
+
 ## 1.0.45 (2027-01-01)
 
 - **Neu:** Der Nodelist-Browser blättert durch alle Treffer und erklärt die Suche samt Platzhaltern.

@@ -2212,7 +2212,10 @@ async def nodelist_search(s, arg: str) -> None:
     if nl is None:
         await s.say("nodelist.off")
         return await s.pause()
-    await s.head("head_nodelist", "nodelist.title", keep=True, title=esc(nl.title or nl.path), n=len(nl))
+    if nl.parts > 1:                                           # Dateinamen sagen nichts: die Zahl der Listen nennen
+        await s.head("head_nodelist", "nodelist.title.all", keep=True, parts=nl.parts, n=len(nl))
+    else:
+        await s.head("head_nodelist", "nodelist.title", keep=True, title=esc(nl.title or nl.path), n=len(nl))
     await s.say("nodelist.help")
     text = (await s.prompt("nodelist.search", 40)).strip()
     if not text:

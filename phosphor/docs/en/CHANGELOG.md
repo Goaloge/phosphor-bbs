@@ -1,5 +1,9 @@
 # Changes by version
 
+## 1.0.46 (2027-01-01)
+
+- **Fixed:** the search help in the nodelist browser wrapped; with several lists the title now shows how many.
+
 ## 1.0.45 (2027-01-01)
 
 - **New:** the nodelist browser pages through all hits and explains the search, including wildcards.

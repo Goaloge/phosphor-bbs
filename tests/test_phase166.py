@@ -176,6 +176,14 @@ class NodelistPagingTests(unittest.IsolatedAsyncioTestCase):
             await ftn._show_nodes(s, nodes)
             self.assertEqual(sum("21:1/" in str(c) for c in s.term.send.call_args_list), expected)
 
+class NodelistHelpWidthTests(unittest.TestCase):
+    def test_help_fits_80_columns(self):
+        import json
+        base = Path(__file__).resolve().parent.parent / "phosphor/themes/default/lang"
+        for lang in ("de", "en"):
+            for row in json.loads((base / (lang + ".json")).read_text(encoding="utf-8"))["nodelist.help"].split("\n"):
+                self.assertLess(len(re.sub(r"\|\d\d", "", row)), 80, row)
+
 
 if __name__ == "__main__":
     unittest.main()
