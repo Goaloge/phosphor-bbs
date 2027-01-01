@@ -132,6 +132,16 @@ class TicHandOverTests(unittest.TestCase):
             self.assertEqual(sorted(p.name for p in two.inbound.iterdir()), ["a.tic", "a.zip"])
             self.assertEqual(list(one.inbound.iterdir()), [])
 
+class TossOfOneNetworkTests(unittest.IsolatedAsyncioTestCase):
+    async def test_a_sub_network_sorts_across_all_networks(self):
+        import asyncio
+        from phosphor import ftn
+        sub, top = mock.MagicMock(), mock.MagicMock()
+        sub._lock, sub.root, sub.nets = asyncio.Lock(), top, []
+        sub._toss = mock.AsyncMock(return_value={})
+        await ftn.FtnManager.toss(sub)
+        top._sort_tics.assert_called_once()
+
 
 if __name__ == "__main__":
     unittest.main()

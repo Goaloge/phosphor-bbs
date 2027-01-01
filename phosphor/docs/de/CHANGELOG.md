@@ -1,5 +1,9 @@
 # Änderungen nach Version
 
+## 1.0.43 (2027-01-01)
+
+- **Behoben:** Die Zuordnung der TIC-Dateien aus 1.0.42 griff nach einem Anruf nicht.
+
 ## 1.0.42 (2027-01-01)
 
 - **Behoben:** Schickt ein Hub Dateien mehrerer Netze in einer Sitzung, wurden die der anderen Netze als „unknown node“ abgelehnt. Sie kommen jetzt beim richtigen Netz an.

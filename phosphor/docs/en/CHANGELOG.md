@@ -1,5 +1,9 @@
 # Changes by version
 
+## 1.0.43 (2027-01-01)
+
+- **Fixed:** the TIC sorting added in 1.0.42 did not take effect after a call.
+
 ## 1.0.42 (2027-01-01)
 
 - **Fixed:** when a hub sends files of several networks in one session, those of the other networks were rejected as “unknown node”. They now reach the right network.

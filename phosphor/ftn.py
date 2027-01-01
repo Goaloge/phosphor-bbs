@@ -536,6 +536,7 @@ class FtnManager:
         if not main:
             root = root / "nets" / self.name
         self.nets: List["FtnManager"] = []
+        self.root: "FtnManager" = self                 # bei weiteren Netzen: der Verwalter über alle
         self.foreign_tags: set = set()                 # Hauptnetz: Echos, die einem weiteren Netz gehören
         self.foreign_zones: set = set()
         self.inbound, self.outbound, self.bad = root / "inbound", root / "outbound", root / "bad"
@@ -1092,6 +1093,7 @@ class FtnManager:
             sub._sync_folder()
             sub._describe_folders()
             sub._sort_once()
+            sub.root = self
             self.nets.append(sub)
             self.foreign_tags.update(net.areas)
             self.foreign_zones.add(net.address.zone)
@@ -1222,7 +1224,7 @@ class FtnManager:
 
     async def toss(self) -> Dict[str, int]:
         async with self._lock:
-            self._sort_tics()
+            self.root._sort_tics()                           # auch wenn nur dieses Netz einsortiert (nach einem Anruf)
             res = await self._toss()
         for sub in self.nets:
             for key, value in (await sub.toss()).items():
