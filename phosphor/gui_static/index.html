@@ -778,7 +778,7 @@ function checkList(items, chosen, mark) {
   const want = chosen.map(x => x.toLowerCase());
   const rows = items.map(it => { const c = el("input", {type:"checkbox", onchange: mark});
     c.checked = want.includes(it.value.toLowerCase()) || (!!it.echo && want.includes(it.echo.toLowerCase()));
-    return {it, c, node: el("label", {class:"row", style:"gap:6px"}, c, it.label + " (" + it.value + ")")}; });
+    return {it, c, node: el("label", {style:"display:flex;gap:7px;align-items:flex-start;margin:2px 0;overflow-wrap:anywhere"}, c, el("span", {}, it.label.toLowerCase() === it.value.toLowerCase() ? it.label : it.label + " (" + it.value + ")"))}; });
   const groups = [];
   for (const r of rows) {
     let g = groups[groups.length - 1];
@@ -836,6 +836,8 @@ function viewConfig() {
         const e = el("div", {class:"e"}); errBox[f.key] = e;
         wrap = el("div", {class:"f", "data-key": f.key}, el("label", {for:"c_" + f.key}, f.label), PICK_KEYS[f.key] ? pickable(inp, ...PICK_KEYS[f.key]) : inp, f.help ? el("div", {class:"h"}, f.help) : null, e);
       }
+      if (f.kind === "text") wrap.style.gridColumn = "1 / -1";                // lange Texte über die ganze Breite
+      if (f.key === "ad_text") { inp.setAttribute("wrap", "off"); inp.style.fontFamily = "ui-monospace,Menlo,monospace"; }   // Textgrafik nicht umbrechen
       inputs[f.key] = [f, inp]; place(f.key, wrap);
     }
     pages.push({title: g.title, subs});

@@ -1,5 +1,8 @@
 # Changes by version
 
+## 1.0.49 (2027-01-01)
+- Control panel: long names in tick lists stay readable, the advertisement page is tidied, the text field no longer wraps text art
+
 ## 1.0.48 (2027-01-01)
 - Advertisement: optional ANSI picture, with a separate list of boards that receive it
 
