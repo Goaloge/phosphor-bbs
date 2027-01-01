@@ -1,5 +1,8 @@
 # Changes by version
 
+## 1.0.50 (2027-01-01)
+- Advertisement: upload the ANSI picture right in the control panel
+
 ## 1.0.49 (2027-01-01)
 - Control panel: long names in tick lists stay readable, the advertisement page is tidied, the text field no longer wraps text art
 

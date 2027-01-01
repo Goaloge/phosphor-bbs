@@ -1,4 +1,5 @@
 """Werbetext mit ANSI-Bild."""
+import base64
 import sys
 import tempfile
 import unittest
@@ -53,6 +54,16 @@ class PictureTest(unittest.TestCase):
         self.server.config.ad_art = "fehlt.ans"
         advert.post(self.server)
         self.assertEqual(self.body("pics"), "Komm zu Testbox!")
+
+    def test_upload_into_the_gallery(self):
+        from phosphor.gui_admin import Data
+        data = Data(self.base)
+        pic = base64.b64encode(b"\x1b[35mNEU").decode()
+        self.assertEqual(data.gallery_upload("../Mein Bild.ans", pic)["name"], "Mein_Bild.ans")
+        self.assertTrue(data.gallery_upload("Mein Bild.ans", pic)["exists"])
+        self.assertTrue(data.gallery_upload("Mein Bild.ans", pic, True)["ok"])
+        with self.assertRaises(ValueError):
+            data.gallery_upload("x.ans", "")
 
 
 if __name__ == "__main__":

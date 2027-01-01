@@ -94,7 +94,7 @@ class Data:
     WRITES = {"infotexts_save", "infotexts_preview", "netadmin_settings", "netadmin_accept", "netadmin_reject", "netadmin_nodelist", "user_create", "user_update", "user_password", "user_groups", "user_credits", "user_delete",
               "group_save", "group_delete", "group_members", "levels_save", "mass_upload", "mass_start", "area_save", "area_delete",
               "folder_save", "folder_delete", "reorder", "poll_create", "poll_close", "poll_delete",
-              "bbs_save", "bbs_status", "bbs_delete", "menu_save", "menu_delete", "screen_save", "screen_delete", "art_save", "art_export",
+              "bbs_save", "bbs_status", "bbs_delete", "menu_save", "menu_delete", "screen_save", "screen_delete", "art_save", "art_export", "gallery_upload",
               "text_save", "text_reset", "text_preview", "kick", "sysopchat_act", "areafix", "poll_now", "event_run", "door_install", "door_window", "browse", "make_dir", "arrange",
               "theme_create", "theme_delete", "theme_set", "language_create", "language_delete", "language_set",
               "plugin_enable", "plugin_settings", "plugin_install", "plugin_remove", "allow_root",
@@ -247,6 +247,30 @@ class Data:
 
     def screen_delete(self, name: str) -> Dict[str, Any]:
         return self._menus().screen_delete(name)
+
+    def gallery_upload(self, name: str = "", data: Any = "", replace: Any = False) -> Dict[str, Any]:
+        """Ein Bild in die Gemäldesammlung (gallery/) legen, unverändert."""
+        from . import gallery
+        stem = re.sub(r"[^A-Za-z0-9_.-]+", "_", Path(str(name)).name).strip("._-")
+        suffix = Path(stem).suffix.lower()
+        if suffix not in gallery.SUFFIXES:
+            stem, suffix = stem + ".ans", ".ans"
+        stem = stem[:-len(suffix)][:40]
+        if not stem:
+            raise ValueError("Bitte einen Dateinamen angeben.")
+        try:
+            raw = base64.b64decode(str(data), validate=True)
+        except ValueError:
+            raise ValueError("Die Datei ließ sich nicht lesen.")
+        if not raw or len(raw) > gallery.MAX_SIZE:
+            raise ValueError("Die Datei ist leer oder zu groß.")
+        path = self.base / "gallery" / (stem + suffix)
+        if path.is_symlink() or (path.exists() and not replace):
+            return {"ok": False, "exists": True, "name": path.name}
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(raw)
+        self._audit("Gemäldesammlung: %s hochgeladen" % path.name)
+        return {"ok": True, "name": path.name, "message": "Bild gespeichert."}
 
     # -- Themes und Sprachen (siehe gui_themes.py)
     def _themes(self):

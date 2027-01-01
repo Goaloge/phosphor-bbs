@@ -1,5 +1,8 @@
 # Änderungen nach Version
 
+## 1.0.50 (2027-01-01)
+- Werbetext: ANSI-Bild direkt im Backend hochladen
+
 ## 1.0.49 (2027-01-01)
 - Backend: Auswahllisten mit langen Namen bleiben lesbar, die Werbetext-Seite ist aufgeräumt, das Textfeld bricht Textgrafik nicht mehr um
 

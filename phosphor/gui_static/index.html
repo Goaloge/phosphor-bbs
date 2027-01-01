@@ -798,6 +798,27 @@ function checkList(items, chosen, mark) {
   return wrap;
 }
 
+// Bild vom eigenen Rechner in die Gemäldesammlung legen und gleich auswählen
+function galleryUpload(select, mark) {
+  const file = el("input", {type:"file", accept:".ans,.asc,.txt,.nfo", style:"display:none", onchange: async () => {
+    const f = file.files[0]; file.value = ""; if (!f) return;
+    try {
+      const buf = new Uint8Array(await f.arrayBuffer()); let bin = "";
+      for (let i = 0; i < buf.length; i += 8192) bin += String.fromCharCode.apply(null, buf.subarray(i, i + 8192));
+      const send = replace => op("gallery_upload", {name: f.name, data: btoa(bin), replace});
+      const use = r => {
+        if (![...select.options].some(o => o.value === r.name)) select.append(el("option", {value: r.name}, r.name));
+        select.value = r.name; mark(); toast(r.message);
+      };
+      const r = await send(false);
+      if (!r.exists) return use(r);
+      const yes = el("button", {class:"b", onclick: async () => { try { use(await send(true)); m.close(); } catch (e) { toast(e.message, true); } }}, "Ersetzen");
+      const m = modal("Datei ersetzen", el("p", {}, r.name + " gibt es schon. Ersetzen?"), [{node: yes}]);
+    } catch (e) { toast(e.message, true); }
+  }});
+  return el("div", {class:"tools", style:"margin-top:8px"}, el("button", {type:"button", class:"b sec", onclick: () => file.click()}, "+ Bild hochladen"), file);
+}
+
 let cfgGroup = 0, cfgSub = 0, cfgShow = null;      // gewählter Reiter der Einstellungen bleibt beim Neuzeichnen
 
 function viewConfig() {
@@ -836,6 +857,7 @@ function viewConfig() {
         const e = el("div", {class:"e"}); errBox[f.key] = e;
         wrap = el("div", {class:"f", "data-key": f.key}, el("label", {for:"c_" + f.key}, f.label), PICK_KEYS[f.key] ? pickable(inp, ...PICK_KEYS[f.key]) : inp, f.help ? el("div", {class:"h"}, f.help) : null, e);
       }
+      if (f.key === "ad_art") wrap.append(galleryUpload(inp, mark));
       if (f.kind === "text") wrap.style.gridColumn = "1 / -1";                // lange Texte über die ganze Breite
       if (f.key === "ad_text") { inp.setAttribute("wrap", "off"); inp.style.fontFamily = "ui-monospace,Menlo,monospace"; }   // Textgrafik nicht umbrechen
       inputs[f.key] = [f, inp]; place(f.key, wrap);
