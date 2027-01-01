@@ -2,6 +2,7 @@
 import re
 import sys
 import unittest
+from types import SimpleNamespace
 from pathlib import Path
 from unittest import mock
 
@@ -90,6 +91,46 @@ class GalleryColourTests(unittest.TestCase):
         for row in gallery.lines(b"\x1b[1;31mAAA\r\nBBB\r\nCCC\r\n")[:3]:
             cells = ansiart.parse("|07" + row)["rows"][0]
             self.assertEqual({f for c, f in zip(cells["c"], cells["f"]) if c.strip()}, {"c"}, row)
+
+class GroupTableTests(unittest.TestCase):
+    def test_group_names_are_not_areas(self):
+        from phosphor import ftn
+        mgr = mock.MagicMock()
+        mgr.cfg.links = [1]
+        mgr._fresh_lists = set()
+        mgr._auto_desc = {"m": {}, "f": {}}
+        mgr._auto = {}
+        for name in ("_FULL_LIST", "_HPT_ROW", "_BBBS_ROW", "_DESC_LINE", "_LIST_ROW", "_MBSE_HEAD", "_MBSE_ROW"):
+            setattr(mgr, name, getattr(ftn.FtnManager, name))
+        msg = SimpleNamespace(frm="Filemgr", body=[
+            "The following is a list of available fileecho groups:", "Group                Description",
+            "-------------------- -----------", "AGORANET             Agoranet", "-------------------- -----------",
+            "Total: 1 group", " The following is a list of all file areas", "---- ------------", "Con  File tic                  Description", "---- ------------",
+            " R   AGN_GAME                  AGN: InterBBS Games", "-------------", "5 Available areas."])
+        ftn.FtnManager._learn_list(mgr, msg)
+        self.assertEqual([c.args[1] for c in mgr.learn_descriptions.call_args_list], ["AGN_GAME"])
+
+class TicHandOverTests(unittest.TestCase):
+    def test_tic_of_another_network_moves_with_its_file(self):
+        import tempfile
+        from phosphor.tic import TicHandler
+
+        def manager(root, name, link):
+            inbound = root / name
+            inbound.mkdir()
+            m = mock.MagicMock(inbound=inbound)
+            m.link_for.side_effect = lambda a, link=link: True if str(a).startswith(link) else None
+            return m
+
+        with tempfile.TemporaryDirectory() as tmp:
+            one, two = manager(Path(tmp), "one", "64:500/0"), manager(Path(tmp), "two", "12:316/0")
+            (one.inbound / "a.zip").write_bytes(b"x")
+            (one.inbound / "a.tic").write_text("Area X\r\nFile a.zip\r\nCrc 8CDC1683\r\nFrom 12:316/0\r\n")
+            handler = TicHandler.__new__(TicHandler)
+            handler.mgr = one
+            handler.hand_over(one.inbound / "a.tic", [one, two])
+            self.assertEqual(sorted(p.name for p in two.inbound.iterdir()), ["a.tic", "a.zip"])
+            self.assertEqual(list(one.inbound.iterdir()), [])
 
 
 if __name__ == "__main__":

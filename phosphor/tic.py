@@ -348,6 +348,27 @@ class TicHandler:
                 return p
         return None
 
+    def hand_over(self, p: Path, managers: List) -> None:
+        """TIC eines fremden Netzes weiterreichen. Das Passwort prüft erst der Empfänger."""
+        if p.stat().st_size > TIC_MAX:
+            return
+        try:
+            tic = parse(p.read_bytes())
+            frm = Addr.parse(_addr_of(tic.from_))
+        except (TicError, ValueError):
+            return                                                   # lehnt process() ab
+        if self.mgr.link_for(frm) is not None:
+            return
+        other = next((m for m in managers if m is not self.mgr and m.link_for(frm) is not None), None)
+        if other is None:
+            return
+        for src in (self._find_file(tic.file), p):                   # erst die Datei, dann die TIC
+            if src is not None:
+                dst = other.inbound / src.name
+                if dst.exists():
+                    dst = other.inbound / ("%d_%s" % (time.time(), src.name))
+                shutil.move(str(src), str(dst))
+
     def _one(self, p: Path, res: Dict[str, int]) -> None:
         mgr = self.mgr
         tic = None

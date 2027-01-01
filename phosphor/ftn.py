@@ -664,6 +664,10 @@ class FtnManager:
     # hpt/htick: `*SR  TAG ........ "Beschreibung"`, der Stern heißt „bei dir bestellt“
     _HPT_ROW = re.compile(r"""^([* ])[SRWM ]{0,5}\s+([A-Za-z0-9][A-Za-z0-9_.&!$'\-]{1,39})\s+\.+\s*"(.*?)"?\s*$""")
 
+    # MBSE (Areamgr/Filemgr): `SR   TAG   Beschreibung` unter der Kopfzeile „Con  …  Description“; vorn stehen die Rechte
+    _MBSE_HEAD = re.compile(r"^Con\s+(Message area|File tic)\s+Description\s*$", re.I)
+    _MBSE_ROW = re.compile(r"^[ SRPC]{5}([A-Za-z0-9][A-Za-z0-9_.&!$'\-]{1,39})\s+(\S.*?)\s*$")
+
     _FULL_LIST = re.compile(r"\blist of (all|available) (file |echo )*(echo ?)?areas\b", re.I)
 
     def _learn_list(self, m: "Msg") -> None:
@@ -672,7 +676,24 @@ class FtnManager:
         kind = "f" if "file" in m.frm.lower() or re.search(r"\bfile ?(echo )?areas?\b", head) else "m"
         rows: List[Tuple[str, str, str]] = []
         lines = iter(m.body)
+        groups = False                                         # MBSE: Übersicht der Gruppen („Group  Description“ … „Total: 1 group“)
+        mbse = False
         for line in lines:
+            if re.match(r"^\s*Group\s+Description\s*$", line):
+                groups = True
+            if groups:
+                groups = not re.match(r"^\s*Total:\s*\d+\s+groups?\b", line, re.I)
+                continue
+            head_row = self._MBSE_HEAD.match(line)
+            if head_row:
+                mbse, kind = True, "f" if head_row.group(1).lower() == "file tic" else "m"
+                continue
+            if mbse:
+                row = self._MBSE_ROW.match(line)
+                if row:
+                    rows.append((kind, row.group(1), row.group(2)))
+                mbse = "available areas" not in line.lower()
+                continue
             title = self._FULL_LIST.search(line)                # BBBS schickt Bretter- und Dateiliste in einer Antwort
             if title:
                 what = title.group(0).lower()
@@ -1187,8 +1208,21 @@ class FtnManager:
             self.reload_nodelist(force=True)
 
     # --- Tosser ---
+    def _sort_tics(self) -> None:
+        """Ein Hub mit mehreren Netzen schickt in einer Sitzung auch TIC-Dateien der anderen Netze mit:
+        sie samt Datei in den Eingang des Netzes legen, zu dem der Absender gehört."""
+        nets = [m for m in self.all() if m.cfg.enabled and m.cfg.tic_enabled]
+        for m in nets:
+            for p in sorted(m.inbound.glob("*")):
+                if p.suffix.lower() == ".tic" and p.is_file() and not p.is_symlink():
+                    try:
+                        m.tic.hand_over(p, nets)
+                    except (OSError, ValueError):
+                        log.exception("TIC %s", p.name)
+
     async def toss(self) -> Dict[str, int]:
         async with self._lock:
+            self._sort_tics()
             res = await self._toss()
         for sub in self.nets:
             for key, value in (await sub.toss()).items():

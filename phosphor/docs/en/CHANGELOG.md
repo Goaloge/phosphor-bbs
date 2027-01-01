@@ -1,5 +1,10 @@
 # Changes by version
 
+## 1.0.42 (2027-01-01)
+
+- **Fixed:** when a hub sends files of several networks in one session, those of the other networks were rejected as “unknown node”. They now reach the right network.
+- **Fixed:** lists from MBSE hubs (e.g. AgoraNet): file areas were missing from the selection, and the group name showed up as an area.
+
 ## 1.0.41 (2027-01-01)
 
 - **Fixed:** parts of the frame of the “Network addresses” box were grey.

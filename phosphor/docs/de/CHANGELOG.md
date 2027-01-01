@@ -1,5 +1,10 @@
 # Änderungen nach Version
 
+## 1.0.42 (2027-01-01)
+
+- **Behoben:** Schickt ein Hub Dateien mehrerer Netze in einer Sitzung, wurden die der anderen Netze als „unknown node“ abgelehnt. Sie kommen jetzt beim richtigen Netz an.
+- **Behoben:** Listen von MBSE-Hubs (z. B. AgoraNet): Dateibereiche fehlten in der Auswahl, und der Gruppenname erschien als Bereich.
+
 ## 1.0.41 (2027-01-01)
 
 - **Behoben:** Im Kasten „Netz-Adressen“ waren Teile des Rahmens grau.
