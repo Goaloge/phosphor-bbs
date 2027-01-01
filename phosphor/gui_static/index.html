@@ -2688,12 +2688,12 @@ function viewTexts() {
     const rows = data.items.filter(i => (!g || i.group === g) && (!only.checked || i.changed.length) &&
       (!needle || i.key.toLowerCase().includes(needle) || Object.values(i.values).some(v => v.toLowerCase().includes(needle))));
     const l0 = data.languages[0];
-    tbody.replaceChildren(...rows.slice(0, 300).map(i => el("tr", {class:"click", onclick: () => openText(i, data, load)},
+    tbody.replaceChildren(...rows.map(i => el("tr", {class:"click", onclick: () => openText(i, data, load)},
       el("td", {style:"font-family:ui-monospace,Menlo,monospace;font-size:12.5px;white-space:nowrap"}, i.key),
       el("td", {}, (i.values[l0] || "").replace(/\n/g, " ↵ ").slice(0, 110)),
       el("td", {style:"white-space:nowrap;color:var(--dim)"}, [i.changed.length ? "geändert" : "", i.custom ? "eigen" : "", i.missing.length ? "fehlt: " + i.missing.join(", ") : ""].filter(Boolean).join(" · ")))));
     if (!rows.length) tbody.append(el("tr", {}, el("td", {colspan:3, style:"color:var(--dim)"}, "Nichts gefunden.")));
-    info.textContent = rows.length + " von " + data.items.length + " Texten" + (rows.length > 300 ? " (die ersten 300; Suche eingrenzen)" : "") + " · " + data.changed + " geändert";
+    info.textContent = rows.length + " von " + data.items.length + " Texten" + " · " + data.changed + " geändert";
   }
   async function load() {
     try {

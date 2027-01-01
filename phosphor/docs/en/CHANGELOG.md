@@ -1,5 +1,9 @@
 # Changes by version
 
+## 1.0.47 (2027-01-01)
+
+- **Fixed:** in the backend, “Texts” now shows all texts under “All areas”, not just the first 300. Every area in the drop-down has a readable name (e.g. “Area list & dividers”).
+
 ## 1.0.46 (2027-01-01)
 
 - **Fixed:** the search help in the nodelist browser wrapped; with several lists the title now shows how many.

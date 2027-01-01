@@ -1,5 +1,9 @@
 # Änderungen nach Version
 
+## 1.0.47 (2027-01-01)
+
+- **Behoben:** Im Backend zeigt „Texte“ unter „Alle Bereiche“ jetzt alle Texte, nicht nur die ersten 300. Alle Bereiche im Auswahlmenü haben verständliche Namen (z. B. „Bereichsliste & Trennzeilen“).
+
 ## 1.0.46 (2027-01-01)
 
 - **Behoben:** Die Suchhilfe im Nodelist-Browser brach um; bei mehreren Listen steht jetzt ihre Anzahl im Titel.

@@ -58,7 +58,7 @@ In der Oberfläche unter **Bereiche** drückst du bei den Nachrichten- oder Date
 Eine Trennzeile erscheint für jeden, der mindestens einen Bereich darunter sehen darf. Neu angelegte Bereiche (auch automatisch aus den Netzen) stehen am Ende und lassen sich dann einordnen. Trennzeilen bleiben beim Bereich darunter: Verschiebst du diesen mit ▲ ▼ in der normalen Liste, wandert die Trennzeile mit.
 
 ## Aussehen der Bereichsliste (ab 0.69.1)
-Unter **Texte** (je Theme und Sprache) passt du die Liste an. Farbcodes sind `|00` bis `|15`.
+Unter **Texte** (je Theme und Sprache, Bereich „Bereichsliste & Trennzeilen“) passt du die Liste an. Farbcodes sind `|00` bis `|15`.
 
 | Schlüssel | Wofür | Platzhalter |
 |---|---|---|

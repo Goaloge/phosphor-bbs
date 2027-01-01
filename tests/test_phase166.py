@@ -184,6 +184,15 @@ class NodelistHelpWidthTests(unittest.TestCase):
             for row in json.loads((base / (lang + ".json")).read_text(encoding="utf-8"))["nodelist.help"].split("\n"):
                 self.assertLess(len(re.sub(r"\|\d\d", "", row)), 80, row)
 
+class TextGroupTests(unittest.TestCase):
+    def test_every_text_group_has_a_name_and_the_list_is_complete(self):
+        import json
+        from phosphor.gui_texts import GROUPS
+        base = Path(__file__).resolve().parent.parent / "phosphor"
+        keys = json.loads((base / "themes/default/lang/de.json").read_text(encoding="utf-8"))
+        self.assertEqual({k.split(".")[0] for k in keys} - set(GROUPS), set())
+        self.assertNotIn("rows.slice(0, 300)", (base / "gui_static/index.html").read_text(encoding="utf-8"))
+
 
 if __name__ == "__main__":
     unittest.main()
