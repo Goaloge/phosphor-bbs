@@ -28,6 +28,7 @@ from typing import Any, Dict, List, Optional, Tuple
 from . import colordesc
 from .ftn import Addr
 from .files import safe_name
+from .nodelist import Nodelist, NodelistError, prune, read_raw
 
 log = logging.getLogger("phosphor.tic")
 TIC_MAX = 64 * 1024
@@ -427,13 +428,35 @@ class TicHandler:
         """Eine Nodelist oder Nodediff aus einem TIC-Bereich auch in den Nodelist-Browser übernehmen (Einstellung wie beim Eingang).
         Geprüft wird an einer Kopie, die Datei im Bereich bleibt."""
         m = re.match(r"^node(list|diff)\.([a-z]\d\d|\d{3}|zip)$", name, re.I)
-        if not m or not self.mgr.cfg.nodelist_accept_inbound:
+        if not self.mgr.cfg.nodelist_accept_inbound:
             return
+        if not m:
+            return self._feed_named_nodelist(name, stored, res)
         with tempfile.TemporaryDirectory(dir=str(self.mgr.nodelist_dir.parent)) as tmp:
             copy = Path(tmp) / name
             shutil.copyfile(stored, copy)
             accept = self.mgr._accept_nodelist if m.group(1).lower() == "list" else self.mgr._accept_nodediff
             accept(copy, res)
+
+    def _feed_named_nodelist(self, name: str, stored: Path, res: Dict[str, int]) -> None:
+        """Netze nennen ihre Liste oft nach sich selbst (CNET.001, FSXNET.Z01, MICRONET.001). Übernommen wird eine Datei
+        nur, wenn sie sich wie eine Nodelist liest, die CRC stimmt und sie die eigene Zone enthält."""
+        if not re.match(r"^[a-z0-9_\-]{2,20}\.(z\d\d|\d{3}|zip)$", name, re.I):
+            return
+        try:
+            raw = read_raw(stored)
+            if not raw.startswith(b";") or b"Day number" not in raw[:200]:
+                return
+            nl = Nodelist.parse(raw)
+        except (NodelistError, OSError):
+            return
+        if nl.crc_ok is not True or not nl.day or not any(k[0] == self.mgr.cfg.address.zone for k in nl.nodes):
+            return
+        (self.mgr.nodelist_dir / ("nodelist.%03d" % nl.day)).write_bytes(raw)
+        prune(self.mgr.nodelist_dir)
+        res["nodelist"] += 1
+        self.mgr.server.audit("ftn: new nodelist %s (%d nodes)" % (name, len(nl)))
+        self.mgr.reload_nodelist(force=True)
 
     def _authenticate(self, tic: Tic):
         try:

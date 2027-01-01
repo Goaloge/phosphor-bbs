@@ -142,6 +142,28 @@ class TossOfOneNetworkTests(unittest.IsolatedAsyncioTestCase):
         await ftn.FtnManager.toss(sub)
         top._sort_tics.assert_called_once()
 
+class NamedNodelistTests(unittest.TestCase):
+    def test_network_nodelist_is_recognised_by_content(self):
+        import io, tempfile, zipfile
+        from phosphor.nodelist import crc16
+        from phosphor.tic import TicHandler
+        body = b"Zone,64,Net,Ort,Sysop,-Unpublished-,300\r\n,1,Box,Ort,Wer,-Unpublished-,300\r\n"
+        raw = b";A CNET Nodelist for Friday, January 1, 2027 -- Day number 001 : %05d\r\n" % crc16(body) + body
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "nl").mkdir()
+            packed = io.BytesIO()
+            with zipfile.ZipFile(packed, "w") as z:
+                z.writestr("CNET.001", raw)
+            (root / "stored").write_bytes(packed.getvalue())
+            for zone, expected in ((21, []), (64, ["nodelist.001"])):       # fremde Zone: nicht übernehmen
+                handler = TicHandler.__new__(TicHandler)
+                handler.mgr = mock.MagicMock(nodelist_dir=root / "nl")
+                handler.mgr.cfg.address.zone = zone
+                res = {"nodelist": 0}
+                handler._feed_nodelist("CNET.z01", root / "stored", res)
+                self.assertEqual([p.name for p in (root / "nl").iterdir()], expected)
+
 
 if __name__ == "__main__":
     unittest.main()

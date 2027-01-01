@@ -40,3 +40,5 @@ The message menu shows one line per enabled network with your name and the addre
 **Designing and switching off (since 1.0.40):** the box is the theme picture `netbox`, edited in the ANSI editor under “Nachrichten und Post” (per language `netbox.de` and `netbox.en`). The line holding `|XN` (network) and `|XA` (name@address) is repeated for your networks; two `|XN` in that line give two columns. A field is as wide as the placeholder plus the spaces after it. Real names are never abbreviated: an entry that does not fit gets its own line. Turn it off for everyone under Settings (`netbox_show`); every caller can hide it under “Edit profile”.
 
 **One hub, several networks:** if a hub delivers TIC files of several networks in one session, the BBS sorts them into the right network by the sender's address. Each network needs its link with a TIC password.
+
+**Nodelists of small networks:** when a file such as `CNET.z01` or `FSXNET.Z01` arrives by TIC, the BBS checks its content (header line, checksum, own zone) and imports it into the nodelist browser. The network's option to accept inbound nodelists must be on.

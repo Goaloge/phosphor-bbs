@@ -1,5 +1,9 @@
 # Änderungen nach Version
 
+## 1.0.44 (2027-01-01)
+
+- **Neu:** Nodelisten, die nach dem Netz heißen (z. B. `CNET.z01`, `FSXNET.Z01`, `MICRONET.001`) und per TIC kommen, werden selbst übernommen.
+
 ## 1.0.43 (2027-01-01)
 
 - **Behoben:** Die Zuordnung der TIC-Dateien aus 1.0.42 griff nach einem Anruf nicht.

@@ -1,5 +1,9 @@
 # Changes by version
 
+## 1.0.44 (2027-01-01)
+
+- **New:** nodelists named after their network (e.g. `CNET.z01`, `FSXNET.Z01`, `MICRONET.001`) arriving by TIC are imported automatically.
+
 ## 1.0.43 (2027-01-01)
 
 - **Fixed:** the TIC sorting added in 1.0.42 did not take effect after a call.
