@@ -155,6 +155,8 @@ class Config:
     filenews_lang: str = "de"        # Sprache der Meldung
     ad_days: int = 0                 # alle so viele Tage den Werbetext in Bretter schreiben (0 = aus)
     ad_boards: List[str] = field(default_factory=list)         # Kürzel oder Echoname der Bretter
+    ad_art: str = ""                 # ANSI-Bild zum Werbetext: Dateiname aus gallery/ oder das mitgelieferte advert.ans
+    ad_art_boards: List[str] = field(default_factory=list)     # Bretter, die das Bild mitbekommen
     ad_subject: str = ""             # Betreff, leer = Name der BBS
     ad_text: str = ""                # der Werbetext; {bbs} und {sysop} werden ersetzt
     holiday_screens: bool = True     # an Feiertagen nach der Anmeldung das Bild holiday_<name> zeigen (erster Anruf des Tages)

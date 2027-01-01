@@ -64,6 +64,8 @@ GROUPS: List[Tuple[str, List[Tuple[str, str, str, str, int, int]]]] = [
         ("filenews_lang", "lang", "Sprache der Dateimeldung", "Deutsch oder Englisch.", 0, 0),
         ("ad_days", "int", "Werbetext verteilen alle (Tage)", "0 = aus. Viele Netze erlauben Werbung nur in bestimmten Brettern.", 0, 365),
         ("ad_boards", "list", "Bretter für den Werbetext", "Die angekreuzten Bretter. Netzbretter schicken den Text ins Netz.", 0, 0),
+        ("ad_art", "str", "Bild zum Werbetext", "Ein ANSI-Bild aus dem Ordner gallery/ oder das mitgelieferte. {bbs} und {sysop} im Bild werden ersetzt. Eine Zeile [ANSI] im Text bestimmt, wo es steht, sonst steht es oben.", 0, 80),
+        ("ad_art_boards", "list", "Bretter für den Werbetext mit Bild", "Nur hier kommt das Bild mit. Viele Netzbretter wollen keine Farbcodes.", 0, 0),
         ("ad_subject", "str", "Betreff des Werbetexts", "Leer = Name der BBS.", 0, 60),
         ("ad_text", "text", "Werbetext", "{bbs} und {sysop} werden durch den Namen der BBS und des Sysops ersetzt.", 0, 4000),
         ("holiday_screens", "bool", "Feiertagsbilder zeigen", "An Feiertagen sehen Anrufer beim ersten Anruf des Tages ein Bild des Themes (holiday_<name>).", 0, 0),
@@ -297,7 +299,7 @@ SUBTABS = {
         ("Sysop-Ruf", "page_hours page_bell page_wait_minutes"),
         ("Feiertage", "holiday_screens holiday_days"),
         ("Dateimeldung", "filenews_days filenews_boards filenews_areas filenews_lang"),
-        ("Werbetext", "ad_days ad_boards ad_subject ad_text"),
+        ("Werbetext", "ad_days ad_boards ad_art ad_art_boards ad_subject ad_text"),
     ],
     "Benutzer & Anmeldung": [
         ("Registrierung", "allow_new_users new_user_level new_user_groups min_age newuser_password system_password notify_sysop_new_user welcome_mail"),

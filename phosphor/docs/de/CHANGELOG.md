@@ -1,5 +1,8 @@
 # Änderungen nach Version
 
+## 1.0.48 (2027-01-01)
+- Werbetext: wahlweise mit ANSI-Bild, getrennt einstellbar, welche Bretter das Bild bekommen
+
 ## 1.0.47 (2027-01-01)
 
 - **Behoben:** Im Backend zeigt „Texte“ unter „Alle Bereiche“ jetzt alle Texte, nicht nur die ersten 300. Alle Bereiche im Auswahlmenü haben verständliche Namen (z. B. „Bereichsliste & Trennzeilen“).

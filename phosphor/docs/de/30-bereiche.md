@@ -101,6 +101,8 @@ Genannt werden nur freigegebene Dateien, die ein **neuer Benutzer** sehen darf, 
 
 Einstellungen → Grundlagen → **Werbetext**: Abstand in Tagen (`ad_days`, `0` = aus), Bretter (`ad_boards`), Betreff und Text (`ad_text`, höchstens 4000 Zeichen). `{bbs}` und `{sysop}` werden ersetzt. Nach dem Speichern die BBS neu starten; die erste Nachricht geht dann gleich raus. Sofort auslösen kannst du ihn auch mit dem Ereignis „Werbetext verteilen“. Absender ist das Sysop-Konto. Schreibe Werbung nur in Bretter, die sie erlauben (meist heißen sie `…ADS` oder `…BBSADS`).
 
+**Mit ANSI-Bild:** Wähle bei „Bild zum Werbetext“ (`ad_art`) ein Bild aus dem Ordner `gallery/` der Instanz oder das mitgelieferte `advert.ans` und kreuze bei „Bretter für den Werbetext mit Bild“ (`ad_art_boards`) die Bretter an, die es mitbekommen sollen. Alle übrigen Bretter bekommen nur den Text; steht ein Brett in beiden Listen, gewinnt das Bild. Eine Zeile `[ANSI]` im Text bestimmt die Stelle, sonst steht das Bild oben. `{bbs}` und `{sysop}` werden auch im Bild ersetzt. Viele Netzbretter wollen keine Farbcodes, prüfe vorher die Regeln.
+
 ## Antwortketten
 
 Unter dem Betreff steht, ob eine Nachricht eine Antwort ist oder Antworten hat. `O` liest die Vorlage, `E` die erste Antwort, `X` die nächste Antwort auf dieselbe Vorlage.

@@ -2259,5 +2259,10 @@
  "BBS gestoppt": "BBS stopped",
  "gleich": "any moment",
  "Netzabrufe": "Network polls",
- "Nächster Abruf in": "Next poll in"
+ "Nächster Abruf in": "Next poll in",
+"ohne Bild": "no picture",
+"Bild zum Werbetext": "Picture for the advertisement",
+"Ein ANSI-Bild aus dem Ordner gallery/ oder das mitgelieferte. {bbs} und {sysop} im Bild werden ersetzt. Eine Zeile [ANSI] im Text bestimmt, wo es steht, sonst steht es oben.": "An ANSI picture from the gallery/ folder or the bundled one. {bbs} and {sysop} in the picture are replaced. A line [ANSI] in the text sets its place, otherwise it comes first.",
+"Bretter für den Werbetext mit Bild": "Boards for the advertisement with picture",
+"Nur hier kommt das Bild mit. Viele Netzbretter wollen keine Farbcodes.": "Only these get the picture. Many network boards do not want colour codes."
 }

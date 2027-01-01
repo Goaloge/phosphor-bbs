@@ -25,6 +25,8 @@ filenews_areas|Only announce these file areas|Nothing ticked = all a new user ma
 filenews_lang|Language of the file announcement|German or English.
 ad_days|Post the advertisement every (days)|0 = off. Many networks allow ads only in certain boards.
 ad_boards|Boards for the advertisement|The ticked boards. Net boards send it to the network.
+ad_art|Picture for the advertisement|An ANSI picture from gallery/ or the bundled one. A line [ANSI] in the text sets its place.
+ad_art_boards|Boards for the advertisement with picture|Only these get the picture. Many network boards do not want colour codes.
 ad_subject|Subject of the advertisement|Empty = name of the BBS.
 ad_text|Advertisement text|{bbs} and {sysop} are replaced by the name of the BBS and of the sysop.
 holiday_screens|Show holiday screens|On holidays callers see a theme screen (holiday_<name>) on their first call of the day.

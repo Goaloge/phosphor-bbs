@@ -1,5 +1,8 @@
 # Changes by version
 
+## 1.0.48 (2027-01-01)
+- Advertisement: optional ANSI picture, with a separate list of boards that receive it
+
 ## 1.0.47 (2027-01-01)
 
 - **Fixed:** in the backend, “Texts” now shows all texts under “All areas”, not just the first 300. Every area in the drop-down has a readable name (e.g. “Area list & dividers”).

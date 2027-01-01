@@ -822,6 +822,10 @@ function viewConfig() {
         else if (f.kind === "langs") {
           inp = el("div", {class:"row"}, S.languages.map(l => { const c = el("input", {type:"checkbox", value:l, onchange: mark}); c.checked = v.includes(l); return el("label", {class:"row", style:"gap:5px"}, c, l); }));
         }
+        else if (f.kind === "str" && S.choices && S.choices[f.key]) {
+          const names = S.choices[f.key].map(c => c.value); if (v && !names.includes(v)) names.push(v);
+          inp = el("select", {onchange: mark}, ["", ...names].map(n => el("option", {value:n}, n || "ohne Bild"))); inp.value = v;
+        }
         else if (S.choices && S.choices[f.key] && S.choices[f.key].length) inp = checkList(S.choices[f.key], v, mark);
         else if (f.kind === "list" || f.kind === "paths" || f.kind === "globs") inp = el("input", {type:"text", value:v.join(", "), oninput: mark});
         else if (f.kind === "lines") { inp = el("textarea", {rows:6, spellcheck:"false", oninput: mark}); inp.value = v.join("\n"); }

@@ -66,7 +66,7 @@ def sources(s) -> List[Dict[str, Any]]:
     for folder in [d / "screens" for d in s.theme.dirs]:
         for p in gallery.pictures(folder):
             name = p["path"].name
-            if name in seen:
+            if name in seen or name == "advert.ans":         # Werbebild: enthält {bbs}, nur für den Werbetext
                 continue
             seen.add(name)
             tag = _LANG.search(name)

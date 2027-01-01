@@ -99,6 +99,8 @@ Only approved files a **new user** may see are listed, at most 100, grouped by a
 
 Settings → Basics → **Advertisement** (Einstellungen → Grundlagen → Werbetext): interval in days (`ad_days`, `0` = off), boards (`ad_boards`), subject and text (`ad_text`, up to 4000 characters). `{bbs}` and `{sysop}` are replaced. Restart the BBS after saving; the first message then goes out right away. You can also trigger it with the event “Werbetext verteilen”. The sender is the sysop account. Only post ads to boards that allow them (usually named `…ADS` or `…BBSADS`).
 
+**With an ANSI picture:** pick one under “Bild zum Werbetext” (`ad_art`), either from the instance’s `gallery/` folder or the bundled `advert.ans`, and tick the boards that should receive it under “Bretter für den Werbetext mit Bild” (`ad_art_boards`). All other boards get the text only; if a board is in both lists, the picture wins. A line `[ANSI]` in the text sets the place, otherwise the picture comes first. `{bbs}` and `{sysop}` are replaced in the picture too. Many network boards do not want colour codes, so check their rules first.
+
 ## Reply threads
 
 Below the subject you see whether a message is a reply or has replies. `O` reads the original, `E` the first reply, `X` the next reply to the same original.
