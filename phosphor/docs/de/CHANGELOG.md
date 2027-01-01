@@ -1,5 +1,10 @@
 # Änderungen nach Version
 
+## 1.0.41 (2027-01-01)
+
+- **Behoben:** Im Kasten „Netz-Adressen“ waren Teile des Rahmens grau.
+- **Behoben:** In der Gemäldesammlung gingen Farben verloren, die über mehrere Zeilen liefen.
+
 ## 1.0.40 (2026-12-31)
 
 - **Neu:** Die Netz-Adressen lassen sich im ANSI-Editor gestalten und von Sysop oder Anrufer abschalten. Echte Namen stehen immer ausgeschrieben.

@@ -1,5 +1,10 @@
 # Changes by version
 
+## 1.0.41 (2027-01-01)
+
+- **Fixed:** parts of the frame of the “Network addresses” box were grey.
+- **Fixed:** the picture gallery lost colours that ran over several lines.
+
 ## 1.0.40 (2026-12-31)
 
 - **New:** the network address box can be designed in the ANSI editor and switched off by the sysop or the caller. Real names are always written out.

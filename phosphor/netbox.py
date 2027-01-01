@@ -73,7 +73,8 @@ def from_picture(art: str, found: List[Tuple[str, str]], width: int) -> Optional
                 chars[at], fg[at], bg[at] = ch, base["f"][m.start()], base["b"][m.start()]
         filled.append({"c": "".join(chars), "f": "".join(fg), "b": "".join(bg)})
     rest = [r for r in rows[template + 1:] if "|XN" not in r["c"]]
-    out = ansiart.to_pipe(rows[:template] + filled + rest, 80).split("\n")
+    # jede Zeile für sich umwandeln, damit jede ihre Farben selbst setzt (am Zeilenende wird zurückgesetzt)
+    out = [ansiart.to_pipe([row], 80).split("\n")[0] for row in rows[:template] + filled + rest]
     while out and not out[-1]:
         out.pop()
     return [line + "|16|07" for line in out]

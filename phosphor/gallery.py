@@ -54,7 +54,8 @@ def pictures(folder: Path) -> List[Dict[str, Any]]:
 def lines(raw: bytes, width: int = 0) -> List[str]:
     """Das Bild als Pipe-Zeilen. Cursorsprünge der Vorlage werden ins Raster aufgelöst, so bleibt das Blättern heil."""
     grid = ansiart.parse(read_art(raw), width or 80)
-    return ansiart.to_pipe(grid["rows"], grid["width"]).split("\n")[:-1]
+    # Zeile für Zeile: jede setzt ihre Farben selbst, denn beim Anzeigen wird nach jeder Zeile zurückgesetzt
+    return [ansiart.to_pipe([row], grid["width"]).split("\n")[0] for row in grid["rows"]]
 
 
 @action("gallery")

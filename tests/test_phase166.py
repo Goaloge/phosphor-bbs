@@ -66,6 +66,16 @@ class NetboxTests(unittest.TestCase):
         self.assertIn("Tester@1:100/1", out[1])
         self.assertNotIn("|X", "".join(out))
 
+    def test_every_line_sets_its_own_colours(self):
+        from phosphor import ansiart
+        screens = Path(__file__).resolve().parent.parent / "phosphor/themes/default/screens"
+        s = session([("Netz%d" % i, "%d:100/1" % i, True, False) for i in range(1, 8)])
+        s.theme.screen.return_value = (screens / "netbox.de.ans").read_text(encoding="utf-8")
+        for line in netbox.lines(s, 76):                        # wie im Menü: jede Zeile einzeln gesendet
+            row = ansiart.parse("|07" + line)["rows"][0]
+            border = {f for c, f in zip(row["c"], row["f"]) if c in "│└┘┌┐─"}
+            self.assertEqual(border, {"9"}, visible(line))
+
     def test_sysop_and_caller_can_switch_it_off(self):
         s = session([("Netz", "1:1/1", True, False)])
         s.user["netbox"] = "off"
@@ -73,6 +83,13 @@ class NetboxTests(unittest.TestCase):
         s.user["netbox"] = ""
         s.server.config.netbox_show = False
         self.assertEqual(netbox.lines(s, 76), [])
+
+class GalleryColourTests(unittest.TestCase):
+    def test_a_colour_running_over_several_lines_stays(self):
+        from phosphor import ansiart, gallery
+        for row in gallery.lines(b"\x1b[1;31mAAA\r\nBBB\r\nCCC\r\n")[:3]:
+            cells = ansiart.parse("|07" + row)["rows"][0]
+            self.assertEqual({f for c, f in zip(cells["c"], cells["f"]) if c.strip()}, {"c"}, row)
 
 
 if __name__ == "__main__":
