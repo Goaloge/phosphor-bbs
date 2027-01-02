@@ -154,6 +154,8 @@ GROUPS = [
         "adm_plugins": ("", "Zeigt geladene Plugins und Fehler.", "Shows loaded plugins and errors."),
         "adm_ftn": ("", "FidoNet: `P` Links anrufen, `T` tossen, `S` scannen, `N` Nodelist neu laden, `R` Dateien anfordern.", "FidoNet: `P` poll links, `T` toss, `S` scan, `N` reload nodelist, `R` request files."),
         "adm_polls": ("", "Umfragen: `N` neu, `C1` schließen/öffnen, `R1` Ergebnis, `P1` Pflicht, `D1` löschen.", "Polls: `N` new, `C1` close/open, `R1` results, `P1` required, `D1` delete."),
+        "dialout": ("", "Anruf-Bildschirm für das Menü `logoff`: BBS aus der Liste anrufen, auflegen oder zurück. Nur wenn das Anwählen erlaubt ist (`bbslist_dial`); Kopfbild `head_dialout`.",
+                    "Call-out screen for the `logoff` menu: call a BBS from the list, hang up or go back. Only if dialling is allowed (`bbslist_dial`); header screen `head_dialout`."),
         "adm_bbslist": ("", "BBS-Liste: `V` wartend/freigegeben, `N` neu, `A1` freigeben, `D1` löschen, `I1` Details.", "BBS list: `V` pending/approved, `N` new, `A1` approve, `D1` delete, `I1` details."),
     }),
 ]

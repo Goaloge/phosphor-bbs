@@ -1,5 +1,8 @@
 # Changes by version
 
+## 1.0.54 (2027-01-02)
+- Call-out screen at log off (command `dialout` in the `logoff` menu): call a BBS from the list, hang up or go back
+
 ## 1.0.53 (2027-01-02)
 - Logged-in users are told when someone else logs on
 - Lists: Right/Left scroll page by page (open with Enter, back with Q or Esc)

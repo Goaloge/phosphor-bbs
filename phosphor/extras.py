@@ -350,6 +350,54 @@ async def bbslist(s, arg: str) -> None:
             await _bbs_details(s, rows[pick])
 
 
+def _dialout_lines(n: int, b: Dict[str, Any]) -> List[str]:
+    """Eintrag im Anruf-Bildschirm: darunter blass Software, Sysop und Beschreibung, soweit eingetragen."""
+    about = " · ".join(str(x) for x in (b.get("software"), b.get("sysop"), b.get("description")) if x)
+    return [_bar_line(n, b)] + (["     |08" + listview.field(about, 68, pad=False)] if about else [])
+
+
+async def _dialout_pick(s, rows, start: int) -> Tuple[str, int]:
+    """Eine Wahl im Anruf-Bildschirm: `enter` (anrufen), `back` (auflegen) oder `Z` (bleiben)."""
+    if listview.enabled(s):
+        layout = listview.Layout("head_dialout", s.t("dialout.title"), s.t("bbs.bar.columns"), (s.t("dialout.info"),))
+        return await listview.pick(s, len(rows), lambda n: _dialout_lines(n, rows[n]), header=s.t("dialout.plain") + "\n",
+                                   hint=s.t("dialout.hint"), keys="Z", start=start, layout=layout)
+    await s.say("dialout.plain")
+    for n, b in enumerate(rows, 1):
+        await s.term.send(_bbs_line(n, b))
+    raw = (await s.prompt("dialout.cmds", 4)).strip()
+    if raw.upper() == "Z":
+        return "Z", 0
+    pick = _pick(raw, len(rows))
+    return ("enter", pick) if pick is not None else ("back", 0)
+
+
+@action("dialout")
+async def dialout(s, arg: str) -> None:
+    """Anruf-Bildschirm, gedacht für das Menü `logoff`: eine BBS aus der Liste anrufen, auflegen oder doch bleiben.
+
+    Erscheint nur, wenn der Anrufer anwählen darf und die Liste Einträge hat; sonst läuft die Abmeldung wie gewohnt."""
+    cfg = s.server.config
+    if not s.user or not cfg.bbslist_dial or s.level < cfg.bbslist_dial_level:
+        return
+    s.activity = "bbs list"
+    start = 0
+    while True:
+        rows = s.server.db.list_bbs("ok", "")
+        if not rows:
+            return
+        event, i = await _dialout_pick(s, rows, start)
+        if event == "back":
+            await s.term.send("|CL")
+            return
+        if event == "Z":
+            s.stay = True
+            return
+        start = i
+        await s.term.send("|CL")
+        await _dial(s, rows[start])
+
+
 @action("adm_bbslist")
 async def adm_bbslist(s, arg: str) -> None:
     if s.level < 200:

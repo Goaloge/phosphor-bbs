@@ -1,5 +1,8 @@
 # Änderungen nach Version
 
+## 1.0.54 (2027-01-02)
+- Anruf-Bildschirm beim Abmelden (Befehl `dialout` im Menü `logoff`): BBS aus der Liste anrufen, auflegen oder zurückgehen
+
 ## 1.0.53 (2027-01-02)
 - Wer angemeldet ist, erfährt, wenn sich jemand anderes anmeldet
 - Listen: Pfeil rechts/links blättert seitenweise (Öffnen mit Enter, zurück mit Q oder Esc)

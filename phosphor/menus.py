@@ -64,6 +64,9 @@ async def _logout(s, arg: str) -> None:
     if not getattr(s, "logging_off", False):          # das Menü „logoff“ läuft einmal, auch wenn es selbst `logout` enthält
         s.logging_off = True
         await run_flow(s, "logoff")
+        if getattr(s, "stay", False):                 # im Anruf-Bildschirm doch geblieben (`dialout`)
+            s.stay = s.logging_off = False
+            return
     raise LogoutRequest()
 
 

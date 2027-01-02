@@ -63,6 +63,7 @@ CATALOG: Dict[str, tuple] = {
     "door": (G_PLAY, "Ein bestimmtes Door direkt starten, ohne Liste. Die Kennung steht bei „Doors“.", "Door-Kennung", "text"),
     "poll": (G_PLAY, "Umfragen (Voting Booth): abstimmen und Ergebnisse ansehen.", "", ""),
     "bbslist": (G_PLAY, "Die BBS-Liste.", "", ""),
+    "dialout": (G_PLAY, "Anruf-Bildschirm beim Abmelden: eine BBS aus der Liste anrufen.", "", ""),
     "toplists": (G_PLAY, "Top-Listen. Ohne Angabe alle, sonst eine: anrufe, nachrichten, uploads, dateien, downloads, schnitt.", "Liste", "text"),
     "usage": (G_PLAY, "Balken: Anrufe nach Uhrzeit.", "Tage", "text"),
     "daystats": (G_PLAY, "Anrufe, Nachrichten und neue Benutzer je Tag.", "Tage", "text"),
