@@ -108,7 +108,7 @@ class DialTests(Base):
         c.send("B")
         await c.expect("BBS list")
         c.send("D1" + ENTER)
-        await c.expect("Call Inside (127.0.0.1:2323)?")
+        await c.expect("Call it?")
         c.send("y")
         await c.expect("not a public address")
         c.send(" ")

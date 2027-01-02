@@ -56,6 +56,7 @@ GROUPS: List[Tuple[str, List[Tuple[str, str, str, str, int, int]]]] = [
         ("themes", "list", "Wählbare Themes", "Namen durch Komma getrennt. Anrufer wechseln im Profil; das Theme oben ist immer dabei.", 0, 0),
         ("ask_theme", "bool", "Beim Verbinden nach dem Theme fragen", "", 0, 0),
         ("bar_color", "str", "Farbe des Lightbar-Balkens", "Name (blue, cyan, green, red, magenta, brown, gray, black) oder Code wie |17|15 (Hintergrund |16-|23, Schrift |00-|15). Leer = Standard des Themes.", 0, 10),
+        ("msg_new_mark", "str", "Zeichen für ungelesene Nachrichten", "Ein Zeichen, z. B. * oder >. Mit Farbe davor: |12* ist hellrot, |10* grün, |14* gelb. Nimm Zeichen, die es auf dem DOS-Zeichensatz gibt. Leer = grüner Stern.", 0, 4),
         ("detect_terminal", "bool", "Terminal selbst erkennen", "Fragt nur noch nach dem Zeichensatz, wenn das Terminal nicht antwortet.", 0, 0),
         ("page_hours", "str", "Sysop-Ruf nur zu diesen Zeiten", "HH:MM-HH:MM, z. B. 18:00-23:00. Leer = immer.", 0, 11),
         ("filenews_days", "int", "Neue Dateien melden alle (Tage)", "0 = aus. Die Meldung geht nur raus, wenn es neue Dateien gibt.", 0, 365),
@@ -295,7 +296,7 @@ def area_choices(state) -> Dict[str, Any]:
 SUBTABS = {
     "Grundlagen": [
         ("BBS", "bbs_name bbs_location sysop_name host port max_nodes max_per_ip"),
-        ("Darstellung", "theme themes ask_theme bar_color detect_terminal"),
+        ("Darstellung", "theme themes ask_theme bar_color msg_new_mark detect_terminal"),
         ("Sysop-Ruf", "page_hours page_bell page_wait_minutes"),
         ("Feiertage", "holiday_screens holiday_days"),
         ("Dateimeldung", "filenews_days filenews_boards filenews_areas filenews_lang"),

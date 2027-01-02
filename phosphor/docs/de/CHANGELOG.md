@@ -1,5 +1,10 @@
 # Änderungen nach Version
 
+## 1.0.57 (2027-01-02)
+- Nachrichtenliste: Antworten tragen „Re:“
+- Nachrichtenliste: Spalten „Von“ und „An“, lange Einträge als Laufschrift
+- Zeichen für ungelesene Nachrichten im Backend einstellbar
+
 ## 1.0.56 (2027-01-02)
 - Backend, Texte: die Anruf-Texte haben jetzt einen Gruppennamen
 - Bretterbeschreibungen: Statusmeldungen des AreaFix („....... already linked“) werden nicht mehr als Beschreibung übernommen

@@ -1,5 +1,10 @@
 # Changes by version
 
+## 1.0.57 (2027-01-02)
+- Message list: replies carry "Re:"
+- Message list: columns From and To, long entries scroll
+- The sign for unread messages can be set in the backend
+
 ## 1.0.56 (2027-01-02)
 - Backend, texts: the call-out texts now have a group name
 - Area descriptions: AreaFix status replies ("....... already linked") are no longer taken as a description

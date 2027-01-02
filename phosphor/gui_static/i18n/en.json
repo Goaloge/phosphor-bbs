@@ -2273,5 +2273,8 @@
 "Die Datei ließ sich nicht lesen.": "The file could not be read.",
 "Die Datei ist leer oder zu groß.": "The file is empty or too large.",
 "Ersetzen": "Replace",
-"Datei ersetzen": "Replace file"
+"Datei ersetzen": "Replace file",
+ "Zeichen für ungelesene Nachrichten": "Sign for unread messages",
+ "Ein Zeichen, z. B. * oder >. Mit Farbe davor: |12* ist hellrot, |10* grün, |14* gelb. Nimm Zeichen, die es auf dem DOS-Zeichensatz gibt. Leer = grüner Stern.": "One character, e.g. * or >. With a colour in front: |12* is light red, |10* green, |14* yellow. Use characters that exist in the DOS character set. Empty = green star.",
+ "Anruf-Bildschirm beim Abmelden: eine BBS aus der Liste anrufen.": "Call-out screen at log off: call a BBS from the list."
 }

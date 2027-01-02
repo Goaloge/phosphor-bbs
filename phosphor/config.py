@@ -161,6 +161,7 @@ class Config:
     ad_text: str = ""                # der Werbetext; {bbs} und {sysop} werden ersetzt
     holiday_screens: bool = True     # an Feiertagen nach der Anmeldung das Bild holiday_<name> zeigen (erster Anruf des Tages)
     holiday_days: List[str] = field(default_factory=list)   # eigene Tage: "23.05 = bbsgeburtstag", "24.12-26.12 = festtage"
+    msg_new_mark: str = "*"          # Zeichen vor ungelesenen Nachrichten, mit Farbe z. B. "|12*"
     bbslist_dial: bool = False       # aus der BBS-Liste andere BBSen anwählen (Taste D): Telnet, nur öffentliche Adressen
     bbslist_dial_level: int = 10     # ab dieser Stufe darf angewählt werden (255+ = nur Sysops)
     bbslist_approval: bool = True    # Vorschläge von Benutzern erst nach Freigabe durch den Sysop zeigen

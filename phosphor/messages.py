@@ -526,28 +526,41 @@ async def _post_from_list(s, area: Dict[str, Any]) -> bool:
     return bool(await write_message(s, area))
 
 
-def _list_header(text: str, wide: int) -> str:
-    """Kopfzeile der Liste an die Breite der Betreffspalte anpassen (die Sprachdatei rechnet mit 32 Zeichen)."""
-    at = text.find("#") - 2                              # erste sichtbare Spalte, hinter den Farbcodes
-    if at < 0 or len(text) < at + 52:
-        return text
-    name, date = at + 37, at + 52                        # dort beginnen „Von“ und „Datum“
-    return text[:name] + " " * (wide - 31) + text[name:date] + " " + text[date:] if wide >= 31 else text
+def new_mark(s) -> str:
+    """Zeichen vor ungelesenen Nachrichten (`msg_new_mark`: ein Zeichen, davor wahlweise eine Farbe wie |12)."""
+    value = getattr(getattr(getattr(s, "server", None), "config", None), "msg_new_mark", "") or ""
+    hit = re.fullmatch(r"(\|(?:0\d|1[0-5]))?(.)", value)
+    color, char = (hit.group(1), hit.group(2)) if hit else (None, "*")
+    return (color or "|10") + esc(char if char.isprintable() else "*")
+
+
+def _recipient(s, m: Dict[str, Any]) -> str:
+    """„An“: der Empfänger aus dem Netz, sonst wer die beantwortete Nachricht schrieb, sonst „Alle“."""
+    if m.get("to_name"):
+        return m["to_name"]
+    parent = s.server.db.get_message(m["reply_to"]) if m.get("reply_to") else None
+    return parent["from_handle"] if parent else s.t("msg.list.all")
 
 
 async def _list_messages(s, area: Dict[str, Any], ids: List[int], last: int, pos: int = 0) -> Optional[int]:
     """Nachrichtenliste. Mit Lightbar (scrollbar, Enter öffnet) liefert sie die gewählte Stelle in `ids`, -1 bei Q oder Esc,
     ohne Lightbar zeigt sie die Liste als Text und liefert None."""
     rows, where = [], []                                 # where[i]: Stelle der Zeile i in ids (gelöschte Nachrichten fehlen)
-    wide = max(20, s.term.width - 43)                    # der Betreff bekommt, was neben Name und Datum frei ist
-    header = _list_header(s.t("msg.list.header"), wide)
+    wide = max(12, s.term.width - 51)                    # der Betreff bekommt, was neben Von, An und Datum frei ist
+    header = "|08  #  %s %s %s %s" % tuple(
+        s.t("msg.list.col." + name)[:width].ljust(width) for name, width in (("subject", wide), ("from", 14), ("to", 14), ("date", 10)))
     col = listview.field if listview.enabled(s) else _col
+    mark_new = new_mark(s)
     for n, mid in enumerate(ids, 1):
         m = s.server.db.get_message(mid)
         if m:
-            mark = "|10*" if mid > last and m["from_id"] != s.user["id"] else " "
-            rows.append("%s|07%3d |15%s |11%s |08%s" % (
-                mark, n, col(m["subject"], wide), col(m["from_handle"], 15), _ts(m["created"])))
+            mark = mark_new if mid > last and m["from_id"] != s.user["id"] else " "
+            subject = m["subject"]
+            if m.get("reply_to") and not subject.lower().startswith("re:"):     # Antwort ohne „Re:“ vom Absender
+                subject = "Re: " + subject
+            rows.append("%s|07%3d |15%s |11%s |03%s |08%s" % (
+                mark, n, col(subject, wide), col(m["from_handle"], 14), col(_recipient(s, m), 14),
+                format_time(m["created"], clock=False)))
             where.append(n - 1)
     if rows and listview.enabled(s):
         head = "|09══[ |15%s|09 ]══|07\n%s\n" % (esc(area["name"]), header)
@@ -879,7 +892,7 @@ async def _mail_bar(s) -> None:
 
         def row(n: int) -> List[str]:
             m = box[n]
-            mark = "|10*" if not m["is_read"] else " "
+            mark = new_mark(s) if not m["is_read"] else " "
             remote = ftn.netmail_sender(m)
             who = "|13@|15" + listview.field(remote[0], 15) if remote else "|15" + listview.field(m["from_handle"], 16)      # @ = Netmail
             return ["%s|07%3d %s|11%s|08%s|07" % (mark, n + 1, who, listview.field(m["subject"], 30), _ts(m["created"]))]
@@ -928,7 +941,7 @@ async def mail(s, arg: str) -> None:
             await s.say("mail.header")
             from . import ftn
             for n, m in enumerate(box, 1):
-                mark = "|10*" if not m["is_read"] else " "
+                mark = new_mark(s) if not m["is_read"] else " "
                 remote = ftn.netmail_sender(m)
                 who = "|13@|15" + _col(remote[0], 15) if remote else "|15" + _col(m["from_handle"], 16)   # @ = Netmail
                 await s.term.send("%s|07%3d %s|11%s|08%s|07\n" % (
