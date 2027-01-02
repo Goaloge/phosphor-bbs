@@ -28,7 +28,7 @@ If the sysop has set up the call-out screen, the BBS list appears after `Q`: **E
 *For the sysop:* switch on "allow dialling" for the BBS list in the backend and put `dialout` into the on-enter field of the `logoff` menu. Your own header screen is called `head_dialout`. To remove it again, empty that field and save; `Q` then hangs up directly.
 
 ## Messages
-- The message list shows subject, from, to and date; if something is too long, the whole selected line (subject, from, to) scrolls. Replies carry "Re:". A star in front means unread (since 1.0.57; the sysop sets the sign under display settings).
+- The message list shows subject, from, to and date; long entries scroll in the selected line, each within its own column. Replies carry "Re:". A star in front means unread (since 1.0.57; the sysop sets the sign under display settings).
 - `A` browse areas. While reading you can page, reply, write, list (`L`), jump to a number (`J`) and delete your own posts (`D`). Replies are linked: above a message it says what it answers; `O` jumps to the original, `E` to the first reply to it and `X` to the next reply to the same original.
 - `N` reads all new messages area by area.
 - `K` quick scan: all new messages as a list. A number reads, `M` marks all read. If you read a newer one before an older one, it stays marked new.

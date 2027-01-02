@@ -1,5 +1,8 @@
 # Changes by version
 
+## 1.0.60 (2027-01-02)
+- Message list: scrolling per column again (subject, from, to), with more space between them; fixes 1.0.59
+
 ## 1.0.59 (2027-01-02)
 - Message list: in the selected line subject, sender and recipient scroll together; the divider is gone again
 

@@ -135,7 +135,6 @@
   "msg.list.col.to": "An",
   "msg.list.col.date": "Datum",
   "msg.list.all": "Alle",
-  "msg.list.line": "{subject}   ·   von {from} an {to}",
   "msg.scan.area": "\n|11--- Neue Nachrichten in |15{area}|11 ({n}) ---",
   "msg.scan.done": "|10Suche beendet.",
   "msg.scan.none": "|10Keine neuen Nachrichten.",
