@@ -1,5 +1,8 @@
 # Changes by version
 
+## 1.0.59 (2027-01-02)
+- Message list: in the selected line subject, sender and recipient scroll together; the divider is gone again
+
 ## 1.0.58 (2027-01-02)
 - Message list: a divider between subject and sender so the scrolling text stands apart
 

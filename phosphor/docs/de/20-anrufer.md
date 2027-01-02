@@ -28,7 +28,7 @@ Hat der Sysop den Anruf-Bildschirm eingerichtet, erscheint nach `Q` die BBS-List
 *Für den Sysop:* im Backend „BBS-Liste: Anwählen erlauben“ einschalten und im Menü `logoff` im Feld „Beim Betreten ausführen“ `dialout` eintragen. Ein eigenes Kopfbild heißt `head_dialout`. Wieder entfernen: das Feld leeren und speichern, dann legt `Q` direkt auf.
 
 ## Nachrichten
-- Die Nachrichtenliste zeigt Betreff, Von, An und Datum; in der gewählten Zeile läuft Langes als Laufschrift. Antworten tragen „Re:“. Ein Stern davor heißt ungelesen (ab 1.0.57; das Zeichen stellt der Sysop unter „Darstellung“ ein).
+- Die Nachrichtenliste zeigt Betreff, Von, An und Datum; ist in der gewählten Zeile etwas zu lang, läuft die ganze Zeile (Betreff, von, an) als Laufschrift. Antworten tragen „Re:“. Ein Stern davor heißt ungelesen (ab 1.0.57; das Zeichen stellt der Sysop unter „Darstellung“ ein).
 - `A` Bereiche durchgehen. Beim Lesen kannst du blättern, antworten, neu schreiben, die Liste zeigen (`L`), zu einer Nummer springen (`J`) und eigene Beiträge löschen (`D`). Antworten hängen zusammen: Über der Nachricht steht, worauf sie antwortet; `O` springt zur Vorlage, `E` zur ersten Antwort darauf und `X` zur nächsten Antwort auf dieselbe Vorlage.
 - `N` liest alle neuen Nachrichten Bereich für Bereich.
 - `K` Kurzübersicht: alle neuen Nachrichten als Liste. Nummer liest, `M` markiert alles als gelesen. Liest du eine neuere vor einer älteren, bleibt sie als neu markiert.

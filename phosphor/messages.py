@@ -542,14 +542,24 @@ def _recipient(s, m: Dict[str, Any]) -> str:
     return parent["from_handle"] if parent else s.t("msg.list.all")
 
 
+def _columns(s, values: Tuple[str, str, str], wide: int) -> str:
+    """Betreff, Von und An in Spalten. Ist etwas davon zu lang, läuft unter dem Balken alles zusammen als eine Laufschrift."""
+    widths, colors = (wide, 14, 14), ("|15", "|11", "|03")
+    cols = " ".join(color + esc(str(v)[:w].ljust(w) if len(str(v)) <= w else str(v)[:w - 1] + "»")
+                    for v, w, color in zip(values, widths, colors))
+    if all(len(str(v)) <= w for v, w in zip(values, widths)) or not listview.enabled(s):
+        return cols
+    line = s.t("msg.list.line").replace("{subject}", values[0]).replace("{from}", values[1]).replace("{to}", values[2])
+    return listview.field(line, sum(widths) + 2, short="\x05" + cols)
+
+
 async def _list_messages(s, area: Dict[str, Any], ids: List[int], last: int, pos: int = 0) -> Optional[int]:
     """Nachrichtenliste. Mit Lightbar (scrollbar, Enter öffnet) liefert sie die gewählte Stelle in `ids`, -1 bei Q oder Esc,
     ohne Lightbar zeigt sie die Liste als Text und liefert None."""
     rows, where = [], []                                 # where[i]: Stelle der Zeile i in ids (gelöschte Nachrichten fehlen)
     wide = max(12, s.term.width - 51)                    # der Betreff bekommt, was neben Von, An und Datum frei ist
-    header = "|08  #  %s   %s %s %s" % tuple(
-        s.t("msg.list.col." + name)[:width].ljust(width) for name, width in (("subject", wide), ("from", 14), ("to", 12), ("date", 10)))
-    col = listview.field if listview.enabled(s) else _col
+    header = "|08  #  %s %s %s %s" % tuple(
+        s.t("msg.list.col." + name)[:width].ljust(width) for name, width in (("subject", wide), ("from", 14), ("to", 14), ("date", 10)))
     mark_new = new_mark(s)
     for n, mid in enumerate(ids, 1):
         m = s.server.db.get_message(mid)
@@ -558,9 +568,8 @@ async def _list_messages(s, area: Dict[str, Any], ids: List[int], last: int, pos
             subject = m["subject"]
             if m.get("reply_to") and not subject.lower().startswith("re:"):     # Antwort ohne „Re:“ vom Absender
                 subject = "Re: " + subject
-            rows.append("%s|07%3d |15%s |08│ |11%s |03%s |08%s" % (
-                mark, n, col(subject, wide), col(m["from_handle"], 14), col(_recipient(s, m), 12),
-                format_time(m["created"], clock=False)))
+            rows.append("%s|07%3d %s |08%s" % (mark, n, _columns(s, (subject, m["from_handle"], _recipient(s, m)), wide),
+                                                format_time(m["created"], clock=False)))
             where.append(n - 1)
     if rows and listview.enabled(s):
         head = "|09══[ |15%s|09 ]══|07\n%s\n" % (esc(area["name"]), header)

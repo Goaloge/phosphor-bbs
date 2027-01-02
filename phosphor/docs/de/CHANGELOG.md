@@ -1,5 +1,8 @@
 # Änderungen nach Version
 
+## 1.0.59 (2027-01-02)
+- Nachrichtenliste: in der gewählten Zeile laufen Betreff, Absender und Empfänger zusammen als eine Laufschrift; die Trennlinie ist wieder weg
+
 ## 1.0.58 (2027-01-02)
 - Nachrichtenliste: Trennlinie zwischen Betreff und Absender, damit die Laufschrift sich abhebt
 

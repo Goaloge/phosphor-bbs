@@ -30,7 +30,8 @@ MARQUEE_PAUSE, MARQUEE_SPEED = 1.5, 5             # Sekunden bis zum Start, Zeic
 
 def field(text: str, width: int, pad: bool = True, short: str = "") -> str:
     """Benutzertext für eine Spalte der Breite `width`. Was nicht hineinpasst, bleibt ganz erhalten und wird erst beim
-    Zeichnen gekürzt oder bewegt (`expand`). `short` ist eine eigene Kurzform statt „»“ am Ende."""
+    Zeichnen gekürzt oder bewegt (`expand`). `short` ist eine eigene Kurzform statt „»“ am Ende; beginnt sie mit \x05,
+    ist sie eine fertige Zeile mit Farbcodes (Benutzertext darin schon geschützt)."""
     text = "".join(c for c in str(text) if c.isprintable())
     if width <= 0:
         return ""
@@ -44,6 +45,8 @@ def expand(line: str, offset: Optional[int] = None, mark: str = "»") -> str:
     def piece(m: "re.Match[str]") -> str:
         width, text = int(m.group(1)), m.group(2)
         if offset is None:
+            if (m.group(3) or "").startswith("\x05"):
+                return m.group(3)[1:]
             return esc(m.group(3) or text[:width - len(mark)] + mark)
         return esc(ticker.window(text, width, offset))
 
