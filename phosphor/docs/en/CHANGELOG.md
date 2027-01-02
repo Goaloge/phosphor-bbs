@@ -1,5 +1,8 @@
 # Changes by version
 
+## 1.0.58 (2027-01-02)
+- Message list: a divider between subject and sender so the scrolling text stands apart
+
 ## 1.0.57 (2027-01-02)
 - Message list: replies carry "Re:"
 - Message list: columns From and To, long entries scroll

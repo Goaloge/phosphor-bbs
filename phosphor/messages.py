@@ -547,8 +547,8 @@ async def _list_messages(s, area: Dict[str, Any], ids: List[int], last: int, pos
     ohne Lightbar zeigt sie die Liste als Text und liefert None."""
     rows, where = [], []                                 # where[i]: Stelle der Zeile i in ids (gelöschte Nachrichten fehlen)
     wide = max(12, s.term.width - 51)                    # der Betreff bekommt, was neben Von, An und Datum frei ist
-    header = "|08  #  %s %s %s %s" % tuple(
-        s.t("msg.list.col." + name)[:width].ljust(width) for name, width in (("subject", wide), ("from", 14), ("to", 14), ("date", 10)))
+    header = "|08  #  %s   %s %s %s" % tuple(
+        s.t("msg.list.col." + name)[:width].ljust(width) for name, width in (("subject", wide), ("from", 14), ("to", 12), ("date", 10)))
     col = listview.field if listview.enabled(s) else _col
     mark_new = new_mark(s)
     for n, mid in enumerate(ids, 1):
@@ -558,8 +558,8 @@ async def _list_messages(s, area: Dict[str, Any], ids: List[int], last: int, pos
             subject = m["subject"]
             if m.get("reply_to") and not subject.lower().startswith("re:"):     # Antwort ohne „Re:“ vom Absender
                 subject = "Re: " + subject
-            rows.append("%s|07%3d |15%s |11%s |03%s |08%s" % (
-                mark, n, col(subject, wide), col(m["from_handle"], 14), col(_recipient(s, m), 14),
+            rows.append("%s|07%3d |15%s |08│ |11%s |03%s |08%s" % (
+                mark, n, col(subject, wide), col(m["from_handle"], 14), col(_recipient(s, m), 12),
                 format_time(m["created"], clock=False)))
             where.append(n - 1)
     if rows and listview.enabled(s):

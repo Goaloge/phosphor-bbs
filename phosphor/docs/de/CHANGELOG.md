@@ -1,5 +1,8 @@
 # Änderungen nach Version
 
+## 1.0.58 (2027-01-02)
+- Nachrichtenliste: Trennlinie zwischen Betreff und Absender, damit die Laufschrift sich abhebt
+
 ## 1.0.57 (2027-01-02)
 - Nachrichtenliste: Antworten tragen „Re:“
 - Nachrichtenliste: Spalten „Von“ und „An“, lange Einträge als Laufschrift
