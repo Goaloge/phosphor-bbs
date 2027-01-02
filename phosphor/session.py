@@ -302,6 +302,22 @@ class Session:
         self.lang = keys.get(key.upper(), default) if len(key) == 1 else default
         await self.term.send("\n")
 
+    async def _announce_login(self) -> None:
+        """Den anderen Angemeldeten sagen, wer gekommen ist: sofort als Zeile ganz oben, sonst beim nächsten Menü.
+        Unsichtbare melden sich nur bei Sysops; wer den Ankömmling ignoriert, erfährt nichts."""
+        from . import sysopchat
+        me = self.user
+        for x in list(self.server.nodes.values()):
+            if x is self or not x.user or (me.get("invisible") and x.level < 200):
+                continue
+            if self.level < 200 and me["handle"].casefold() in self.server.db.twits(x.user["id"]):
+                continue
+            text = x.t("login.notice", user=esc(me["handle"]), node=self.node)
+            if await sysopchat.show_line(x, text):
+                continue
+            if len(x.notices) < 3:                  # Platz für Node-Nachrichten lassen
+                x.notices.append(text)
+
     async def _choose_terminal(self) -> None:
         if self.term_mode:
             self.term.set_mode(self.term_mode)
@@ -723,6 +739,7 @@ class Session:
         log.info("node %d: %s angemeldet von %s", self.node, user["handle"], self.ip)
         await self.server.plugins.emit("login", session=self)
         push.send(self.server.config, "login", self.user, self.via)
+        await self._announce_login()
         if previous:
             when = profile.format_time(previous)
             await self.say("login.welcome", last=when)

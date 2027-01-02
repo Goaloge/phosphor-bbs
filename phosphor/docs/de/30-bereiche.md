@@ -32,7 +32,7 @@ Beide Basen sind als Baum aufgebaut: **Ordner** enthalten Unterordner (beliebig 
 
 ## Bretterlisten im ANSI-Layout
 
-Bretter-, Nachrichten- und Dateilisten stehen mit ANSI in einem Rahmen mit Rollbalken (ab 40 × 14 Zeichen und mit Lightbar). Pfeile, Bild auf/ab, Pos1/Ende und Zahl + Enter bewegen den Balken. Über dem Rahmen erscheint, falls vorhanden, ein Kopfbild: `screens/head_messages.ans` bzw. `head_files.ans`, im ANSI-Editor gestaltbar (entfällt in zu kleinen Fenstern). Die Rahmenfarben sind die Theme-Texte `list.frame` und `list.title`.
+Bretter-, Nachrichten- und Dateilisten stehen mit ANSI in einem Rahmen mit Rollbalken (ab 40 × 14 Zeichen und mit Lightbar). Pfeil auf/ab, Pos1/Ende und Zahl + Enter bewegen den Balken; Pfeil rechts/links und Bild ab/auf blättern seitenweise (ab 1.0.53). Enter öffnet, `Q` oder Esc geht zurück. Über dem Rahmen erscheint, falls vorhanden, ein Kopfbild: `screens/head_messages.ans` bzw. `head_files.ans`, im ANSI-Editor gestaltbar (entfällt in zu kleinen Fenstern). Die Rahmenfarben sind die Theme-Texte `list.frame` und `list.title`.
 
 ## Lightbar-Listen mit Scrollen
 

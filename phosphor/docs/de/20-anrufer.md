@@ -60,6 +60,10 @@ Mit ANSI und Lightbar wählst du eine Nachricht mit den Pfeiltasten aus: **Enter
 - `X` Absender ignorieren: deren Nachrichten und Post siehst du nicht mehr
 - `B` E-Mail-Adresse bestätigen
 
+## Wer kommt dazu?
+
+Meldet sich jemand an, sehen die anderen Angemeldeten eine Zeile ganz oben am Bildschirm. Wer gerade in einer Door ist (oder ohne ANSI), bekommt sie beim nächsten Menü. Unsichtbare werden nur Sysops gemeldet; wen du ignorierst, dessen Anmeldung siehst du nicht (ab 1.0.53).
+
 ## Lightbar in allen Menüs
 
 Wo Punkte in [eckigen Klammern] stehen, kannst du sie auch mit den Pfeiltasten ansteuern: **links/rechts** in Befehlszeilen, in Listen wie dem Door-Menü auch **oben/unten**. **Enter** wählt den markierten Punkt. Die Tasten wirken weiter wie gewohnt. Beim Nachrichtenlesen blättern die Pfeile oben/unten zur vorigen und nächsten Nachricht. Wer im Profil den Menümodus ohne Lightbar wählt, bekommt keine Balken.

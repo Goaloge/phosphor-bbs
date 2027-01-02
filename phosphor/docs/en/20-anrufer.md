@@ -60,6 +60,10 @@ With ANSI and lightbar menus you pick a message with the arrow keys: **Enter** r
 - `X` ignore a sender: you no longer see their messages and mail
 - `B` confirm your e-mail address
 
+## Who is coming online?
+
+When someone logs on, the others see a line at the top of the screen. Users inside a door (or without ANSI) get it at the next menu. Invisible users are only announced to sysops; you are not told about people you ignore (since 1.0.53).
+
 ## Lightbar in all menus
 
 Wherever items are shown in [square brackets] you can also pick them with the arrow keys: **left/right** in command lines, in lists such as the door menu also **up/down**. **Enter** chooses the highlighted item. The keys work as before. When reading messages, up/down go to the previous and next message. With a menu mode without lightbar in your profile you get no bars.

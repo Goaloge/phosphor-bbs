@@ -1,7 +1,8 @@
 # Changes by version
 
-## 1.0.52 (2027-01-02)
-- 
+## 1.0.53 (2027-01-02)
+- Logged-in users are told when someone else logs on
+- Lists: Right/Left scroll page by page (open with Enter, back with Q or Esc)
 
 ## 1.0.52 (2027-01-02)
 - Lists: long names and texts scroll on the selected row, elsewhere they are shortened cleanly

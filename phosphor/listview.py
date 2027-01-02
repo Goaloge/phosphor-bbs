@@ -1,6 +1,6 @@
 """Scrollbare Lightbar-Liste für Nachrichten- und Dateibereiche (Mystic-Stil).
 
-Pfeiltasten bewegen den Balken, Bild auf/ab und Pos1/Ende springen, die Liste scrollt, wenn sie nicht auf den Bildschirm passt.
+Pfeil auf/ab bewegt den Balken, Pfeil links/rechts und Bild auf/ab blättern seitenweise, und Pos1/Ende springen, die Liste scrollt, wenn sie nicht auf den Bildschirm passt.
 `pick` liefert zurück, was der Benutzer gewählt hat; was dann passiert, entscheiden die Aufrufer. Nur mit ANSI und eingeschalteter
 Lightbar (siehe `enabled`); sonst bleiben die klassischen nummerierten Listen.
 """
@@ -188,8 +188,8 @@ async def _pick(s, count: int, row_lines: RowLines, *, header: str, hint: str = 
 
     `row_lines(i)` liefert die Bildschirmzeilen (mit Farbcodes) der Zeile i, `header` den Kopf (endet mit Zeilenumbruch),
     `keys` zusätzliche Buchstaben, die zurückgegeben werden. Mit `marks` markiert die Leertaste Zeilen (die Aufrufer
-    zeigen die Markierung in `row_lines`). Rückgabe `(Ereignis, Nummer)`: `enter` (Enter oder Pfeil rechts), `back` (Q,
-    Esc oder Pfeil links) oder ein Buchstabe aus `keys`; Nummer ist die Zeile unter dem Balken.
+    zeigen die Markierung in `row_lines`). Rückgabe `(Ereignis, Nummer)`: `enter` (Enter), `back` (Q oder
+    Esc) oder ein Buchstabe aus `keys`; Nummer ist die Zeile unter dem Balken.
     """
     barc = barcolor.bar(s)                                        # Farbe des Balkens; `color` unten ist die des Rahmens
     color = barc
@@ -315,9 +315,9 @@ async def _pick(s, count: int, row_lines: RowLines, *, header: str, hint: str = 
             sel, digits = max(0, sel - 1), ""
         elif key == "DOWN":
             sel, digits = min(count - 1, sel + 1), ""
-        elif key == "PGUP":
+        elif key == "PGUP" or key == "LEFT":
             sel, digits = max(0, sel - page), ""
-        elif key == "PGDN":
+        elif key == "PGDN" or key == "RIGHT":
             sel, digits = min(count - 1, sel + page), ""
         elif key == "HOME":
             sel, digits = 0, ""
@@ -325,8 +325,8 @@ async def _pick(s, count: int, row_lines: RowLines, *, header: str, hint: str = 
             sel, digits = count - 1, ""
         elif key == "?":
             full = True
-        elif key == "ENTER" or key == "RIGHT":
-            if key == "ENTER" and digits:
+        elif key == "ENTER":
+            if digits:
                 n = int(digits)
                 digits = ""
                 if 1 <= n <= count:
@@ -340,7 +340,7 @@ async def _pick(s, count: int, row_lines: RowLines, *, header: str, hint: str = 
             sel = min(count - 1, sel + 1)
         elif len(key) == 1 and key.isdigit():
             digits = (digits + key)[:6]
-        elif key == "LEFT" or key == "ESC":
+        elif key == "ESC":
             return "back", sel
         elif len(key) == 1 and key.upper() in wanted:
             return key.upper(), sel

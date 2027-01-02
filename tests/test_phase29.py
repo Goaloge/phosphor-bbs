@@ -146,7 +146,7 @@ class AreaListTests(FlowBase):
         await until(c, "No messages in this area yet")           # der leere Bereich
         c.send("N")
 
-    async def test_folder_rows_open_and_left_goes_up(self):
+    async def test_folder_rows_open_and_q_goes_up(self):
         fid = self.db.create_folder("m", None, "Technik")
         a = self.db.create_area("kern", "Kernel", "")
         self.db.conn.execute("UPDATE msg_areas SET folder_id=? WHERE id=?", (fid, a))
@@ -156,7 +156,7 @@ class AreaListTests(FlowBase):
         await until(c, "Technik")
         c.send(ENTER)                                            # Ordner öffnen
         await until(c, "Kernel")
-        c.send("\x1b[D")                                         # Pfeil links: eine Ebene höher
+        c.send("q")                                              # Q: eine Ebene höher
         await until(c, "Technik")
         c.send("Q")
         await c.expect("Messages")

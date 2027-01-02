@@ -51,7 +51,7 @@ class NodeMessageTests(unittest.IsolatedAsyncioTestCase):
 
                 await write("hello |12bob")
                 await alice.expect("Sent.")
-                self.assertIn("alice: hello /12bob", target.notices[0])
+                self.assertTrue(any("alice: hello /12bob" in n for n in target.notices), target.notices)
                 bob.send("?")
                 await bob.expect("alice: hello")
                 alice.send(" ")

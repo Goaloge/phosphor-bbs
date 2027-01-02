@@ -1,7 +1,8 @@
 # Änderungen nach Version
 
-## 1.0.52 (2027-01-02)
-- 
+## 1.0.53 (2027-01-02)
+- Wer angemeldet ist, erfährt, wenn sich jemand anderes anmeldet
+- Listen: Pfeil rechts/links blättert seitenweise (Öffnen mit Enter, zurück mit Q oder Esc)
 
 ## 1.0.52 (2027-01-02)
 - Listen: lange Namen und Texte laufen in der ausgewählten Zeile als Laufschrift, sonst werden sie sauber gekürzt

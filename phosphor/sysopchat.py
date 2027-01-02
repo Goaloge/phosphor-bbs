@@ -145,6 +145,18 @@ def banner_text(x, who: str) -> str:
     return "\x1b7" + x.term.goto(1, 1) + x.t("sysopchat.banner.color") + line + "|16|07\x1b8"
 
 
+async def show_line(x, text: str) -> bool:
+    """Eine Meldung sofort ganz oben in eine Sitzung schreiben, ohne Klingel. False, wenn das gerade nicht geht."""
+    if not _safe_to_interrupt(x):
+        return False
+    line = listview.pad(" " + text, max(20, x.term.width))
+    try:
+        await x.term.send("\x1b7" + x.term.goto(1, 1) + x.t("sysopchat.banner.color") + line + "|16|07\x1b8", x.ctx())
+    except Exception:                                           # Verbindung weg o. Ä.: die Sitzung räumt selbst auf
+        return False
+    return True
+
+
 async def _ring(x, who: str) -> bool:
     """Bell und Banner sofort an den Sysop. False, wenn das gerade nicht geht (dann bleibt die Durchsage)."""
     if not _safe_to_interrupt(x):
