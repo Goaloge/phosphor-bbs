@@ -25,7 +25,7 @@ Nach der Anmeldung zeigt die BBS neue Nachrichten, Post, Dateien und Umfragen an
 ## Beim Auflegen weiterrufen
 Hat der Sysop den Anruf-Bildschirm eingerichtet, erscheint nach `Q` die BBS-Liste: **Enter** ruft die markierte BBS per Telnet an (mit Rückfrage, `Strg-]` bringt dich zurück), `Z` führt zurück ins Hauptmenü, `Q` oder Esc legt auf. Er erscheint nur, wenn du anwählen darfst und die Liste Einträge hat.
 
-*Für den Sysop:* im Backend „BBS-Liste: Anwählen erlauben“ einschalten und im Menü `logoff` bei den Befehlen beim Öffnen `dialout` eintragen. Ein eigenes Kopfbild heißt `head_dialout`.
+*Für den Sysop:* im Backend „BBS-Liste: Anwählen erlauben“ einschalten und im Menü `logoff` im Feld „Beim Betreten ausführen“ `dialout` eintragen. Ein eigenes Kopfbild heißt `head_dialout`. Wieder entfernen: das Feld leeren und speichern, dann legt `Q` direkt auf.
 
 ## Nachrichten
 - `A` Bereiche durchgehen. Beim Lesen kannst du blättern, antworten, neu schreiben, die Liste zeigen (`L`), zu einer Nummer springen (`J`) und eigene Beiträge löschen (`D`). Antworten hängen zusammen: Über der Nachricht steht, worauf sie antwortet; `O` springt zur Vorlage, `E` zur ersten Antwort darauf und `X` zur nächsten Antwort auf dieselbe Vorlage.

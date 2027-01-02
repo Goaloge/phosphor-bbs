@@ -980,7 +980,7 @@
   "bbs.bar.hint.dial": ", D = dial",
   "bbs.dial.off": "|12Dialling other BBSes is not switched on here.",
   "bbs.dial.level": "|12You do not have the level for that.",
-  "bbs.dial.ask": "|11Call {name} ({host}:{port})? You leave this BBS; |15Ctrl-]|11 brings you back. [Y/N] ",
+  "bbs.dial.ask": "|11{name}\n|08{host}:{port}\n\n|11Call it? You leave this BBS, |15Ctrl-]|11 brings you back. [Y/N] ",
   "bbs.dial.private": "|12{host} is not a public address, the target is blocked.",
   "bbs.dial.unresolved": "|12{host} cannot be found.",
   "msg.thread.to": "|07This replies to no. |15{n}|07 by |15{who}|07 – press [O] to read it",

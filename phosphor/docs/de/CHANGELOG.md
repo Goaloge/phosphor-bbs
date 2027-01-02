@@ -1,5 +1,8 @@
 # Änderungen nach Version
 
+## 1.0.55 (2027-01-02)
+- Anrufen einer anderen BBS: die Rückfrage bricht nicht mehr mitten im Wort um
+
 ## 1.0.54 (2027-01-02)
 - Anruf-Bildschirm beim Abmelden (Befehl `dialout` im Menü `logoff`): BBS aus der Liste anrufen, auflegen oder zurückgehen
 

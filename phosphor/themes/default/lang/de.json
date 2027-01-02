@@ -980,7 +980,7 @@
   "bbs.bar.hint.dial": ", D = anwählen",
   "bbs.dial.off": "|12Das Anwählen anderer BBSen ist hier nicht eingeschaltet.",
   "bbs.dial.level": "|12Dafür fehlt dir die nötige Stufe.",
-  "bbs.dial.ask": "|11{name} ({host}:{port}) anrufen? Du verlässt diese BBS; |15Strg-]|11 bringt dich zurück. [J/N] ",
+  "bbs.dial.ask": "|11{name}\n|08{host}:{port}\n\n|11Anrufen? Du verlässt diese BBS, |15Strg-]|11 bringt dich zurück. [J/N] ",
   "bbs.dial.private": "|12{host} ist keine öffentliche Adresse, das Ziel ist gesperrt.",
   "bbs.dial.unresolved": "|12{host} lässt sich nicht finden.",
   "msg.thread.to": "|07Dies ist eine Antwort auf Nr. |15{n}|07 von |15{who}|07 – mit [O] lesen",

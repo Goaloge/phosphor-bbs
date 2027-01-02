@@ -1,5 +1,8 @@
 # Changes by version
 
+## 1.0.55 (2027-01-02)
+- Calling another BBS: the question no longer wraps in the middle of a word
+
 ## 1.0.54 (2027-01-02)
 - Call-out screen at log off (command `dialout` in the `logoff` menu): call a BBS from the list, hang up or go back
 

@@ -25,7 +25,7 @@ After login the BBS shows new messages, mail, files and polls. A **required poll
 ## Calling on when you log off
 If the sysop has set up the call-out screen, the BBS list appears after `Q`: **Enter** calls the selected BBS by telnet (asks first, `Ctrl-]` brings you back), `Z` returns to the main menu, `Q` or Esc hangs up. It only appears if you are allowed to dial and the list has entries.
 
-*For the sysop:* switch on "allow dialling" for the BBS list in the backend and put `dialout` into the on-enter commands of the `logoff` menu. Your own header screen is called `head_dialout`.
+*For the sysop:* switch on "allow dialling" for the BBS list in the backend and put `dialout` into the on-enter field of the `logoff` menu. Your own header screen is called `head_dialout`. To remove it again, empty that field and save; `Q` then hangs up directly.
 
 ## Messages
 - `A` browse areas. While reading you can page, reply, write, list (`L`), jump to a number (`J`) and delete your own posts (`D`). Replies are linked: above a message it says what it answers; `O` jumps to the original, `E` to the first reply to it and `X` to the next reply to the same original.
