@@ -305,11 +305,13 @@ def fit_name(name: str, width: int) -> str:
 _UPLOADER = 12                                                          # Breite der Uploader-Spalte in der Dateiliste
 
 
-def _row(n: int, f: Dict[str, Any], show_area: bool, width: int = 28, digits: int = 3, colour: bool = True) -> List[str]:
+def _row(n: int, f: Dict[str, Any], show_area: bool, width: int = 28, digits: int = 3, colour: bool = True,
+         moving: bool = False) -> List[str]:
     date = time.strftime("%Y-%m-%d", time.localtime(f["uploaded"]))
     name = fit_name(f["name"], width)
     lines = ["|14%*d |15%s|11%8s |07%s |08%3dx|07" % (
-        digits, n, esc(name) + " " * (width - len(name)), human(f["size"]), date, f["downloads"])]
+        digits, n,
+        listview.field(f["name"], width, short=name + " " * (width - len(name))) if moving else esc(name) + " " * (width - len(name)), human(f["size"]), date, f["downloads"])]
     if f.get("uploader"):
         lines[0] += " |03%s|07" % esc(f["uploader"][:_UPLOADER])
     desc = f["description"].split("\n") if f["description"] else []
@@ -552,7 +554,7 @@ def _name_width(term_width: int, rows: List[Dict[str, Any]], space: int) -> int:
 
 def _lb_row(n: int, f: Dict[str, Any], show_area: bool, marked: bool, width: int = 28, digits: int = 3,
             colour: bool = True) -> List[str]:
-    lines = _row(n, f, show_area, width, digits, colour)
+    lines = _row(n, f, show_area, width, digits, colour, moving=True)
     lines[0] = ("|10*" if marked else " ") + lines[0][:]
     return lines
 

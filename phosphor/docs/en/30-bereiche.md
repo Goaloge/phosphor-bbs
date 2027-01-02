@@ -32,6 +32,8 @@ Both bases are trees: **folders** contain subfolders (any depth) and areas.
 
 ## Framed lists and lightbar lists
 
+Names, descriptions and subjects that are too long are shortened in the list (`»`, file names in the middle). On the selected row they scroll as a marquee after about one and a half seconds; other rows and the number columns stay put (since 1.0.52).
+
 With ANSI, board, message and file lists sit in a frame with a scroll bar (from 40 × 14 and in lightbar mode). Header art: `screens/head_messages.ans` and `head_files.ans`. Frame colours are the theme texts `list.frame` and `list.title`.
 
 - **Move:** arrows, page keys, Home/End; number plus Enter jumps and opens. The footer shows the position.

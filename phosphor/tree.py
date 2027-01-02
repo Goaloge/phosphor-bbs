@@ -144,6 +144,9 @@ async def browse(s, kind: str, open_area: OpenArea, title_key: str, header_key: 
 
         wide = name_width([label_of(what, item) for what, item in rows], s.term.width)
         gap = 1 if wide > 22 else 0                                      # lange Namen: Abstand zur Zahl
+        # fünfstellige Zähler (CD-Bereiche): die Spalte „Neu“ für alle Zeilen breiter machen statt einzelne zu verschieben
+        digits = max([4] + [len(str(item[key_new if what == "a" else "new"])) for what, item in rows])
+        room = max(0, s.term.width - 20 - wide - gap - (digits - 4))         # bis an den Rahmen
         columns = widen(s.t(header_key), wide + gap - 22)
 
         def lines(n: int) -> List[str]:
@@ -153,9 +156,9 @@ async def browse(s, kind: str, open_area: OpenArea, title_key: str, header_key: 
             what, item = rows[n]
             new = item[key_new if what == "a" else "new"]
             label = label_of(what, item)
-            return s.t("list.row.area" if what == "a" else "list.row.folder", nr="%2d" % (n + 1), name=esc(label[:wide].ljust(wide) + " " * gap),
-                       total="%5d" % item["total"], new="%4d" % new, newcolor=s.t("list.new" if new else "list.zero"),
-                       desc=esc(item["description"][:max(0, s.term.width - 20 - wide - gap)]))   # bis an den Rahmen
+            return s.t("list.row.area" if what == "a" else "list.row.folder", nr="%2d" % (n + 1), name=listview.field(label, wide) + " " * gap,
+                       total="%5d" % item["total"], new="%*d" % (digits, new), newcolor=s.t("list.new" if new else "list.zero"),
+                       desc=listview.field(item["description"], room, pad=False))
 
         extra = await pre_header() if pre_header else ""
         if kind == "m" and (only or word):
@@ -210,7 +213,7 @@ async def browse(s, kind: str, open_area: OpenArea, title_key: str, header_key: 
         for n in range(len(rows)):
             if n in above:
                 await s.term.send(above[n] + "|07\n")
-            await s.term.send(line(n) + "\n")
+            await s.term.send(listview.expand(line(n), mark="") + "\n")
         raw = (await s.prompt(prompt_key, 30 if kind == "m" else 4)).strip()
         if kind == "m" and raw:                                           # ohne Lightbar: s3, f, a, n und /wort
             up = raw.upper()

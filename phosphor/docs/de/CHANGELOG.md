@@ -1,5 +1,13 @@
 # Änderungen nach Version
 
+## 1.0.52 (2027-01-02)
+- 
+
+## 1.0.52 (2027-01-02)
+- Listen: lange Namen und Texte laufen in der ausgewählten Zeile als Laufschrift, sonst werden sie sauber gekürzt
+- Nodelist-Suche: hinter jedem Treffer steht das Netz
+- Bereichslisten: fünfstellige Zähler verschieben die Zeile nicht mehr
+
 ## 1.0.51 (2027-01-01)
 - Dateibeschreibungen aus TIC: DOS-Textgrafik wird richtig gelesen, Zeilen bleiben erhalten, FILE_ID.DIZ aus dem Archiv geht vor
 - Listen: lange Tastenzeilen werden umbrochen, kein blinkender Cursor mehr

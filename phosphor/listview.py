@@ -6,10 +6,12 @@ Lightbar (siehe `enabled`); sonst bleiben die klassischen nummerierten Listen.
 """
 from __future__ import annotations
 
+import asyncio
 import re
 from typing import Awaitable, Callable, List, NamedTuple, Optional, Set, Tuple
 
-from . import barcolor
+from . import barcolor, ticker
+from .terminal import esc
 
 HEADING = "\x00"                                   # Zeilenanfang: Trennzeile, wird nie als Balken gezeichnet
 MIN_HEIGHT = 8                                    # kleinere Fenster: klassische Liste
@@ -21,6 +23,52 @@ _TOKEN = re.compile(r"\|PI|\|\d\d|.", re.S)
 
 RowLines = Callable[[int], List[str]]
 
+# Felder, die zu lang sein dürfen: gekürzt mit „»“, in der Zeile unter dem Balken als Laufschrift
+_FIELD = re.compile("\x01(\\d+)\x02([^\x03\x04]*)(?:\x03([^\x04]*))?\x04")
+MARQUEE_PAUSE, MARQUEE_SPEED = 1.5, 5             # Sekunden bis zum Start, Zeichen je Sekunde
+
+
+def field(text: str, width: int, pad: bool = True, short: str = "") -> str:
+    """Benutzertext für eine Spalte der Breite `width`. Was nicht hineinpasst, bleibt ganz erhalten und wird erst beim
+    Zeichnen gekürzt oder bewegt (`expand`). `short` ist eine eigene Kurzform statt „»“ am Ende."""
+    text = "".join(c for c in str(text) if c.isprintable())
+    if width <= 0:
+        return ""
+    if len(text) <= width:
+        return esc(text.ljust(width) if pad else text)
+    return "\x01%d\x02%s%s\x04" % (width, text, "\x03" + short if short else "")
+
+
+def expand(line: str, offset: Optional[int] = None, mark: str = "»") -> str:
+    """Lange Felder einsetzen: ohne `offset` gekürzt (mit `mark`), sonst der Ausschnitt der Laufschrift."""
+    def piece(m: "re.Match[str]") -> str:
+        width, text = int(m.group(1)), m.group(2)
+        if offset is None:
+            return esc(m.group(3) or text[:width - len(mark)] + mark)
+        return esc(ticker.window(text, width, offset))
+
+    return _FIELD.sub(piece, line)
+
+
+async def _key_while_moving(term, paint: Callable[[int], Awaitable[None]]) -> str:
+    """Auf eine Taste warten und dabei die Laufschrift weiterschieben. Das Lesen wird nie abgebrochen und neu begonnen,
+    damit keine halbe Tastenfolge verloren geht."""
+    task = asyncio.ensure_future(term.read_key())
+    loop = asyncio.get_running_loop()
+    start, last = loop.time(), 0
+    try:
+        while True:
+            done, _ = await asyncio.wait({task}, timeout=0.1)
+            if done:
+                return task.result()
+            offset = int(max(0.0, loop.time() - start - MARQUEE_PAUSE) * MARQUEE_SPEED)
+            if offset != last:
+                last = offset
+                await paint(offset)
+    finally:
+        if not task.done():
+            task.cancel()
+
 
 def enabled(s) -> bool:
     """Lightbar-Listen gibt es mit ANSI, dem Menümodus „Lightbar“ und einem Fenster von mindestens 8 Zeilen."""
@@ -28,8 +76,9 @@ def enabled(s) -> bool:
 
 
 def visible_len(text: str) -> int:
-    """Sichtbare Zeichen eines Textes mit Farbcodes (|NN wird nicht gezählt, |PI ist ein Zeichen)."""
-    return len(_ANY_PIPE.sub("", text.replace("|PI", "x")))
+    """Sichtbare Zeichen eines Textes mit Farbcodes (|NN wird nicht gezählt, |PI ist ein Zeichen, lange Felder zählen
+    mit ihrer Spaltenbreite)."""
+    return len(_ANY_PIPE.sub("", expand(text).replace("|PI", "x")))
 
 
 def bar(text: str, width: int, color: str = "|17|15") -> str:
@@ -184,12 +233,13 @@ async def _pick(s, count: int, row_lines: RowLines, *, header: str, hint: str = 
                 return win
             top += 1
 
-    def paint(i: int, y: int, h: int) -> str:
+    def paint(i: int, y: int, h: int, offset: Optional[int] = None) -> str:
         lines = row_lines(i)[:h] or [""]
         out = []
         for n, line in enumerate(lines):
             chosen = i == sel and not line.startswith(HEADING)
-            line = line.lstrip(HEADING)
+            moved = None if line.startswith(HEADING) or i != sel else offset
+            line = expand(line.lstrip(HEADING), moved)
             if framed:
                 body = bar(clip(line, inner), inner, barc) if chosen else pad(line, inner) + "|07"
                 out.append(term.goto(1, y + n) + "%s║|07 %s %s%s|07\x1b[K" % (color, body, color, edge(y + n - first_y)))
@@ -246,7 +296,20 @@ async def _pick(s, count: int, row_lines: RowLines, *, header: str, hint: str = 
         await term.send("".join(out), s.ctx())
         full, old_sel, old_top = False, sel, top
 
-        key = await term.read_key()
+        at_y, moving = first_y, None
+        for i, h in win:
+            if i == sel and any(_FIELD.search(l) for l in row_lines(i)[:h] if not l.startswith(HEADING)):
+                moving = (i, at_y, h)
+            at_y += h
+        if moving:
+            async def move(offset: int, row: Tuple[int, int, int] = moving) -> None:
+                await term.send(paint(*row, offset=offset), s.ctx())
+
+            key = await _key_while_moving(term, move)
+            old_top = top
+            await term.send(paint(*moving), s.ctx())              # wieder gekürzt, falls der Balken weiterwandert
+        else:
+            key = await term.read_key()
         page = max(1, len(win) - 1)
         if key == "UP":
             sel, digits = max(0, sel - 1), ""

@@ -541,12 +541,13 @@ async def _list_messages(s, area: Dict[str, Any], ids: List[int], last: int, pos
     rows, where = [], []                                 # where[i]: Stelle der Zeile i in ids (gelöschte Nachrichten fehlen)
     wide = max(20, s.term.width - 43)                    # der Betreff bekommt, was neben Name und Datum frei ist
     header = _list_header(s.t("msg.list.header"), wide)
+    col = listview.field if listview.enabled(s) else _col
     for n, mid in enumerate(ids, 1):
         m = s.server.db.get_message(mid)
         if m:
             mark = "|10*" if mid > last and m["from_id"] != s.user["id"] else " "
             rows.append("%s|07%3d |15%s |11%s |08%s" % (
-                mark, n, _col(m["subject"], wide), _col(m["from_handle"], 15), _ts(m["created"])))
+                mark, n, col(m["subject"], wide), col(m["from_handle"], 15), _ts(m["created"])))
             where.append(n - 1)
     if rows and listview.enabled(s):
         head = "|09══[ |15%s|09 ]══|07\n%s\n" % (esc(area["name"]), header)
@@ -880,8 +881,8 @@ async def _mail_bar(s) -> None:
             m = box[n]
             mark = "|10*" if not m["is_read"] else " "
             remote = ftn.netmail_sender(m)
-            who = "|13@|15" + _col(remote[0], 15) if remote else "|15" + _col(m["from_handle"], 16)      # @ = Netmail
-            return ["%s|07%3d %s|11%s|08%s|07" % (mark, n + 1, who, _col(m["subject"], 30), _ts(m["created"]))]
+            who = "|13@|15" + listview.field(remote[0], 15) if remote else "|15" + listview.field(m["from_handle"], 16)      # @ = Netmail
+            return ["%s|07%3d %s|11%s|08%s|07" % (mark, n + 1, who, listview.field(m["subject"], 30), _ts(m["created"]))]
 
         layout = listview.Layout("head_mail", s.t("menu.mail.title"), s.t("mail.header"),
                                  (s.t("mail.bar.info", n=len(box), new=sum(1 for m in box if not m["is_read"])),))

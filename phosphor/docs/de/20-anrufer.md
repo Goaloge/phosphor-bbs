@@ -29,7 +29,7 @@ Nach der Anmeldung zeigt die BBS neue Nachrichten, Post, Dateien und Umfragen an
 - `B` wählt, welche Bereiche durchsucht werden. Neue Bereiche sind automatisch dabei.
 - `F` Volltextsuche in Betreff, Text und Absender.
 - `D` / `U` / `S`: Offline-Mail im QWK-Format laden, Antworten hochladen, Bereiche dafür wählen.
-- `T` FidoNet-Netmail (private Post ins Netz; ein abgebrochener Text wird nur beim Post-Schreiben wieder angeboten), `L` Nodelist durchsuchen (Name, Sysop, Ort oder Adresse; `*` und `?` als Platzhalter, z. B. `21:*`; Enter blättert, `Q` beendet), `I` Internet-E-Mail (nur, wenn eingerichtet).
+- `T` FidoNet-Netmail (private Post ins Netz; ein abgebrochener Text wird nur beim Post-Schreiben wieder angeboten), `L` Nodelist durchsuchen (Name, Sysop, Ort oder Adresse; `*` und `?` als Platzhalter, z. B. `21:*`; Enter blättert, `Q` beendet; hinter jedem Treffer steht das Netz, ab 1.0.52), `I` Internet-E-Mail (nur, wenn eingerichtet).
 
 ## Der Editor
 Mit ANSI öffnet sich ein Vollbild-Editor. Er bricht Zeilen selbst um. **Esc** zeigt die Befehle: speichern, abbrechen, zitieren, Zeile löschen. Ohne ANSI gilt der Zeileneditor: `/S` speichert, `/A` bricht ab, `/L` zeigt den Text, `/D 3` löscht Zeile 3.

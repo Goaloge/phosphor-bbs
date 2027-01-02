@@ -36,6 +36,8 @@ Bretter-, Nachrichten- und Dateilisten stehen mit ANSI in einem Rahmen mit Rollb
 
 ## Lightbar-Listen mit Scrollen
 
+Zu lange Namen, Beschreibungen und Betreffzeilen sind in der Liste gekürzt (`»`, Dateinamen in der Mitte). In der Zeile unter dem Balken laufen sie nach etwa anderthalb Sekunden als Laufschrift durch; die anderen Zeilen und die Zahlenspalten bleiben stehen (ab 1.0.52).
+
 In Terminals mit ANSI und Menüstil „Lightbar + Hotkeys“ (Standard, Profil `M`) sind die langen Listen mit einem Balken bedienbar und scrollen, wenn sie nicht auf den Bildschirm passen: **Bereichs- und Ordnerlisten** (Nachrichten und Dateien), die **Nachrichtenliste** (`L` im Lesen), alle **Dateilisten** (Bereich, Suche, Neue Dateien, Master-Liste). Terminal ohne ANSI, Zeilenmodus, „nur Hotkeys“ und Fenster unter 8 Zeilen bekommen die klassischen nummerierten Listen.
 
 - **Bewegen:** Pfeil hoch/runter, Bild hoch/runter, Pos1/Ende. Eine Zahl plus Enter springt zu dieser Zeile und öffnet sie. In der Fußzeile steht „3/41“ mit `^`/`v`, wenn oberhalb oder unterhalb noch Zeilen sind. `?` zeichnet neu.

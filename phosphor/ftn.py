@@ -2199,9 +2199,18 @@ async def netmail(s, arg: str) -> None:
     await s.pause()
 
 
-def _node_lines(n) -> str:
-    return ("|14%s|07  %s\n    |11%s|07, %s\n    |08%s %s%s|07\n" % (
-        n.address, esc(n.name), esc(n.sysop), esc(n.location), esc(n.phone), esc(",".join(n.flags)[:50]),
+def _net_names(mgr) -> Dict[int, str]:
+    """Zone -> Netzname, für die Anzeige in der Nodelist. Die Zonen 1 bis 6 gehören zum FidoNet."""
+    names = {zone: "FidoNet" for zone in range(1, 7)}
+    for m in mgr.all():
+        if m.cfg.address is not None:
+            names[m.cfg.address.zone] = (m.cfg.title or m.cfg.name or m.cfg.domain or "FidoNet")[:40]
+    return names
+
+
+def _node_lines(n, net: str = "") -> str:
+    return ("|14%s|07  %s%s\n    |11%s|07, %s\n    |08%s %s%s|07\n" % (
+        n.address, esc(n.name), "  |10(%s)|07" % esc(net) if net else "", esc(n.sysop), esc(n.location), esc(n.phone), esc(",".join(n.flags)[:50]),
         "  [%s]" % n.kind if n.kind else ""))
 
 
@@ -2224,10 +2233,10 @@ async def nodelist_search(s, arg: str) -> None:
     if not found:
         await s.say("nodelist.none")
         return await s.pause()
-    await _show_nodes(s, found)
+    await _show_nodes(s, found, _net_names(mgr))
 
 
-async def _show_nodes(s, found) -> None:
+async def _show_nodes(s, found, names: Optional[Dict[int, str]] = None) -> None:
     """Alle Treffer seitenweise: Enter oder Leertaste blättert weiter, Q oder Esc bricht ab."""
     size = max(3, (getattr(s.term, "height", 24) - 4) // 3)        # drei Zeilen je Knoten
     if not isinstance(size, int):
@@ -2235,7 +2244,7 @@ async def _show_nodes(s, found) -> None:
     for start in range(0, len(found), size):
         page = found[start:start + size]
         for n in page:
-            await s.term.send(_node_lines(n))
+            await s.term.send(_node_lines(n, (names or {}).get(getattr(n, "zone", 0), "")))
         if start + size >= len(found):
             break
         await s.say("nodelist.page", nl=False, first=start + 1, last=start + len(page), n=len(found))

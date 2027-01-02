@@ -29,7 +29,7 @@ After login the BBS shows new messages, mail, files and polls. A **required poll
 - `B` chooses which areas are scanned. New areas are included automatically.
 - `F` full-text search in subject, body and sender.
 - `D` / `U` / `S`: download offline mail (QWK), upload replies, choose areas.
-- `T` FidoNet netmail (private mail into the net; an interrupted text is only offered again when writing mail), `L` search the nodelist (name, sysop, city or address; `*` and `?` as wildcards, e.g. `21:*`; Enter pages, `Q` quits), `I` internet e-mail (only if set up).
+- `T` FidoNet netmail (private mail into the net; an interrupted text is only offered again when writing mail), `L` search the nodelist (name, sysop, city or address; `*` and `?` as wildcards, e.g. `21:*`; Enter pages, `Q` quits), `I` internet e-mail (only if set up). Every hit shows its network (since 1.0.52).
 
 ## The editor
 With ANSI a full-screen editor opens. It wraps lines itself. **Esc** shows the commands: save, abort, quote, delete line. Without ANSI you get the line editor: `/S` saves, `/A` aborts, `/L` lists, `/D 3` deletes line 3.

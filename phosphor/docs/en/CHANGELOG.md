@@ -1,5 +1,13 @@
 # Changes by version
 
+## 1.0.52 (2027-01-02)
+- 
+
+## 1.0.52 (2027-01-02)
+- Lists: long names and texts scroll on the selected row, elsewhere they are shortened cleanly
+- Nodelist search: every hit shows its network
+- Area lists: five digit counters no longer shift the row
+
 ## 1.0.51 (2027-01-01)
 - File descriptions from TIC: DOS text art is read correctly, lines are kept, FILE_ID.DIZ from the archive wins
 - Lists: long key lines wrap, no more blinking cursor

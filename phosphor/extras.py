@@ -276,7 +276,8 @@ async def _dial(s, b: Dict[str, Any]) -> None:
 
 
 def _bar_line(n: int, b: Dict[str, Any]) -> str:
-    return "|14%3d|07  |15%-28s|07 |11%s|08:%d" % (n + 1, esc(b["name"][:28]), esc(b["host"][:40]), b["port"])
+    return "|14%3d|07  |15%s|07 |11%s|08:%d" % (n + 1, listview.field(b["name"], 28), listview.field(b["host"], 40, pad=False),
+                                                b["port"])
 
 
 async def _bbslist_bar(s) -> None:
