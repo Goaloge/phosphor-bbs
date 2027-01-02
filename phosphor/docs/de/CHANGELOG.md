@@ -1,5 +1,9 @@
 # Änderungen nach Version
 
+## 1.0.56 (2027-01-02)
+- Backend, Texte: die Anruf-Texte haben jetzt einen Gruppennamen
+- Bretterbeschreibungen: Statusmeldungen des AreaFix („....... already linked“) werden nicht mehr als Beschreibung übernommen
+
 ## 1.0.55 (2027-01-02)
 - Anrufen einer anderen BBS: die Rückfrage bricht nicht mehr mitten im Wort um
 

@@ -624,9 +624,14 @@ class FtnManager:
         net = (self.cfg.title or self.name or domain or "FidoNet")[:40]
         return ("%s echo %s" if kind == "m" else "%s file area %s") % (net, tag)
 
+    # Statuszeile einer AreaFix-Antwort auf +TAG („TAG ....... already linked“): keine Beschreibung
+    _STATUS_TEXT = re.compile(r"^(already (un)?linked|(un)?linked|added|removed|not (found|linked|available)|rescanned\b.*)[ .!]*$", re.I)
+
     def _is_default_desc(self, kind: str, tag: str, text: str) -> bool:
         # auch frühere Zeilen (mit „FidoNet“ oder dem Kurznamen) zählen noch als Standard
         form = "%s echo %s" if kind == "m" else "%s file area %s"
+        if self._STATUS_TEXT.match(text.lstrip(". ")):       # früher fälschlich übernommene Statuszeile
+            return True
         return text in ("", form % ("FidoNet", tag), form % (self.name, tag), self._default_desc(kind, tag))
 
     def _wanted_desc(self, kind: str, tag: str) -> str:
@@ -653,7 +658,13 @@ class FtnManager:
         """Beschreibung von einem Bereich merken (TIC-Feld Areadesc, Liste des Hubs) und, falls es den Bereich gibt, eintragen."""
         text = "".join(c for c in str(text) if c >= " ").strip()[:80]
         tag = tag.upper()
-        if not text or self._auto_desc[kind].get(tag) == text:
+        text = re.sub(r"^\.{3,}\s*", "", text)                  # Führungspunkte
+        if self._STATUS_TEXT.match(text):
+            return
+        if not text:
+            return
+        if self._auto_desc[kind].get(tag) == text:
+            self._set_desc(kind, tag, text)                   # bekannt, aber im Bereich steht evtl. noch die alte Zeile
             return
         self._auto_desc[kind][tag] = text
         self._auto_dirty = True

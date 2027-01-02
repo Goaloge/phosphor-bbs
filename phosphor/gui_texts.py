@@ -44,6 +44,7 @@ GROUPS = {
     "nodelist": "Nodelist", "spy": "Spy", "tree": "Ordner", "show": "Anzeigen", "sent": "Gesendete Post", "sig": "Signatur",
     "tb": "Time Bank", "search": "Suche", "matrix": "Matrix-Login", "invis": "Unsichtbar", "poll": "Umfragen",
     "bbs": "BBS-Liste",
+    "dialout": "Anruf-Bildschirm beim Abmelden",
     "list": "Bereichsliste & Trennzeilen", "pick": "Auswahllisten", "netbox": "Netz-Adressen", "pref": "Benutzer-Vorlieben", "fse": "Vollbild-Editor", "scan": "Bereiche durchsuchen", "quick": "Quick-Scan", "theme": "Theme-Wahl", "twit": "Twit-Filter", "broadcast": "Rundruf", "top": "Bestenlisten", "help": "Hilfe", "node": "Node-Auswahl", "tag": "Dateien markieren", "draft": "Entwürfe", "pointers": "Lesezeiger", "gallery": "Gemäldesammlung", "outbound": "Andere BBS anrufen", "reset": "Passwort zurücksetzen", "stats": "Statistik", "sys": "System-Info", "levels": "Benutzerstufen", "rank": "Ruhmeshalle", "netjoin": "Netz-Anmeldung", "info": "Info-Seiten", "sysopchat": "Sysop-Ruf & Chat", "prefs": "Einstellungen (Benutzer)", "verify": "E-Mail-Bestätigung", "custom": "Eigene Menüs",
 }
 _VGA_NOTE = "Farbnummern der Ausgabe: 0–7 dunkel, 8–15 hell (ANSI-Reihenfolge)."

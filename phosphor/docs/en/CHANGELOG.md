@@ -1,5 +1,9 @@
 # Changes by version
 
+## 1.0.56 (2027-01-02)
+- Backend, texts: the call-out texts now have a group name
+- Area descriptions: AreaFix status replies ("....... already linked") are no longer taken as a description
+
 ## 1.0.55 (2027-01-02)
 - Calling another BBS: the question no longer wraps in the middle of a word
 
